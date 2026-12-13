@@ -3,1580 +3,1408 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ops, Worked Out · Pallet Exchange Station</title>
+  <title>Pallet Exchange Station · Ops, Worked Out</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
   <style>
-    * {
-      box-sizing: border-box;
+    * { box-sizing: border-box; }
+    body {
       margin: 0;
-      padding: 0;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      color: #152e43;
+      font: 14px Arial, system-ui, -apple-system, sans-serif;
+      background: #fff;
       overflow: hidden;
-      background: #F4F5F7;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: #1F2933;
-      -webkit-font-smoothing: antialiased;
     }
+    header, footer, nav, .tools { display: flex; align-items: center; gap: 10px; }
+    header, footer { padding: 11px 2.2vw; flex: 0 0 auto; background: #fff; z-index: 20; }
+    header { border-bottom: 1px solid #dbe2e6; }
+    footer { border-top: 1px solid #dbe2e6; }
 
-    #canvas-container {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    /* Top-left Control Panel (compact HUD matching Prompts 1-5) */
-    #control-panel {
-      position: fixed;
-      top: 14px;
-      left: 14px;
-      width: 215px;
-      max-width: calc(100vw - 28px);
-      background: rgba(255, 255, 255, 0.96);
-      border: 1px solid #D5D9DE;
+    .logo {
+      display: grid;
+      place-items: center;
+      background: #0D1014;
+      width: 36px;
+      height: 36px;
       border-radius: 9px;
-      box-shadow: 0 4px 14px rgba(31, 41, 51, 0.08);
-      padding: 9px 11px;
-      font-size: 12px;
-      line-height: 1.3;
-      z-index: 20;
-      user-select: none;
+      flex: 0 0 36px;
     }
-
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 7px;
+    header strong { font-size: 18px; letter-spacing: -0.5px; line-height: 1.15; }
+    small, .tag {
+      font: bold 11px Arial, system-ui, sans-serif;
+      letter-spacing: 1.2px;
+      color: #537185;
+      text-transform: uppercase;
     }
+    .push { margin-left: auto; }
+    .kpi-group { display: flex; align-items: center; gap: 10px; }
+    .kpi-sep { width: 1px; height: 20px; background: #dbe2e6; }
+    b { font-size: 16px; font-variant-numeric: tabular-nums; color: #152e43; }
+    b.ok { color: #0e8f60; }
+    b.warn { color: #c77c00; }
+    b.crit { color: #d94146; }
 
-    .panel-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: #1F2933;
-      letter-spacing: -0.01em;
+    main {
+      flex: 1 1 auto;
+      position: relative;
+      min-height: 0;
+      background: #edf2f5;
+      overflow: hidden;
     }
-
-    .cycle-readout {
-      font-size: 10.5px;
-      font-variant-numeric: tabular-nums;
-      color: #52606D;
-      background: #F4F5F7;
-      padding: 1px 5px;
-      border-radius: 5px;
-      border: 1px solid #E4E7EB;
-    }
-
-    .btn-row {
-      display: flex;
-      gap: 4px;
-      margin-bottom: 6px;
-    }
-
-    .btn {
-      flex: 1;
-      appearance: none;
-      background: #FFFFFF;
-      border: 1px solid #CBD2D9;
-      border-radius: 6px;
-      padding: 4px 5px;
-      font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 500;
-      color: #1F2933;
-      cursor: pointer;
-      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
-      text-align: center;
-    }
-
-    .btn:hover {
-      background: #F4F5F7;
-      border-color: #9AA5B1;
-    }
-
-    .btn:active {
-      background: #E4E7EB;
-    }
-
-    .btn.active {
-      background: #1F2933;
-      border-color: #1F2933;
-      color: #FFFFFF;
-    }
-
-    .btn-lockout {
-      width: 100%;
-      background: #FFF7E6;
-      border: 1px solid #F0B429;
-      color: #7A4F01;
-      font-weight: 600;
-      padding: 5px 8px;
-      margin-top: 4px;
-    }
-
-    .btn-lockout:hover {
-      background: #FFECC7;
-      border-color: #D99114;
-    }
-
-    .btn-lockout.locked {
-      background: #E5484D;
-      border-color: #B91C1C;
-      color: #FFFFFF;
-      box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.25);
-    }
-
-    .divider {
-      height: 1px;
-      background: #E4E7EB;
-      margin: 7px 0;
-    }
-
-    .slider-group {
-      margin-bottom: 6px;
-    }
-
-    .slider-label-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 1px;
-      font-size: 12px;
-      color: #3E4C59;
-    }
-
-    .slider-sub {
-      font-size: 10.5px;
-      color: #616E7C;
-      margin-bottom: 3px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .slider-value {
-      font-variant-numeric: tabular-nums;
-      font-weight: 600;
-      color: #1F2933;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: #1F2933;
-      cursor: pointer;
-      height: 6px;
-    }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 6px;
-      font-size: 12px;
-      color: #3E4C59;
-    }
-
-    .pill-toggle {
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      border: 1px solid #CBD2D9;
-      background: #F4F5F7;
-      color: #52606D;
-      cursor: pointer;
-      min-width: 46px;
-      text-align: center;
-    }
-
-    .pill-toggle.on {
-      background: #1FB37A;
-      border-color: #189665;
-      color: #FFFFFF;
-    }
-
-    .util-box {
-      background: #F4F5F7;
-      border: 1px solid #D5D9DE;
-      border-radius: 6px;
-      padding: 5px 7px;
-      font-size: 11.2px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      color: #1F2933;
-      text-align: center;
-      margin-bottom: 4px;
-    }
-
-    .util-box.warn {
-      background: #FFF7E6;
-      border-color: #F0B429;
-      color: #8D5B00;
-    }
-
-    .util-box.over {
-      background: #FEE2E2;
-      border-color: #E5484D;
-      color: #9B1C1C;
-    }
-
-    .nav-hint {
-      font-size: 10.5px;
-      color: #616E7C;
-      text-align: center;
-      line-height: 1.35;
-      margin-top: 2px;
-    }
-
-    /* 3D Labels Overlay */
-    #labels-svg {
-      position: fixed;
-      inset: 0;
+    #canvas-container, canvas {
       width: 100%;
       height: 100%;
-      pointer-events: none;
+      display: block;
+      touch-action: none;
+    }
+
+    nav, .card, .tools, .ctrl-panel {
+      position: absolute;
+      background: #ffffffef;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 3px 16px #23425612;
+      border: 1px solid #e2e8ec;
+      border-radius: 12px;
       z-index: 10;
     }
+    nav { top: 14px; left: 2.2vw; padding: 5px; gap: 3px; flex-wrap: wrap; }
+    .tools { top: 14px; right: 2.2vw; padding: 5px; gap: 3px; }
 
-    #labels-container {
-      position: fixed;
+    .ctrl-panel {
+      top: 66px;
+      left: 2.2vw;
+      width: 264px;
+      padding: 10px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .ctrl-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .ctrl-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #3a566b;
+    }
+    .ctrl-head span.val {
+      font-variant-numeric: tabular-nums;
+      color: #14354c;
+    }
+    .ctrl-panel input[type="range"] {
+      width: 100%;
+      accent-color: #00897b;
+      cursor: pointer;
+      margin: 0;
+    }
+    .util-bar {
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: #edf7f3;
+      color: #0e8f60;
+      border: 1px solid #cdebe0;
+    }
+    .util-bar.warn { background: #fff7e6; color: #b86f00; border-color: #fde2a8; }
+    .util-bar.crit { background: #fdecec; color: #c93439; border-color: #f8c6c8; }
+
+    .card {
+      bottom: 14px;
+      left: 2.2vw;
+      padding: 12px 16px;
+      border-left: 4px solid #008878;
+      max-width: 380px;
+    }
+    .card.locked { border-left-color: #E5484D; }
+    .card .tag { color: #007e73; }
+    .card.locked .tag { color: #d94146; }
+    .card strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 15.5px;
+      font-variant-numeric: tabular-nums;
+      color: #152e43;
+    }
+    .card .sub {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: #537185;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint {
+      position: absolute;
+      right: 2.2vw;
+      bottom: 14px;
+      background: #ffffffe8;
+      border: 1px solid #e2e8ec;
+      border-radius: 10px;
+      padding: 8px 12px;
+      color: #546c7d;
+      font-size: 11.5px;
+      text-align: right;
+      line-height: 1.45;
+      pointer-events: none;
+      z-index: 9;
+    }
+    .hint strong { color: #152e43; }
+
+    button, select {
+      cursor: pointer;
+      background: #fff;
+      border: 1px solid #dbe3eb;
+      color: inherit;
+      font: bold 12.5px Arial, system-ui, sans-serif;
+      border-radius: 8px;
+      padding: 8px 12px;
+      white-space: nowrap;
+    }
+    main button { border: 0; background: transparent; padding: 8px 10px; }
+    button:hover, select:hover { background: #e2eef2; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.on, #play { background: #14354c; color: #fff; border-color: #14354c; }
+    button.lock-on { background: #E5484D; color: #fff; }
+    button.lock-on:hover { background: #c9373c; }
+    #play { width: 92px; }
+    #play:hover:not(:disabled) { background: #085f68; border-color: #085f68; }
+
+    .timeline {
+      flex: 1 1 auto;
+      min-width: 80px;
+      accent-color: #00897b;
+      cursor: pointer;
+      margin: 0;
+    }
+    #clock {
+      font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #3a566b;
+      min-width: 90px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #labels {
+      position: absolute;
       inset: 0;
       pointer-events: none;
-      z-index: 11;
+      overflow: hidden;
+      z-index: 8;
     }
-
-    .scene-label {
+    #labels span {
       position: absolute;
-      top: 0;
-      left: 0;
-      background: rgba(255, 255, 255, 0.94);
-      border: 1px solid #CBD2D9;
+      transform: translate(-50%, -100%);
+      background: #14354ced;
+      color: #fff;
+      padding: 6px 9px;
       border-radius: 6px;
-      padding: 3px 8px;
-      font-size: 12px;
-      font-weight: 500;
-      color: #1F2933;
+      font: bold 12px Arial, system-ui, sans-serif;
       white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(31, 41, 51, 0.08);
-      transform: translate3d(-9999px, -9999px, 0);
-      will-change: transform;
+      box-shadow: 0 2px 10px #0f253628;
     }
 
-    /* Bottom-right Footer */
-    #footer {
-      position: fixed;
-      right: 16px;
-      bottom: 14px;
-      background: rgba(255, 255, 255, 0.88);
-      border: 1px solid #D5D9DE;
-      border-radius: 8px;
-      padding: 5px 11px;
-      font-size: 12px;
-      color: #52606D;
-      z-index: 15;
-      pointer-events: none;
+    @media (max-width: 1020px) {
+      .brand, .logo { display: none; }
+      header strong { font-size: 15px; }
+      .tools { top: 54px; }
+      .ctrl-panel { top: 104px; width: 236px; }
+      .hint { display: none; }
     }
-
-    @media (max-width: 640px) {
-      #control-panel {
-        width: 200px;
-        padding: 8px 9px;
-        top: 10px;
-        left: 10px;
-      }
-      #footer {
-        right: 10px;
-        bottom: 10px;
-        font-size: 11px;
-      }
+    @media (max-width: 740px) {
+      header, footer { padding: 8px 12px; gap: 6px; }
+      .kpi-hide { display: none; }
+      button, select { padding: 7px 9px; font-size: 11.5px; }
+      nav { top: 8px; left: 8px; padding: 3px; }
+      .tools { top: 48px; right: 8px; padding: 3px; }
+      .ctrl-panel { display: none; }
+      .card { left: 8px; bottom: 8px; padding: 9px 12px; max-width: 280px; }
+      .card strong { font-size: 14px; }
+      footer { flex-wrap: wrap; }
+      .timeline { order: -1; flex-basis: 100%; }
     }
   </style>
-
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-    }
-  }
-  </script>
 </head>
 <body>
-  <div id="canvas-container"></div>
-
-  <!-- 3D Label Leader Lines & Tags -->
-  <svg id="labels-svg"></svg>
-  <div id="labels-container"></div>
-
-  <!-- Top-left Control Panel -->
-  <div id="control-panel">
-    <div class="panel-header">
-      <span class="panel-title">Pallet Exchange</span>
-      <span class="cycle-readout" id="cycle-readout">0 / 60 s</span>
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+        <circle cx="9.2" cy="16" r="5.6" stroke="#22E3C4" stroke-width="3.2"/>
+        <path d="M16.6 10.6L19.4 21.4L22.6 13.6L25.8 21.4L28.6 10.6" stroke="#FFFFFF" stroke-width="2.9" stroke-linecap="square" stroke-linejoin="miter"/>
+      </svg>
+    </div>
+    <div>
+      <small class="brand">Ops, Worked Out &nbsp; / &nbsp; Inbound automation</small>
+      <br class="brand" />
+      <strong>Pallet exchange station</strong>
     </div>
 
-    <div class="btn-row">
-      <button class="btn active" id="btn-play">Pause</button>
-      <button class="btn" id="btn-step">Step</button>
-      <button class="btn" id="btn-reset">Reset view</button>
+    <div class="kpi-group push">
+      <small class="kpi-hide">Capacity</small><b id="kpi-cap" class="kpi-hide">60 /hr</b>
+      <span class="kpi-sep kpi-hide"></span>
+      <small>Utilisation</small><b id="kpi-util" class="ok">58% busy</b>
+      <span class="kpi-sep"></span>
+      <small>Exchanged</small><b id="kpi-count">0</b>
     </div>
+  </header>
 
-    <div class="btn-row">
-      <button class="btn speed-btn" data-speed="0.5">0.5×</button>
-      <button class="btn speed-btn" data-speed="1">1×</button>
-      <button class="btn speed-btn" data-speed="2">2×</button>
-      <button class="btn speed-btn active" data-speed="4">4×</button>
-    </div>
+  <main>
+    <div id="canvas-container"></div>
+    <div id="labels" hidden></div>
 
-    <div class="toggle-row">
-      <span>3D Labels</span>
-      <button class="pill-toggle on" id="btn-labels">On</button>
-    </div>
+    <nav aria-label="Camera presets">
+      <button class="on" data-cam="overview">Overview</button>
+      <button data-cam="clamp">Clamp close-up</button>
+      <button data-cam="transfer">Side transfer</button>
+      <button data-cam="stacker">Wooden stacker</button>
+      <button data-cam="magazine">Blue magazine</button>
+    </nav>
 
-    <div class="divider"></div>
-
-    <div class="slider-group">
-      <div class="slider-label-row">
-        <span>Cycle time</span>
-        <span class="slider-value" id="val-cycle">60 s</span>
+    <div class="ctrl-panel" aria-label="Station parameters">
+      <div class="ctrl-row">
+        <div class="ctrl-head">
+          <span>Cycle time (40–90 s)</span>
+          <span class="val" id="val-cycle">60 s · 60 /hr</span>
+        </div>
+        <input type="range" id="sl-cycle" min="40" max="90" step="1" value="60" />
       </div>
-      <div class="slider-sub" id="cap-readout">Capacity: 60 pallets/hr</div>
-      <input type="range" id="slider-cycle" min="40" max="90" step="2" value="60" />
-    </div>
-
-    <div class="slider-group">
-      <div class="slider-label-row">
-        <span>Peak arrivals</span>
-        <span class="slider-value" id="val-arrivals">35 /hr</span>
+      <div class="ctrl-row">
+        <div class="ctrl-head">
+          <span>Peak arrivals (10–60 /hr)</span>
+          <span class="val" id="val-peak">35 /hr</span>
+        </div>
+        <input type="range" id="sl-peak" min="10" max="60" step="1" value="35" />
       </div>
-      <input type="range" id="slider-arrivals" min="10" max="60" step="1" value="35" />
+      <div class="util-bar" id="util-bar">35 ÷ 60 = 58% busy</div>
     </div>
 
-    <div class="util-box" id="util-readout">35 ÷ 60 = 58% busy</div>
+    <div class="tools" aria-label="Scene tools">
+      <button id="btn-lockout">Lockout</button>
+      <button id="btn-cutaway">Cutaway</button>
+      <button id="tags">Labels</button>
+      <button id="reset" title="Restore overview">↺ View</button>
+    </div>
 
-    <button class="btn btn-lockout" id="btn-lockout">Lockout: Off</button>
+    <div class="card" id="status-card">
+      <div class="tag" id="card-tag">STEP 1 / 6</div>
+      <strong id="phase">Load infeed &amp; centering on exchange bed</strong>
+      <div class="sub" id="card-sub">Timber pallet → Blue system pallet · 0.25 m lift</div>
+    </div>
 
-    <div class="divider"></div>
-    <div class="nav-hint">Left-drag: Rotate · Right-drag: Pan · Scroll: Zoom</div>
-  </div>
+    <div class="hint">
+      Drag: orbit · Scroll: zoom · Right-drag: pan<br />
+      <strong>Ops, Worked Out</strong> · S3E02 Inbound automation · Synthetic DC-2 data
+    </div>
+  </main>
 
-  <!-- Bottom-right Footer -->
-  <div id="footer">Ops, Worked Out · S3E02 Inbound automation · Synthetic DC-2 data</div>
+  <footer>
+    <button id="play">Ⅱ Pause</button>
+    <button id="step">Next step ›</button>
+    <select id="speed" aria-label="Playback speed">
+      <option value="0.5">0.5×</option>
+      <option value="1">1×</option>
+      <option value="2">2×</option>
+      <option value="4" selected>4×</option>
+    </select>
+    <input type="range" id="seek" class="timeline" min="0" max="60" step="0.05" value="0" aria-label="Cycle timeline" />
+    <span id="clock">00.0s / 60.0s</span>
+    <button id="restart">Restart</button>
+  </footer>
 
   <script type="module">
-    /**
-     * =========================================================================
-     * OPS, WORKED OUT — PALLET EXCHANGE STATION
-     * =========================================================================
-     * Coordinate System: 1 unit = 1 metre, Y is up.
-     *   - Floor:                    Y = 0.00 m
-     *   - Roller top surface:       Y = 0.50 m across infeed, station transfer,
-     *                               and outfeed conveyors
-     *   - Main Roller Conveyors:    1.40 m wide (Z: -0.70..+0.70), infeed
-     *                               X = -6.00..-1.55 m, outfeed X = +1.55..+6.00 m
-     *   - Pallet Exchange Frame:    Safety-orange (#F07C1B) steel frame centered at
-     *                               (0, 0, 0): 3.00 m long (X: -1.50..+1.50),
-     *                               2.20 m wide (Z: -1.10..+1.10), 3.20 m high.
-     *                               Light-grey mesh side guard panels (50% opacity)
-     *                               and entry/exit light curtains at X = ±1.50 m.
-     *   - Clamp Plates:             Two vertical light-grey rubber-faced plates
-     *                               (1.22 m × 1.12 m) on horizontal guide rails
-     *                               inside vertical lift columns: open Z = ±0.82 m,
-     *                               grip Z = ±0.485 m (exact outer face of load),
-     *                               lift +0.25 m off the pallet.
-     *   - Sideways Pallet Transfer: Cross-transfer roller bed (Z: -1.85..+1.85 m,
-     *                               Y = 0.50 m) under the raised load.
-     *   - Empty Wooden Stacker:     Near side (+Z, X = 0, Z = +2.35 m), builds a
-     *                               stack of up to 10 empty timber pallets.
-     *   - Blue System Magazine:     Far side (-Z, X = 0, Z = -2.35 m), holds a
-     *                               stack of blue plastic system pallets (#2F6FD6,
-     *                               1.20 × 1.00 × 0.15 m) fed one at a time.
-     *   - Loads:                    Kraft carton loads 1.16 × 0.96 × 1.30 m high,
-     *                               stretch-wrapped, arriving on timber pallets.
-     *   - Isolator & Lockout:       Yellow isolator box on front-left frame column;
-     *                               Lockout freezes station, adds 3D padlock &
-     *                               displays ISOLATED sign.
-     * =========================================================================
+    /*
+     * KEY REAL-WORLD DIMENSIONS (1 unit = 1 metre, Y is up, floor at y = 0.00 m):
+     * - Floor:                   60.0 m x 60.0 m troweled concrete (#E6E8EB) + 1 m expansion-joint grid (#D5D9DE)
+     * - Main roller conveyor:    X = -6.00 to +6.00 m (12.0 m), width 1.40 m (Z = -0.70..+0.70), TOR Y = 0.50 m
+     *                            Infeed: X = -6.00..-1.50 | Exchange bed: X = -1.50..+1.50 | Outfeed: X = +1.50..+6.00
+     * - Sideways chain transfer: Z = -2.60 to +2.60 m (5.20 m), width 1.28 m along X, top Y = 0.50 m
+     * - Exchanger portal frame:  Safety-orange (#F07C1B), 3.00 m (X) x 2.20 m (Z) x 3.20 m (Y) centred at (0, 0, 0)
+     * - Twin vertical clamps:    1.14 m (X) x 1.18 m (Y, resting y = 0.72..1.90 m) x 0.10 m thick; masts at X = ±0.88, Z = ±0.98
+     *                            Open inner face Z = ±0.78 m (0.30 m clearance); Clamped inner face Z = ±0.485 m (flush)
+     *                            Vertical lift travel: +0.25 m (load bottom 0.65 m -> 0.90 m)
+     * - Pallets (timber & blue): 1.20 m (X) x 1.00 m (Z) x 0.15 m (Y), 3-runner composite geometry
+     * - Stretch-wrapped load:    1.16 m (X) x 0.96 m (Z) x 1.30 m (Y) staggered corrugated kraft cartons, edge protectors & PET straps
+     * - Wooden pallet stacker:   Centred at X = 0, Z = +2.60 m (1.50 x 1.30 x 2.30 m), holds up to 10 empty wooden pallets
+     * - Blue pallet magazine:    Centred at X = 0, Z = -2.60 m (1.50 x 1.30 x 2.30 m), holds 8 blue system pallets
+     * - Yellow isolator box:     Mounted at X = -1.52, Y = 1.35, Z = +1.18 m with rotary switch, padlock & ISOLATED plaque
      */
-
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-    // -------------------------------------------------------------------------
-    // 1. CONSTANTS & DIMENSIONS
-    // -------------------------------------------------------------------------
-    const ROLLER_Y = 0.50;
-    const CONV_W = 1.40;
-    const FRAME_H = 0.12;
-
-    const STATION_L = 3.00; // X: -1.50 .. +1.50
-    const STATION_W = 2.20; // Z: -1.10 .. +1.10
-    const STATION_H = 3.20; // Y:  0.00 .. +3.20
-
-    const PALLET_L = 1.20;  // along X
-    const PALLET_W = 1.00;  // along Z
+    // =========================================================================
+    // 1. CONSTANTS
+    // =========================================================================
+    const TOR_Y = 0.50;
     const PALLET_H = 0.15;
+    const LOAD_BASE_Y = TOR_Y + PALLET_H; // 0.65 m
+    const LIFT_H = 0.25;
+    const CONV_W = 1.40;
+    const STACKER_Z = 2.60;
+    const MAG_Z = -2.60;
+    const PHASE_STARTS = [0.00, 0.16, 0.32, 0.52, 0.72, 0.86];
 
-    const LOAD_L = 1.16;
-    const LOAD_W = 0.96;
-    const LOAD_H = 1.30;
-
-    const CLAMP_OPEN_Z = 0.82;     // inner rubber face when retracted
-    const CLAMP_GRIP_Z = 0.485;    // inner rubber face flush against stretch-wrapped load (±0.485)
-    const LIFT_HEIGHT = 0.25;      // lifts load 0.25 m off pallet
-
-    const WOOD_STACK_Z = 2.35;     // empty wooden pallet stacker (+Z)
-    const BLUE_MAG_Z = -2.35;      // blue system pallet magazine (-Z)
-
-    // -------------------------------------------------------------------------
-    // 2. SCENE, RENDERER, CAMERA & LIGHTING
-    // -------------------------------------------------------------------------
-    const containerEl = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xF4F5F7);
-
-    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 180);
-    const DEFAULT_CAM_POS = new THREE.Vector3(-5.2, 5.2, 8.6);
-    const DEFAULT_CAM_TARGET = new THREE.Vector3(0.0, 1.35, 0.15);
-    camera.position.copy(DEFAULT_CAM_POS);
-
+    // =========================================================================
+    // 2. RENDERER, SCENE, STUDIO PMREM, CAMERA & LIGHTING
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = false;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 1.02;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    containerEl.appendChild(renderer.domElement);
+    container.appendChild(renderer.domElement);
 
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#edf2f5');
+
+    // Procedural Studio PMREM Environment
+    (function buildStudioPMREM() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color('#EEF1F5');
+      const panelMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
+      [
+        [0, 12, 0, 14, 0.2, 14],
+        [-12, 6, 8, 0.2, 8, 12],
+        [12, 6, -8, 0.2, 8, 12]
+      ].forEach(([x, y, z, w, h, d]) => {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), panelMat);
+        p.position.set(x, y, z);
+        envScene.add(p);
+      });
+      const floorBounce = new THREE.Mesh(
+        new THREE.PlaneGeometry(30, 30),
+        new THREE.MeshBasicMaterial({ color: '#DCE1E7' })
+      );
+      floorBounce.rotation.x = -Math.PI / 2;
+      floorBounce.position.y = -4;
+      envScene.add(floorBounce);
+      scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+      scene.environmentIntensity = 0.55;
+      pmrem.dispose();
+    })();
+
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 150);
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.copy(DEFAULT_CAM_TARGET);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
+    controls.dampingFactor = 0.07;
     controls.maxPolarAngle = Math.PI / 2 - 0.04;
-    controls.minDistance = 2.8;
-    controls.maxDistance = 38.0;
-    controls.update();
+    controls.minDistance = 2.4;
+    controls.maxDistance = 36.0;
 
-    const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0xE6E8EB, 1.2);
-    scene.add(hemiLight);
+    // Bright industrial lighting (no dark corners)
+    const hemi = new THREE.HemisphereLight('#FFFFFF', '#E6E8EB', 1.25);
+    hemi.position.set(0, 35, 0);
+    scene.add(hemi);
 
-    const dirLight = new THREE.DirectionalLight(0xFFFFFF, 2.0);
-    dirLight.position.set(-12, 20, 15);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 2048;
-    dirLight.shadow.mapSize.height = 2048;
-    dirLight.shadow.camera.near = 4;
-    dirLight.shadow.camera.far = 55;
-    dirLight.shadow.camera.left = -12;
-    dirLight.shadow.camera.right = 12;
-    dirLight.shadow.camera.top = 12;
-    dirLight.shadow.camera.bottom = -12;
-    dirLight.shadow.bias = -0.0005;
-    scene.add(dirLight);
+    const dir = new THREE.DirectionalLight('#FFFFFF', 2.0);
+    dir.position.set(-12, 20, 14);
+    scene.add(dir);
 
-    // -------------------------------------------------------------------------
-    // 3. PROCEDURAL TEXTURES & MATERIALS
-    // -------------------------------------------------------------------------
-    function createCartonTexture() {
+    const fill = new THREE.DirectionalLight('#F4F7FA', 0.55);
+    fill.position.set(14, 12, -12);
+    scene.add(fill);
+
+    // =========================================================================
+    // 3. PROCEDURAL CANVASTEXTURES & CAD-GRADE MATERIALS
+    // =========================================================================
+    function createConcreteTexture() {
       const c = document.createElement('canvas');
-      c.width = 128;
-      c.height = 128;
+      c.width = 512; c.height = 512;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, 128, 128);
-      ctx.fillStyle = 'rgba(130, 95, 60, 0.22)';
-      ctx.fillRect(0, 58, 128, 12);
-      ctx.strokeStyle = 'rgba(90, 65, 40, 0.18)';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(2, 2, 124, 124);
+      ctx.fillStyle = '#E6E8EB';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 3800; i++) {
+        const x = (i * 83) % 512;
+        const y = ((i * 197) + Math.floor(i / 7) * 29) % 512;
+        ctx.fillStyle = (i % 2 === 0) ? 'rgba(175,182,190,0.14)' : 'rgba(255,255,255,0.12)';
+        ctx.fillRect(x, y, 2, 2);
+      }
+      ctx.strokeStyle = '#D5D9DE';
+      ctx.lineWidth = 2;
+      for (let p = 0; p <= 512; p += 128) {
+        ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(512, p); ctx.stroke();
+      }
       const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(15, 15);
+      tex.anisotropy = 4;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createBrushedSteelTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#C2C8CE';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 2) {
+        ctx.fillStyle = (y % 4 === 0) ? 'rgba(255,255,255,0.08)' : 'rgba(55,65,75,0.06)';
+        ctx.fillRect(0, y, 256, 1);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createTimberTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#A0763E';
+      ctx.fillRect(0, 0, 256, 128);
+      for (let y = 0; y < 128; y += 3) {
+        ctx.fillStyle = (y % 6 === 0) ? 'rgba(70,45,15,0.12)' : 'rgba(235,205,155,0.08)';
+        ctx.fillRect(0, y, 256, 1.5);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createKraftTexture(baseHex, seamHex) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = 'rgba(85,55,25,0.05)';
+      for (let y = 0; y < 256; y += 4) ctx.fillRect(0, y, 256, 1);
+      ctx.fillStyle = seamHex;
+      ctx.fillRect(0, 124, 256, 4);
+      ctx.fillStyle = 'rgba(228,205,172,0.46)';
+      ctx.fillRect(0, 114, 256, 24);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(28, 30, 74, 48);
+      ctx.fillStyle = '#252E38';
+      for (let b = 0; b < 14; b++) {
+        ctx.fillRect(36 + b * 4.2, 40, (b % 3 === 0 ? 2.4 : 1.3), 26);
+      }
+      ctx.strokeStyle = 'rgba(60,38,18,0.18)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(0, 0, 256, 256);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
     function createMeshGuardTexture() {
       const c = document.createElement('canvas');
-      c.width = 128;
-      c.height = 128;
+      c.width = 128; c.height = 128;
       const ctx = c.getContext('2d');
-      // Semi-transparent light grey wire mesh pattern
-      ctx.fillStyle = 'rgba(201, 206, 211, 0.22)';
-      ctx.fillRect(0, 0, 128, 128);
-      ctx.strokeStyle = 'rgba(138, 147, 156, 0.85)';
-      ctx.lineWidth = 3;
+      ctx.clearRect(0, 0, 128, 128);
+      ctx.strokeStyle = '#5C6773';
+      ctx.lineWidth = 4;
       for (let i = 0; i <= 128; i += 16) {
-        ctx.beginPath();
-        ctx.moveTo(i, 0);
-        ctx.lineTo(i, 128);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(0, i);
-        ctx.lineTo(128, i);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 128); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(128, i); ctx.stroke();
       }
       const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(5, 4);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 4);
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
-    function createIsolatedSignTexture() {
+    function createIsolatedPlaqueTexture() {
       const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 96;
+      c.width = 256; c.height = 112;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#E5484D';
-      ctx.fillRect(0, 0, 256, 96);
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(6, 6, 244, 84);
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 40px system-ui, -apple-system, sans-serif';
+      ctx.fillRect(0, 0, 256, 112);
+      ctx.strokeStyle = '#E5484D';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, 246, 102);
+      ctx.fillStyle = '#E5484D';
+      ctx.fillRect(14, 14, 228, 30);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 18px Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('ISOLATED', 128, 50);
+      ctx.fillText('LOCKED OUT', 128, 35);
+      ctx.fillStyle = '#152e43';
+      ctx.font = 'bold 34px Arial, sans-serif';
+      ctx.fillText('ISOLATED', 128, 86);
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
-    const cartonTex = createCartonTexture();
-    const meshGuardTex = createMeshGuardTexture();
-    const isolatedSignTex = createIsolatedSignTexture();
+    const brushedTex = createBrushedSteelTexture();
 
-    const matFloor = new THREE.MeshStandardMaterial({ color: 0xE6E8EB, roughness: 0.85, metalness: 0.0 });
-    const matFrame = new THREE.MeshStandardMaterial({ color: 0xC9CED3, roughness: 0.65, metalness: 0.15 });
-    const matSteel = new THREE.MeshStandardMaterial({ color: 0x8A939C, roughness: 0.60, metalness: 0.30 });
-    const matDarkSteel = new THREE.MeshStandardMaterial({ color: 0x4A5568, roughness: 0.65, metalness: 0.25 });
-    const matRoller = new THREE.MeshStandardMaterial({ color: 0xB8BEC5, roughness: 0.58, metalness: 0.32 });
-    const matOrange = new THREE.MeshStandardMaterial({ color: 0xF07C1B, roughness: 0.62, metalness: 0.10 });
-    const matRubber = new THREE.MeshStandardMaterial({ color: 0x2E343B, roughness: 0.85, metalness: 0.02 });
-    const matTimber = new THREE.MeshStandardMaterial({ color: 0xA0763E, roughness: 0.80, metalness: 0.02 });
-    const matBluePallet = new THREE.MeshStandardMaterial({ color: 0x2F6FD6, roughness: 0.60, metalness: 0.06 });
-    const matYellowIso = new THREE.MeshStandardMaterial({ color: 0xF5B700, roughness: 0.55, metalness: 0.08 });
-    const matRedStop = new THREE.MeshStandardMaterial({ color: 0xE5484D, roughness: 0.50, metalness: 0.08 });
-    const matBrass = new THREE.MeshStandardMaterial({ color: 0xD4A237, roughness: 0.42, metalness: 0.55 });
-    const matCartonA = new THREE.MeshStandardMaterial({ color: 0xC9A27A, map: cartonTex, roughness: 0.78, metalness: 0.0 });
-    const matCartonB = new THREE.MeshStandardMaterial({ color: 0xB58A5F, map: cartonTex, roughness: 0.78, metalness: 0.0 });
-    const matWrap = new THREE.MeshStandardMaterial({
-      color: 0xFFFFFF,
-      roughness: 0.18,
-      metalness: 0.05,
-      transparent: true,
-      opacity: 0.20,
-      depthWrite: false,
-    });
-    const matMeshGuard = new THREE.MeshStandardMaterial({
-      color: 0xC9CED3,
-      map: meshGuardTex,
-      roughness: 0.70,
-      metalness: 0.10,
-      transparent: true,
-      opacity: 0.50,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
+    const mat = {
+      floor: new THREE.MeshStandardMaterial({ map: createConcreteTexture(), roughness: 0.85, metalness: 0.02 }),
+      frame: new THREE.MeshStandardMaterial({ color: '#C9CED3', map: brushedTex, roughness: 0.56, metalness: 0.22 }),
+      steel: new THREE.MeshStandardMaterial({ color: '#8A939C', map: brushedTex, roughness: 0.46, metalness: 0.42 }),
+      dark: new THREE.MeshStandardMaterial({ color: '#3C4855', roughness: 0.62, metalness: 0.26 }),
+      rubber: new THREE.MeshStandardMaterial({ color: '#2B333C', roughness: 0.88, metalness: 0.04 }),
+      chrome: new THREE.MeshStandardMaterial({ color: '#E2E7EC', roughness: 0.18, metalness: 0.85 }),
+      roller: new THREE.MeshStandardMaterial({ color: '#C2C8CF', map: brushedTex, roughness: 0.34, metalness: 0.58 }),
+      orange: new THREE.MeshStandardMaterial({ color: '#F07C1B', roughness: 0.55, metalness: 0.12 }),
+      yellowIso: new THREE.MeshStandardMaterial({ color: '#FACC15', roughness: 0.52, metalness: 0.08 }),
+      redStop: new THREE.MeshStandardMaterial({ color: '#E5484D', roughness: 0.46, metalness: 0.12 }),
+      timber: new THREE.MeshStandardMaterial({ map: createTimberTexture(), roughness: 0.84, metalness: 0.02 }),
+      bluePallet: new THREE.MeshStandardMaterial({ color: '#2F6FD6', roughness: 0.58, metalness: 0.06 }),
+      cartonA: new THREE.MeshStandardMaterial({ map: createKraftTexture('#C9A27A', '#9A744E'), roughness: 0.78, metalness: 0.02 }),
+      cartonB: new THREE.MeshStandardMaterial({ map: createKraftTexture('#B58A5F', '#86623E'), roughness: 0.80, metalness: 0.02 }),
+      edgeProtector: new THREE.MeshStandardMaterial({ color: '#EEF1F4', roughness: 0.72, metalness: 0.02 }),
+      strapBlack: new THREE.MeshStandardMaterial({ color: '#242B33', roughness: 0.52, metalness: 0.10 }),
+      wrap: new THREE.MeshStandardMaterial({
+        color: '#FFFFFF',
+        roughness: 0.14,
+        metalness: 0.08,
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false
+      }),
+      meshGuard: new THREE.MeshStandardMaterial({
+        map: createMeshGuardTexture(),
+        transparent: true,
+        alphaTest: 0.35,
+        side: THREE.DoubleSide,
+        roughness: 0.55,
+        metalness: 0.35
+      }),
+      curtainEntry: new THREE.MeshBasicMaterial({ color: '#1FB37A', transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false }),
+      curtainExit: new THREE.MeshBasicMaterial({ color: '#1FB37A', transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false }),
+      ledEntry: new THREE.MeshStandardMaterial({ color: '#1FB37A', emissive: '#1FB37A', emissiveIntensity: 0.9, roughness: 0.35 }),
+      ledExit: new THREE.MeshStandardMaterial({ color: '#1FB37A', emissive: '#1FB37A', emissiveIntensity: 0.9, roughness: 0.35 }),
+      plaque: new THREE.MeshBasicMaterial({ map: createIsolatedPlaqueTexture(), side: THREE.DoubleSide })
+    };
 
-    // -------------------------------------------------------------------------
-    // 4. FLOOR & 1 M GRID
-    // -------------------------------------------------------------------------
-    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), matFloor);
-    floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.receiveShadow = true;
-    scene.add(floorMesh);
+    // =========================================================================
+    // 4. FLOOR
+    // =========================================================================
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), mat.floor);
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
 
-    const gridHelper = new THREE.GridHelper(80, 80, 0xD5D9DE, 0xD5D9DE);
-    gridHelper.position.set(0, 0.002, 0);
-    scene.add(gridHelper);
+    // =========================================================================
+    // 5. MAIN ROLLER CONVEYOR (X = -6..+6) & SIDEWAYS CHAIN TRANSFER (Z = -2.6..+2.6)
+    // =========================================================================
+    const world = new THREE.Group();
+    scene.add(world);
 
-    // -------------------------------------------------------------------------
-    // 5. INFEED & OUTFEED ROLLER CONVEYORS + SIDEWAYS TRANSFER BED
-    // -------------------------------------------------------------------------
-    const convGroup = new THREE.Group();
-    scene.add(convGroup);
+    const tmp = new THREE.Object3D();
+    const rollerMats = [];
 
-    const rollerSpecs = []; // { x, y, z, rotY, width }
-    const legSpecs = [];    // { x, z, rotY }
-
-    function addMainRollerSection(x0, x1) {
+    function buildMainRollerSection(x0, x1) {
       const len = x1 - x0;
-      const midX = (x0 + x1) / 2;
+      const cx = (x0 + x1) / 2;
+
       for (const side of [-1, 1]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(len, FRAME_H, 0.065), matFrame);
-        rail.position.set(midX, ROLLER_Y - 0.03 - FRAME_H / 2, side * (CONV_W / 2 + 0.032));
-        rail.castShadow = true;
-        rail.receiveShadow = true;
-        convGroup.add(rail);
+        const ch = new THREE.Mesh(new THREE.BoxGeometry(len, 0.18, 0.07), mat.frame);
+        ch.position.set(cx, TOR_Y - 0.10, side * (CONV_W / 2 + 0.035));
+        world.add(ch);
       }
-      const count = Math.round(len / 0.16);
+
+      // Chain-drive guard & SEW-style finned gearmotor
+      const driveGuard = new THREE.Mesh(new THREE.BoxGeometry(len - 0.12, 0.12, 0.06), mat.dark);
+      driveGuard.position.set(cx, TOR_Y - 0.11, -(CONV_W / 2 + 0.095));
+      const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.34, 14), mat.dark);
+      motor.rotation.x = Math.PI / 2;
+      motor.position.set(cx, 0.24, -(CONV_W / 2 + 0.24));
+      world.add(driveGuard, motor);
+
+      const legH = TOR_Y - 0.19;
+      const numLegs = Math.max(2, Math.round(len / 2.0) + 1);
+      for (let i = 0; i < numLegs; i++) {
+        const lx = x0 + 0.25 + (i / (numLegs - 1)) * (len - 0.50);
+        for (const side of [-1, 1]) {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, legH, 0.08), mat.steel);
+          leg.position.set(lx, legH / 2, side * (CONV_W / 2 + 0.035));
+          const foot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.16), mat.dark);
+          foot.position.set(lx, 0.0125, side * (CONV_W / 2 + 0.035));
+          world.add(leg, foot);
+        }
+        const brace = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, CONV_W + 0.07), mat.steel);
+        brace.position.set(lx, 0.14, 0);
+        world.add(brace);
+      }
+
+      const pitch = 0.16;
+      const count = Math.floor((len - 0.12) / pitch) + 1;
       for (let i = 0; i < count; i++) {
-        const rx = x0 + 0.08 + i * ((len - 0.16) / (count - 1));
-        rollerSpecs.push({ x: rx, y: ROLLER_Y - 0.032, z: 0, rotY: 0, width: CONV_W });
-      }
-      const bays = Math.max(2, Math.round(len / 1.9));
-      for (let i = 0; i <= bays; i++) {
-        const lx = x0 + 0.25 + (len - 0.50) * (i / bays);
-        legSpecs.push({ x: lx, z: 0, rotY: 0 });
-      }
-    }
-
-    // Infeed (-6.00 .. -1.55) and Outfeed (+1.55 .. +6.00)
-    addMainRollerSection(-6.00, -1.55);
-    addMainRollerSection(1.55, 6.00);
-
-    // Orange end guards at conveyor entry & exit
-    for (const endX of [-5.94, 5.94]) {
-      for (const side of [-1, 1]) {
-        const g = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.08), matOrange);
-        g.position.set(endX, ROLLER_Y - 0.02, side * (CONV_W / 2 + 0.055));
-        g.castShadow = true;
-        convGroup.add(g);
+        const rx = x0 + 0.08 + (i / (count - 1)) * (len - 0.16);
+        tmp.position.set(rx, TOR_Y - 0.04, 0);
+        tmp.rotation.set(0, 0, 0);
+        tmp.scale.set(1, 1, 1);
+        tmp.updateMatrix();
+        rollerMats.push(tmp.matrix.clone());
       }
     }
 
-    // Center Station Sideways Transfer Conveyor (Z: -1.78 .. +1.78, X: -0.68 .. +0.68, top Y = 0.50 m)
-    const transLenZ = 3.56;
-    for (const side of [-1, 1]) {
-      const tRail = new THREE.Mesh(new THREE.BoxGeometry(0.065, FRAME_H, transLenZ), matDarkSteel);
-      tRail.position.set(side * (PALLET_L / 2 + 0.07), ROLLER_Y - 0.03 - FRAME_H / 2, 0);
-      tRail.castShadow = true;
-      convGroup.add(tRail);
-    }
-    const transRollerCount = 22;
-    for (let i = 0; i < transRollerCount; i++) {
-      const rz = -1.68 + i * (3.36 / (transRollerCount - 1));
-      rollerSpecs.push({ x: 0, y: ROLLER_Y - 0.032, z: rz, rotY: Math.PI / 2, width: PALLET_L + 0.08 });
-    }
-    for (const lz of [-1.45, -0.55, 0.55, 1.45]) {
-      legSpecs.push({ x: 0, z: lz, rotY: Math.PI / 2 });
-    }
+    buildMainRollerSection(-6.0, -1.5);
+    buildMainRollerSection(+1.5, +6.0);
 
-    // Short internal bridge rollers inside station at X = ±1.12 m so pallets roll smoothly into/out of center
-    for (const bx of [-1.36, -1.16, -0.96, 0.96, 1.16, 1.36]) {
-      rollerSpecs.push({ x: bx, y: ROLLER_Y - 0.032, z: 0, rotY: 0, width: CONV_W });
-    }
-    for (const side of [-1, 1]) {
-      for (const bx of [-1.15, 1.15]) {
-        const sRail = new THREE.Mesh(new THREE.BoxGeometry(0.68, FRAME_H, 0.06), matFrame);
-        sRail.position.set(bx, ROLLER_Y - 0.03 - FRAME_H / 2, side * (CONV_W / 2 + 0.03));
-        convGroup.add(sRail);
-      }
-    }
+    [-1.30, -1.10, -0.90, -0.70, -0.22, +0.22, +0.70, +0.90, +1.10, +1.30].forEach((rx) => {
+      tmp.position.set(rx, TOR_Y - 0.04, 0);
+      tmp.rotation.set(0, 0, 0);
+      tmp.scale.set(1, 1, 1);
+      tmp.updateMatrix();
+      rollerMats.push(tmp.matrix.clone());
+    });
 
-    // InstancedMesh for all rollers
-    const rollerGeo = new THREE.CylinderGeometry(0.032, 0.032, 1.0, 14);
+    const rollerGeo = new THREE.CylinderGeometry(0.04, 0.04, CONV_W, 14);
     rollerGeo.rotateX(Math.PI / 2);
-    const rollerInst = new THREE.InstancedMesh(rollerGeo, matRoller, rollerSpecs.length);
-    rollerInst.castShadow = true;
-    rollerInst.receiveShadow = true;
-    rollerInst.frustumCulled = false;
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < rollerSpecs.length; i++) {
-      const r = rollerSpecs[i];
-      dummy.position.set(r.x, r.y, r.z);
-      dummy.rotation.set(0, r.rotY, 0);
-      dummy.scale.set(1, 1, r.width);
-      dummy.updateMatrix();
-      rollerInst.setMatrixAt(i, dummy.matrix);
-    }
-    rollerInst.instanceMatrix.needsUpdate = true;
-    convGroup.add(rollerInst);
+    const allRollers = new THREE.InstancedMesh(rollerGeo, mat.roller, rollerMats.length);
+    rollerMats.forEach((m, i) => allRollers.setMatrixAt(i, m));
+    world.add(allRollers);
 
-    // InstancedMesh for conveyor support legs
-    const legH = ROLLER_Y - 0.03 - FRAME_H;
-    const legPostGeo = new THREE.BoxGeometry(0.065, legH, 0.065);
-    const legCrossGeo = new THREE.BoxGeometry(0.045, 0.045, CONV_W + 0.04);
-    const legPostInst = new THREE.InstancedMesh(legPostGeo, matSteel, legSpecs.length * 2);
-    const legCrossInst = new THREE.InstancedMesh(legCrossGeo, matSteel, legSpecs.length);
-    legPostInst.castShadow = true;
-    legPostInst.frustumCulled = false;
-    legCrossInst.frustumCulled = false;
-    for (let i = 0; i < legSpecs.length; i++) {
-      const lp = legSpecs[i];
-      const cosR = Math.cos(lp.rotY);
-      const sinR = Math.sin(lp.rotY);
-      for (let s = 0; s < 2; s++) {
-        const off = (s === 0 ? -1 : 1) * (CONV_W / 2 + 0.02);
-        dummy.position.set(lp.x + off * sinR, legH / 2, lp.z + off * cosR);
-        dummy.rotation.set(0, lp.rotY, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        legPostInst.setMatrixAt(i * 2 + s, dummy.matrix);
-      }
-      dummy.position.set(lp.x, 0.14, lp.z);
-      dummy.rotation.set(0, lp.rotY, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      legCrossInst.setMatrixAt(i, dummy.matrix);
-    }
-    legPostInst.instanceMatrix.needsUpdate = true;
-    legCrossInst.instanceMatrix.needsUpdate = true;
-    convGroup.add(legPostInst, legCrossInst);
-
-    // -------------------------------------------------------------------------
-    // 6. PALLET EXCHANGE ORANGE STEEL FRAME (3.0 × 2.2 × 3.2 M), MESH GUARDS & LIGHT CURTAINS
-    // -------------------------------------------------------------------------
-    const stationGroup = new THREE.Group();
-    scene.add(stationGroup);
-
-    const postSize = 0.12;
-    const hx = STATION_L / 2 - postSize / 2; // 1.44 m
-    const hz = STATION_W / 2 - postSize / 2; // 1.04 m
-
-    // 4 Corner vertical orange columns (3.20 m high) + 2 center lift-guide columns
-    for (const sx of [-hx, hx]) {
-      for (const sz of [-hz, hz]) {
-        const col = new THREE.Mesh(new THREE.BoxGeometry(postSize, STATION_H, postSize), matOrange);
-        col.position.set(sx, STATION_H / 2, sz);
-        col.castShadow = true;
-        col.receiveShadow = true;
-        stationGroup.add(col);
-      }
-    }
-
-    // Top perimeter orange frame beams (Y = 3.14 m)
-    for (const sz of [-hz, hz]) {
-      const topX = new THREE.Mesh(new THREE.BoxGeometry(STATION_L, postSize, postSize), matOrange);
-      topX.position.set(0, STATION_H - postSize / 2, sz);
-      topX.castShadow = true;
-      stationGroup.add(topX);
-    }
-    for (const sx of [-hx, hx]) {
-      const topZ = new THREE.Mesh(new THREE.BoxGeometry(postSize, postSize, STATION_W), matOrange);
-      topZ.position.set(sx, STATION_H - postSize / 2, 0);
-      topZ.castShadow = true;
-      stationGroup.add(topZ);
-    }
-
-    // Mid-height horizontal tie beams above the sideways pallet pass-through (Y = 0.92 m)
-    for (const sz of [-hz, hz]) {
-      const midBeam = new THREE.Mesh(new THREE.BoxGeometry(STATION_L - 0.12, 0.08, 0.08), matOrange);
-      midBeam.position.set(0, 0.92, sz);
-      stationGroup.add(midBeam);
-    }
-
-    // Clear light-grey mesh guard panels (50% see-through) on both sides (Z = ±1.06 m)
-    // Upper mesh panel spans Y = 0.96 .. 3.06 m; lower side panels flank the pallet pass-through opening (X = ±1.10)
-    for (const side of [-1, 1]) {
-      const gz = side * (STATION_W / 2 - 0.04);
-      const upperGuard = new THREE.Mesh(new THREE.PlaneGeometry(STATION_L - 0.24, 2.08), matMeshGuard);
-      upperGuard.position.set(0, 2.01, gz);
-      stationGroup.add(upperGuard);
-
-      for (const sx of [-1.08, 1.08]) {
-        const lowerFlank = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.86), matMeshGuard);
-        lowerFlank.position.set(sx, 0.45, gz);
-        stationGroup.add(lowerFlank);
-      }
-    }
-
-    // Entry (X = -1.50) and Exit (X = +1.50) Light Curtains
-    const lcHeight = 2.05;
-    const lcBaseY = 0.48;
-    const entryLcMat = new THREE.MeshStandardMaterial({
-      color: 0x1FB37A,
-      emissive: 0x1FB37A,
-      emissiveIntensity: 0.6,
-      transparent: true,
-      opacity: 0.14,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-    const exitLcMat = new THREE.MeshStandardMaterial({
-      color: 0x1FB37A,
-      emissive: 0x1FB37A,
-      emissiveIntensity: 0.6,
-      transparent: true,
-      opacity: 0.14,
-      side: THREE.DoubleSide,
-      depthWrite: false,
+    // Sideways 3-rail chain-transfer conveyor along Z (Z = -2.6 to +2.6)
+    [-0.45, 0.0, +0.45].forEach((rx) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 5.40), mat.steel);
+      rail.position.set(rx, TOR_Y - 0.07, 0);
+      const chainTop = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.02, 5.40), mat.dark);
+      chainTop.position.set(rx, TOR_Y - 0.01, 0);
+      world.add(rail, chainTop);
     });
 
-    const entryCurtainSheet = new THREE.Mesh(new THREE.PlaneGeometry(1.56, lcHeight), entryLcMat);
-    entryCurtainSheet.rotation.y = Math.PI / 2;
-    entryCurtainSheet.position.set(-STATION_L / 2, lcBaseY + lcHeight / 2, 0);
-    stationGroup.add(entryCurtainSheet);
-
-    const exitCurtainSheet = new THREE.Mesh(new THREE.PlaneGeometry(1.56, lcHeight), exitLcMat);
-    exitCurtainSheet.rotation.y = Math.PI / 2;
-    exitCurtainSheet.position.set(STATION_L / 2, lcBaseY + lcHeight / 2, 0);
-    stationGroup.add(exitCurtainSheet);
-
-    for (const ex of [-STATION_L / 2, STATION_L / 2]) {
-      for (const side of [-1, 1]) {
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, lcHeight, 0.05), matDarkSteel);
-        bar.position.set(ex, lcBaseY + lcHeight / 2, side * 0.80);
-        stationGroup.add(bar);
+    [-2.4, -1.5, +1.5, +2.4].forEach((sz) => {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.08, 0.08), mat.frame);
+      beam.position.set(0, TOR_Y - 0.16, sz);
+      world.add(beam);
+      for (const sx of [-0.58, +0.58]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, TOR_Y - 0.20, 0.07), mat.steel);
+        leg.position.set(sx, (TOR_Y - 0.20) / 2, sz);
+        world.add(leg);
       }
-    }
-
-    // Status beacon tower on top-front-left corner
-    const beaconPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 12), matDarkSteel);
-    beaconPole.position.set(-hx, STATION_H + 0.12, hz);
-    stationGroup.add(beaconPole);
-
-    const beaconMat = new THREE.MeshStandardMaterial({
-      color: 0x1FB37A,
-      emissive: 0x1FB37A,
-      emissiveIntensity: 0.9,
-      roughness: 0.28,
     });
-    const beaconLight = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 16), beaconMat);
-    beaconLight.position.set(-hx, STATION_H + 0.30, hz);
-    stationGroup.add(beaconLight);
 
-    // -------------------------------------------------------------------------
-    // 7. YELLOW ISOLATOR BOX, 3D PADLOCK & "ISOLATED" SIGN (LOCKOUT)
-    // -------------------------------------------------------------------------
-    const isoX = -hx;
-    const isoY = 1.48;
-    const isoZ = hz + 0.13;
+    // =========================================================================
+    // 6. SAFETY-ORANGE EXCHANGER PORTAL FRAME, GUARDS, LIGHT CURTAINS & ISOLATOR
+    // =========================================================================
+    const frameGroup = new THREE.Group();
+    world.add(frameGroup);
 
-    const isoBox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.30, 0.14), matYellowIso);
-    isoBox.position.set(isoX, isoY, isoZ);
-    isoBox.castShadow = true;
-    stationGroup.add(isoBox);
+    const FW = 3.00, FD = 2.20, FH = 3.20;
+    const COL = 0.14;
 
-    // Rotary red isolator switch dial
-    const isoDialBase = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.025, 16).rotateX(Math.PI / 2), matYellowIso);
-    isoDialBase.position.set(isoX, isoY + 0.02, isoZ + 0.08);
-    stationGroup.add(isoDialBase);
-
-    const isoHandle = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.11, 0.035), matRedStop);
-    isoHandle.position.set(isoX, isoY + 0.02, isoZ + 0.095);
-    stationGroup.add(isoHandle);
-
-    // 3D Lockout Padlock (visible only when Lockout is ON)
-    const padlockGroup = new THREE.Group();
-    padlockGroup.position.set(isoX, isoY - 0.04, isoZ + 0.13);
-    padlockGroup.visible = false;
-    stationGroup.add(padlockGroup);
-
-    const padlockBody = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.085, 0.032), matRedStop);
-    padlockBody.position.set(0, -0.055, 0);
-    padlockBody.castShadow = true;
-    padlockGroup.add(padlockBody);
-
-    const padlockShackle = new THREE.Mesh(
-      new THREE.TorusGeometry(0.026, 0.007, 10, 18, Math.PI),
-      matBrass
-    );
-    padlockShackle.position.set(0, -0.01, 0);
-    padlockGroup.add(padlockShackle);
-
-    // ISOLATED Sign Board above the isolator (visible only when Lockout is ON)
-    const isolatedSign = new THREE.Mesh(
-      new THREE.BoxGeometry(0.56, 0.21, 0.025),
-      [
-        matRedStop, matRedStop, matRedStop, matRedStop,
-        new THREE.MeshStandardMaterial({ map: isolatedSignTex, roughness: 0.45 }),
-        matRedStop,
-      ]
-    );
-    isolatedSign.position.set(isoX, isoY + 0.30, isoZ + 0.02);
-    isolatedSign.visible = false;
-    stationGroup.add(isolatedSign);
-
-    // -------------------------------------------------------------------------
-    // 8. CLAMP MECHANISM: VERTICAL LIFT CARRIAGE + HORIZONTAL RAILS + 2 CLAMP PLATES
-    // -------------------------------------------------------------------------
-    // Fixed vertical steel lift guide columns inside the orange frame (X = ±0.78 m)
-    for (const gx of [-0.78, 0.78]) {
-      for (const gz of [-0.94, 0.94]) {
-        const vGuide = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.35, 0.07), matDarkSteel);
-        vGuide.position.set(gx, 1.92, gz);
-        stationGroup.add(vGuide);
+    for (const sx of [-FW / 2, +FW / 2]) {
+      for (const sz of [-FD / 2, +FD / 2]) {
+        const col = new THREE.Mesh(new THREE.BoxGeometry(COL, FH, COL), mat.orange);
+        col.position.set(sx, FH / 2, sz);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 0.28), mat.dark);
+        foot.position.set(sx, 0.02, sz);
+        frameGroup.add(col, foot);
       }
     }
 
-    // Lift Carriage Group (moves vertically Y = 0 .. +0.25 m)
+    for (const sz of [-FD / 2, +FD / 2]) {
+      const topX = new THREE.Mesh(new THREE.BoxGeometry(FW + COL, 0.16, COL), mat.orange);
+      topX.position.set(0, FH - 0.08, sz);
+      frameGroup.add(topX);
+    }
+    for (const sx of [-FW / 2, 0, +FW / 2]) {
+      const topZ = new THREE.Mesh(new THREE.BoxGeometry(COL, 0.16, FD), mat.orange);
+      topZ.position.set(sx, FH - 0.08, 0);
+      frameGroup.add(topZ);
+    }
+
+    // Overhead hydraulic power pack & lift drive unit on top of portal
+    const powerPack = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.34, 0.56), mat.dark);
+    powerPack.position.set(0, FH + 0.17, -0.45);
+    const liftMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.38, 16), mat.steel);
+    liftMotor.rotation.z = Math.PI / 2;
+    liftMotor.position.set(0.62, FH + 0.16, -0.45);
+    frameGroup.add(powerPack, liftMotor);
+
+    // Side welded-wire safety mesh guard panels (alpha-cutout)
+    const farGuard = new THREE.Mesh(new THREE.PlaneGeometry(FW - 0.16, 2.24), mat.meshGuard);
+    farGuard.position.set(0, 1.88, -FD / 2);
+    frameGroup.add(farGuard);
+
+    const nearGuard = new THREE.Mesh(new THREE.PlaneGeometry(FW - 0.16, 2.24), mat.meshGuard);
+    nearGuard.position.set(0, 1.88, +FD / 2);
+    frameGroup.add(nearGuard);
+
+    // Entry (x = -1.5) & Exit (x = +1.5) safety light curtains
+    [
+      { x: -FW / 2, beamMat: mat.curtainEntry, ledMat: mat.ledEntry },
+      { x: +FW / 2, beamMat: mat.curtainExit,  ledMat: mat.ledExit }
+    ].forEach(({ x, beamMat, ledMat }) => {
+      for (const sz of [-0.78, +0.78]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.05, 0.06), mat.dark);
+        post.position.set(x, 1.52, sz);
+        const led = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), ledMat);
+        led.position.set(x, 2.58, sz);
+        frameGroup.add(post, led);
+      }
+      const beam = new THREE.Mesh(new THREE.PlaneGeometry(1.50, 1.85), beamMat);
+      beam.rotation.y = Math.PI / 2;
+      beam.position.set(x, 1.50, 0);
+      frameGroup.add(beam);
+    });
+
+    // Yellow Isolator Box on front-left column
+    const isoGroup = new THREE.Group();
+    isoGroup.position.set(-1.52, 1.35, 1.18);
+    frameGroup.add(isoGroup);
+
+    const isoBox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.30, 0.14), mat.yellowIso);
+    const isoSwitch = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.04), mat.redStop);
+    isoSwitch.position.set(0, 0.02, 0.085);
+    isoGroup.add(isoBox, isoSwitch);
+
+    const lockoutVisual = new THREE.Group();
+    lockoutVisual.visible = false;
+    isoGroup.add(lockoutVisual);
+
+    const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.007, 8, 16, Math.PI), mat.chrome);
+    shackle.position.set(0.04, -0.04, 0.09);
+    const lockBody = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.075, 0.032), mat.redStop);
+    lockBody.position.set(0.04, -0.075, 0.09);
+    const isoPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.18), mat.plaque);
+    isoPlaque.position.set(0, 0.28, 0.08);
+    lockoutVisual.add(shackle, lockBody, isoPlaque);
+
+    // =========================================================================
+    // 7. TWIN VERTICAL CLAMP PLATES & LIFTING CARRIAGE
+    // =========================================================================
+    for (const sx of [-0.88, +0.88]) {
+      for (const sz of [-0.98, +0.98]) {
+        const mast = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.50, 0.07), mat.steel);
+        mast.position.set(sx, 1.75, sz);
+        frameGroup.add(mast);
+      }
+    }
+
     const liftCarriage = new THREE.Group();
-    stationGroup.add(liftCarriage);
+    world.add(liftCarriage);
 
-    // Overhead horizontal clamp slide rails (Z = -0.94 .. +0.94 at X = ±0.66, Y = 2.18 m)
-    const railY = 2.18;
-    for (const rx of [-0.66, 0.66]) {
-      const hRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, 1.94), matSteel);
-      hRail.position.set(rx, railY, 0);
-      hRail.castShadow = true;
-      liftCarriage.add(hRail);
-
-      // Lead-screw / hydraulic rod along Z
-      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.92, 12).rotateX(Math.PI / 2), matRoller);
-      rod.position.set(rx, railY - 0.09, 0);
-      liftCarriage.add(rod);
+    for (const sx of [-0.88, +0.88]) {
+      for (const ry of [0.85, 1.75]) {
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.96, 12), mat.chrome);
+        rail.rotation.x = Math.PI / 2;
+        rail.position.set(sx, ry, 0);
+        liftCarriage.add(rail);
+      }
     }
 
-    // Two Vertical Clamp Plates (light grey steel + dark rubber inner face pads)
-    function createClampPlate(sideSign) {
+    function createClampPlate(side) {
       const g = new THREE.Group();
-      // Local origin Z = 0 is the exact INNER RUBBER FACE that touches the load!
-      const plateW = 1.20; // along X
-      const plateH = 1.12; // along Y (bottom at Y = 0.76 m -> clears 0.65 m pallet top!)
-      const plateCenterY = 1.32;
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(1.14, 1.18, 0.032), mat.rubber);
+      pad.position.set(0, 1.31, side * 0.016);
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.22, 0.07), mat.frame);
+      plate.position.set(0, 1.31, side * 0.065);
+      g.add(pad, plate);
 
-      // Rubber facing pad (0.024 m thick, extending away from load in sideSign direction)
-      const rubberPad = new THREE.Mesh(new THREE.BoxGeometry(plateW - 0.04, plateH - 0.04, 0.024), matRubber);
-      rubberPad.position.set(0, plateCenterY, sideSign * 0.012);
-      g.add(rubberPad);
-
-      // Light grey steel backing plate (0.045 m thick)
-      const steelPlate = new THREE.Mesh(new THREE.BoxGeometry(plateW, plateH, 0.045), matFrame);
-      steelPlate.position.set(0, plateCenterY, sideSign * 0.046);
-      steelPlate.castShadow = true;
-      steelPlate.receiveShadow = true;
-      g.add(steelPlate);
-
-      // Two vertical hanger arms connecting backing plate up to horizontal slide rails
-      for (const ax of [-0.66, 0.66]) {
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.94, 0.08), matSteel);
-        arm.position.set(ax, 1.72, sideSign * 0.09);
-        arm.castShadow = true;
-        g.add(arm);
-
-        const sliderBlock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.16), matDarkSteel);
-        sliderBlock.position.set(ax, railY, sideSign * 0.09);
-        g.add(sliderBlock);
+      // Horizontal stiffener ribs + twin hydraulic actuation cylinders
+      for (const ry of [0.85, 1.31, 1.75]) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.04, 0.04), mat.steel);
+        rib.position.set(0, ry, side * 0.115);
+        g.add(rib);
       }
-
+      for (const cx of [-0.36, +0.36]) {
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.36, 14), mat.dark);
+        cyl.rotation.x = Math.PI / 2;
+        cyl.position.set(cx, 1.31, side * 0.24);
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.26, 12), mat.chrome);
+        rod.rotation.x = Math.PI / 2;
+        rod.position.set(cx, 1.31, side * 0.16);
+        g.add(cyl, rod);
+      }
       liftCarriage.add(g);
       return g;
     }
 
-    const clampPosZ = createClampPlate(1);
     const clampNegZ = createClampPlate(-1);
-    clampPosZ.position.z = CLAMP_OPEN_Z;
-    clampNegZ.position.z = -CLAMP_OPEN_Z;
+    const clampPosZ = createClampPlate(+1);
 
-    // -------------------------------------------------------------------------
-    // 9. EMPTY WOODEN PALLET STACKER (+Z) & BLUE SYSTEM PALLET MAGAZINE (-Z)
-    // -------------------------------------------------------------------------
-    function buildTimberPalletMesh() {
+    // =========================================================================
+    // 8. EMPTY WOODEN PALLET STACKER (Z = +2.6) & BLUE SYSTEM MAGAZINE (Z = -2.6)
+    // =========================================================================
+    function buildMagazineFrame(cz, accentOrange = true) {
       const g = new THREE.Group();
-      for (const dz of [-0.42, 0.0, 0.42]) {
-        const bot = new THREE.Mesh(new THREE.BoxGeometry(PALLET_L, 0.022, 0.14), matTimber);
-        bot.position.set(0, 0.011, dz);
-        bot.receiveShadow = true;
-        g.add(bot);
-      }
-      for (const dx of [-0.52, 0.0, 0.52]) {
-        for (const dz of [-0.42, 0.0, 0.42]) {
-          const blk = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.104, 0.14), matTimber);
-          blk.position.set(dx, 0.074, dz);
-          blk.castShadow = true;
-          g.add(blk);
+      g.position.set(0, 0, cz);
+      world.add(g);
+
+      const mw = 1.50, md = 1.30, mh = 2.30;
+      for (const sx of [-mw / 2, +mw / 2]) {
+        for (const sz of [-md / 2, +md / 2]) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, mh, 0.09), mat.frame);
+          post.position.set(sx, mh / 2, sz);
+          g.add(post);
         }
       }
-      for (let i = 0; i < 5; i++) {
-        const dz = -0.42 + i * 0.21;
-        const top = new THREE.Mesh(new THREE.BoxGeometry(PALLET_L, 0.024, 0.15), matTimber);
-        top.position.set(0, 0.138, dz);
-        top.castShadow = true;
-        top.receiveShadow = true;
-        g.add(top);
+      for (const sz of [-md / 2, +md / 2]) {
+        const bx = new THREE.Mesh(new THREE.BoxGeometry(mw + 0.09, 0.09, 0.09), accentOrange ? mat.orange : mat.steel);
+        bx.position.set(0, mh - 0.045, sz);
+        g.add(bx);
+      }
+      for (const sx of [-mw / 2, +mw / 2]) {
+        const bz = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, md), mat.frame);
+        bz.position.set(sx, mh - 0.045, 0);
+        const fork = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.90), mat.dark);
+        fork.position.set(sx * 0.88, TOR_Y + 0.06, 0);
+        g.add(bz, fork);
       }
       return g;
     }
 
-    function buildBluePalletMesh() {
-      const g = new THREE.Group();
-      // Molded blue plastic system pallet (#2F6FD6, 1.20 × 1.00 × 0.15 m)
-      for (const dz of [-0.42, 0.0, 0.42]) {
-        const runner = new THREE.Mesh(new THREE.BoxGeometry(PALLET_L, 0.028, 0.14), matBluePallet);
-        runner.position.set(0, 0.014, dz);
-        runner.receiveShadow = true;
-        g.add(runner);
-      }
-      for (const dx of [-0.52, 0.0, 0.52]) {
-        for (const dz of [-0.42, 0.0, 0.42]) {
-          const foot = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.09, 0.14), matBluePallet);
-          foot.position.set(dx, 0.072, dz);
-          foot.castShadow = true;
-          g.add(foot);
-        }
-      }
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(PALLET_L, 0.036, PALLET_W), matBluePallet);
-      deck.position.set(0, 0.132, 0);
-      deck.castShadow = true;
-      deck.receiveShadow = true;
-      g.add(deck);
+    buildMagazineFrame(STACKER_Z, true);
+    buildMagazineFrame(MAG_Z, false);
+
+    // =========================================================================
+    // 9. COMPOSITE CAD-GRADE PALLETS & MULTI-CARTON LOAD BUILDERS
+    // =========================================================================
+    function boxAt(w, h, d, x, y, z) {
+      const g = new THREE.BoxGeometry(w, h, d);
+      g.translate(x, y, z);
       return g;
     }
 
-    function buildCartonLoadMesh(seed = 0) {
-      const g = new THREE.Group();
-      // 4 layers of kraft cartons totaling LOAD_H = 1.30 m (bottom at Y = 0)
-      const layers = 4;
-      const layerH = LOAD_H / layers;
-      const cL = LOAD_L / 3;
-      const cW = LOAD_W / 2;
-      for (let ly = 0; ly < layers; ly++) {
-        for (let ix = 0; ix < 3; ix++) {
-          for (let iz = 0; iz < 2; iz++) {
-            const mat = ((ly + ix + iz + seed) % 2 === 0) ? matCartonA : matCartonB;
-            const box = new THREE.Mesh(
-              new THREE.BoxGeometry(cL - 0.008, layerH - 0.006, cW - 0.008),
-              mat
-            );
-            box.position.set((ix - 1) * cL, ly * layerH + layerH / 2, (iz - 0.5) * cW);
-            box.castShadow = true;
-            box.receiveShadow = true;
-            g.add(box);
+    const timberPalletGeo = (() => {
+      const parts = [];
+      for (const sz of [-0.43, 0, +0.43]) parts.push(boxAt(1.20, 0.024, 0.14, 0, 0.012, sz));
+      for (const bx of [-0.52, 0, +0.52]) {
+        for (const bz of [-0.43, 0, +0.43]) parts.push(boxAt(0.14, 0.10, 0.14, bx, 0.074, bz));
+      }
+      for (let i = -2; i <= 2; i++) parts.push(boxAt(1.20, 0.026, 0.15, 0, 0.137, i * 0.21));
+      return mergeGeometries(parts);
+    })();
+
+    const bluePalletGeo = (() => {
+      const parts = [];
+      for (const sz of [-0.43, 0, +0.43]) parts.push(boxAt(1.20, 0.026, 0.13, 0, 0.013, sz));
+      for (const bx of [-0.52, 0, +0.52]) {
+        for (const bz of [-0.43, 0, +0.43]) parts.push(boxAt(0.14, 0.094, 0.13, bx, 0.073, bz));
+      }
+      for (const dz of [-0.43, -0.215, 0, +0.215, +0.43]) parts.push(boxAt(1.20, 0.030, 0.145, 0, 0.135, dz));
+      for (const dx of [-0.565, +0.565]) parts.push(boxAt(0.07, 0.030, 1.00, dx, 0.135, 0));
+      return mergeGeometries(parts);
+    })();
+
+    const loadProto = (() => {
+      const aParts = [], bParts = [], edgeParts = [], strapParts = [];
+      const cH = 0.43; // 3 layers = 1.29 m tall
+      for (let lv = 0; lv < 3; lv++) {
+        const cy = (lv + 0.5) * cH;
+        if (lv % 2 === 0) {
+          for (let ix = 0; ix < 2; ix++) {
+            for (let iz = 0; iz < 2; iz++) {
+              const g = boxAt(0.555, cH - 0.012, 0.455, (ix - 0.5) * 0.57, cy, (iz - 0.5) * 0.47);
+              ((lv + ix + iz) % 2 === 0 ? aParts : bParts).push(g);
+            }
           }
-        }
-      }
-      const wrap = new THREE.Mesh(new THREE.BoxGeometry(LOAD_L, LOAD_H - 0.01, LOAD_W), matWrap);
-      wrap.position.set(0, LOAD_H / 2, 0);
-      g.add(wrap);
-      return g;
-    }
-
-    // Build Magazine / Stacker steel frame helper
-    function addPalletTowerFrame(centerZ, height, accentMat) {
-      const f = new THREE.Group();
-      f.position.set(0, 0, centerZ);
-      scene.add(f);
-
-      // Base steel platform up to Y = 0.50 m
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1.44, ROLLER_Y - 0.02, 1.24), matFrame);
-      base.position.set(0, (ROLLER_Y - 0.02) / 2, 0);
-      base.castShadow = true;
-      base.receiveShadow = true;
-      f.add(base);
-
-      // 4 Vertical guide corner posts around the stack
-      for (const sx of [-0.68, 0.68]) {
-        for (const sz of [-0.58, 0.58]) {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, height, 0.07), matSteel);
-          post.position.set(sx, height / 2, sz);
-          post.castShadow = true;
-          f.add(post);
-        }
-      }
-      // Side tie bars & safety-orange accent trim
-      for (const sx of [-0.68, 0.68]) {
-        const tie = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 1.22), accentMat);
-        tie.position.set(sx, height - 0.06, 0);
-        f.add(tie);
-      }
-      const backStopZ = centerZ > 0 ? 0.58 : -0.58;
-      const backTie = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.08, 0.06), accentMat);
-      backTie.position.set(0, height - 0.06, backStopZ);
-      f.add(backTie);
-    }
-
-    addPalletTowerFrame(WOOD_STACK_Z, 2.20, matOrange);
-    addPalletTowerFrame(BLUE_MAG_Z, 2.20, matOrange);
-
-    // Empty wooden pallet stack (up to 10 pallets stacked at Z = WOOD_STACK_Z)
-    const MAX_WOOD_STACK = 10;
-    const woodStackMeshes = [];
-    for (let i = 0; i < MAX_WOOD_STACK; i++) {
-      const p = buildTimberPalletMesh();
-      p.position.set(0, ROLLER_Y + i * PALLET_H, WOOD_STACK_Z);
-      p.visible = i < 3; // start with 3 empty wooden pallets already stacked
-      scene.add(p);
-      woodStackMeshes.push(p);
-    }
-
-    // Blue system pallet magazine stack (8 blue pallets sitting in magazine at Z = BLUE_MAG_Z)
-    const BLUE_MAG_COUNT = 8;
-    const blueMagMeshes = [];
-    for (let i = 0; i < BLUE_MAG_COUNT; i++) {
-      const p = buildBluePalletMesh();
-      p.position.set(0, ROLLER_Y + (i + 1) * PALLET_H, BLUE_MAG_Z);
-      scene.add(p);
-      blueMagMeshes.push(p);
-    }
-
-    // Dynamic active actors for the exchange animation
-    const activeLoad = buildCartonLoadMesh(0);
-    const activeWoodPallet = buildTimberPalletMesh();
-    const activeBluePallet = buildBluePalletMesh();
-    scene.add(activeLoad, activeWoodPallet, activeBluePallet);
-
-    // Outgoing completed load (rolling down outfeed on a blue pallet while next rolls in)
-    const outgoingGroup = new THREE.Group();
-    const outBlue = buildBluePalletMesh();
-    const outLoad = buildCartonLoadMesh(2);
-    outLoad.position.y = PALLET_H;
-    outgoingGroup.add(outBlue, outLoad);
-    outgoingGroup.visible = false;
-    scene.add(outgoingGroup);
-
-    // Incoming queued load waiting on infeed conveyor
-    const incomingGroup = new THREE.Group();
-    const inWood = buildTimberPalletMesh();
-    const inLoad = buildCartonLoadMesh(3);
-    inLoad.position.y = PALLET_H;
-    incomingGroup.add(inWood, inLoad);
-    scene.add(incomingGroup);
-
-    // -------------------------------------------------------------------------
-    // 10. SIMULATION STATE & SYNCHRONIZED 6-STEP EXCHANGE KINEMATICS
-    // -------------------------------------------------------------------------
-    const state = {
-      playing: true,
-      speed: 4.0,           // default 4x as requested
-      cycleTimeSec: 60.0,   // 40..90 s, default 60 s (60 pallets/hr)
-      peakArrivals: 35,     // 10..60 /hr, default 35
-      lockout: false,
-      labelsOn: true,
-      simPhase: 0.14,       // continuous cycle count (integer = completed cycles, frac = current phase)
-      stepStopAt: null,
-    };
-
-    function smoothstep(a, b, x) {
-      const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-      return t * t * (3 - 2 * t);
-    }
-
-    function updateSceneFromPhase(totalCycles) {
-      const completedCycles = Math.floor(totalCycles);
-      const u = totalCycles - completedCycles; // [0..1) within current cycle
-
-      // Visible empty wooden pallet stack count (cycles 3..10, wrapping back to 1 after 10)
-      const baseWoodCount = 1 + ((completedCycles + 2) % MAX_WOOD_STACK);
-
-      // Default values
-      let clampZ = CLAMP_OPEN_Z;
-      let liftY = 0.0;
-      let loadX = 0.0;
-      let loadY = ROLLER_Y + PALLET_H;
-      let woodX = 0.0;
-      let woodZ = 0.0;
-      let woodY = ROLLER_Y;
-      let woodVisible = true;
-      let blueX = 0.0;
-      let blueZ = BLUE_MAG_Z;
-      let blueY = ROLLER_Y;
-      let blueVisible = true;
-      let magDropOffset = 0.0;
-      let entryClosed = false;
-      let exitClosed = false;
-      let woodStackedNow = false;
-
-      // Outgoing previous load continues down outfeed during u = 0.00..0.28
-      if (completedCycles > 0 && u < 0.28) {
-        outgoingGroup.visible = true;
-        outgoingGroup.position.set(THREE.MathUtils.lerp(3.20, 6.45, u / 0.28), ROLLER_Y, 0);
-      } else {
-        outgoingGroup.visible = false;
-      }
-
-      // Next incoming load stages along infeed during u = 0.55..1.00
-      if (u > 0.55) {
-        incomingGroup.visible = true;
-        const inU = smoothstep(0.55, 1.00, u);
-        incomingGroup.position.set(THREE.MathUtils.lerp(-6.35, -4.80, inU), ROLLER_Y, 0);
-      } else {
-        incomingGroup.visible = false;
-      }
-
-      // --- STEP 1 (u = 0.00 .. 0.16): Load rolls in on wooden pallet & stops centered ---
-      if (u < 0.16) {
-        const s = smoothstep(0.00, 0.16, u);
-        loadX = THREE.MathUtils.lerp(-4.80, 0.00, s);
-        woodX = loadX;
-        blueZ = BLUE_MAG_Z;
-        entryClosed = u > 0.14;
-        exitClosed = u > 0.14;
-      }
-      // --- STEP 2 (u = 0.16 .. 0.34): Clamps move in to grip, then lift load +0.25 m ---
-      else if (u < 0.34) {
-        entryClosed = true;
-        exitClosed = true;
-        if (u < 0.24) {
-          const s = smoothstep(0.16, 0.24, u);
-          clampZ = THREE.MathUtils.lerp(CLAMP_OPEN_Z, CLAMP_GRIP_Z, s);
         } else {
-          clampZ = CLAMP_GRIP_Z;
-          const s = smoothstep(0.24, 0.34, u);
-          liftY = LIFT_HEIGHT * s;
-          loadY = ROLLER_Y + PALLET_H + liftY;
-        }
-      }
-      // --- STEP 3 (u = 0.34 .. 0.50): Wooden pallet slides out sideways (+Z) onto stack ---
-      else if (u < 0.50) {
-        entryClosed = true;
-        exitClosed = true;
-        clampZ = CLAMP_GRIP_Z;
-        liftY = LIFT_HEIGHT;
-        loadY = ROLLER_Y + PALLET_H + liftY;
-
-        if (u < 0.46) {
-          const s = smoothstep(0.34, 0.46, u);
-          woodZ = THREE.MathUtils.lerp(0.00, WOOD_STACK_Z, s);
-        } else {
-          // Lift wooden pallet onto top of the empty pallet stack
-          const s = smoothstep(0.46, 0.50, u);
-          woodZ = WOOD_STACK_Z;
-          const targetStackY = ROLLER_Y + Math.min(MAX_WOOD_STACK - 1, baseWoodCount) * PALLET_H;
-          woodY = THREE.MathUtils.lerp(ROLLER_Y, targetStackY, s);
-          if (u > 0.495) woodStackedNow = true;
-        }
-      }
-      // --- STEP 4 (u = 0.50 .. 0.66): Blue system pallet slides in from magazine (-Z -> 0) ---
-      else if (u < 0.66) {
-        entryClosed = true;
-        exitClosed = true;
-        clampZ = CLAMP_GRIP_Z;
-        liftY = LIFT_HEIGHT;
-        loadY = ROLLER_Y + PALLET_H + liftY;
-        woodVisible = false;
-        woodStackedNow = true;
-
-        const s = smoothstep(0.50, 0.64, u);
-        blueZ = THREE.MathUtils.lerp(BLUE_MAG_Z, 0.00, s);
-        // Remaining blue pallets in magazine index down smoothly after bottom pallet clears
-        if (u > 0.58) {
-          magDropOffset = -PALLET_H * smoothstep(0.58, 0.66, u);
-        }
-      }
-      // --- STEP 5 (u = 0.66 .. 0.84): Load lowers onto blue pallet; clamps open & retract ---
-      else if (u < 0.84) {
-        entryClosed = true;
-        exitClosed = true;
-        woodVisible = false;
-        woodStackedNow = true;
-        blueZ = 0.00;
-        magDropOffset = -PALLET_H;
-
-        if (u < 0.76) {
-          clampZ = CLAMP_GRIP_Z;
-          const s = smoothstep(0.66, 0.76, u);
-          liftY = LIFT_HEIGHT * (1.0 - s);
-          loadY = ROLLER_Y + PALLET_H + liftY;
-        } else {
-          const s = smoothstep(0.76, 0.84, u);
-          clampZ = THREE.MathUtils.lerp(CLAMP_GRIP_Z, CLAMP_OPEN_Z, s);
-          liftY = 0.0;
-          loadY = ROLLER_Y + PALLET_H;
-        }
-      }
-      // --- STEP 6 (u = 0.84 .. 1.00): Load rolls out on blue pallet along +X ---
-      else {
-        entryClosed = false;
-        exitClosed = false;
-        woodVisible = false;
-        woodStackedNow = true;
-        blueZ = 0.00;
-        magDropOffset = -PALLET_H;
-
-        const s = smoothstep(0.84, 1.00, u);
-        loadX = THREE.MathUtils.lerp(0.00, 3.20, s);
-        blueX = loadX;
-      }
-
-      // Apply clamp carriage & plate positions
-      liftCarriage.position.y = liftY;
-      clampPosZ.position.z = clampZ;
-      clampNegZ.position.z = -clampZ;
-
-      // Apply active load & pallets
-      activeLoad.position.set(loadX, loadY, 0);
-      activeWoodPallet.visible = woodVisible;
-      activeWoodPallet.position.set(woodX, woodY, woodZ);
-      activeBluePallet.visible = blueVisible;
-      activeBluePallet.position.set(blueX, blueY, blueZ);
-
-      // Update empty wooden pallet stacker count
-      const showWoodCount = woodStackedNow
-        ? Math.min(MAX_WOOD_STACK, baseWoodCount + 1)
-        : baseWoodCount;
-      for (let i = 0; i < MAX_WOOD_STACK; i++) {
-        woodStackMeshes[i].visible = i < showWoodCount;
-      }
-
-      // Update blue pallet magazine vertical index
-      for (let i = 0; i < BLUE_MAG_COUNT; i++) {
-        blueMagMeshes[i].position.y = ROLLER_Y + (i + 1) * PALLET_H + magDropOffset;
-      }
-
-      // Update entry & exit light curtains and top status beacon
-      if (state.lockout) {
-        entryLcMat.color.setHex(0xE5484D);
-        entryLcMat.emissive.setHex(0xE5484D);
-        entryLcMat.opacity = 0.28;
-        exitLcMat.color.setHex(0xE5484D);
-        exitLcMat.emissive.setHex(0xE5484D);
-        exitLcMat.opacity = 0.28;
-        beaconMat.color.setHex(0xE5484D);
-        beaconMat.emissive.setHex(0xE5484D);
-        beaconMat.emissiveIntensity = 1.4;
-      } else {
-        const eHex = entryClosed ? 0xE5484D : 0x1FB37A;
-        entryLcMat.color.setHex(eHex);
-        entryLcMat.emissive.setHex(eHex);
-        entryLcMat.opacity = entryClosed ? 0.22 : 0.10;
-
-        const xHex = exitClosed ? 0xE5484D : 0x1FB37A;
-        exitLcMat.color.setHex(xHex);
-        exitLcMat.emissive.setHex(xHex);
-        exitLcMat.opacity = exitClosed ? 0.22 : 0.10;
-
-        beaconMat.color.setHex(0x1FB37A);
-        beaconMat.emissive.setHex(0x1FB37A);
-        beaconMat.emissiveIntensity = 0.85;
-      }
-
-      // Update cycle timer readout
-      const secInCycle = u * state.cycleTimeSec;
-      elReadout.textContent = `${secInCycle.toFixed(0)} / ${state.cycleTimeSec.toFixed(0)} s`;
-    }
-
-    // -------------------------------------------------------------------------
-    // 11. 3D LABELS (6 REQUIRED, NON-OVERLAPPING)
-    // -------------------------------------------------------------------------
-    const labelsSvg = document.getElementById('labels-svg');
-    const labelsContainer = document.getElementById('labels-container');
-
-    const labelDefs = [
-      { id: 'exchange', text: 'Pallet exchange',     anchor: new THREE.Vector3(0.0, STATION_H + 0.08, 0.0), offsetY: -44 },
-      { id: 'clamps',   text: 'Clamp plates',        anchor: new THREE.Vector3(0.50, 1.55, 0.65),           offsetY: -22 },
-      { id: 'woodout',  text: 'Wooden pallet out',   anchor: new THREE.Vector3(0.0, 0.60, 1.38),            offsetY:  40 },
-      { id: 'stack',    text: 'Empty pallet stack',  anchor: new THREE.Vector3(0.0, 1.45, WOOD_STACK_Z),    offsetY:  46 },
-      { id: 'blue',     text: 'Blue system pallets', anchor: new THREE.Vector3(0.0, 1.65, BLUE_MAG_Z),      offsetY: -48 },
-      { id: 'isolator', text: 'Isolator',            anchor: new THREE.Vector3(isoX, isoY + 0.12, isoZ + 0.12), offsetY: 42 },
-    ];
-
-    const labelEls = labelDefs.map((def) => {
-      const el = document.createElement('div');
-      el.className = 'scene-label';
-      el.textContent = def.text;
-      labelsContainer.appendChild(el);
-
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('stroke', '#8A939C');
-      line.setAttribute('stroke-width', '1.2');
-      labelsSvg.appendChild(line);
-
-      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      dot.setAttribute('r', '3');
-      dot.setAttribute('fill', '#1F2933');
-      labelsSvg.appendChild(dot);
-
-      return { def, el, line, dot, sx: 0, sy: 0, lx: 0, ly: 0, w: 100, h: 24 };
-    });
-
-    const _proj = new THREE.Vector3();
-    function updateLabels() {
-      if (!state.labelsOn) {
-        labelsSvg.style.display = 'none';
-        labelsContainer.style.display = 'none';
-        return;
-      }
-      labelsSvg.style.display = 'block';
-      labelsContainer.style.display = 'block';
-
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const panelRect = document.getElementById('control-panel').getBoundingClientRect();
-
-      const active = [];
-      for (const item of labelEls) {
-        _proj.copy(item.def.anchor).project(camera);
-        if (_proj.z > 1.0) {
-          item.el.style.transform = 'translate3d(-9999px, -9999px, 0)';
-          item.line.setAttribute('visibility', 'hidden');
-          item.dot.setAttribute('visibility', 'hidden');
-          continue;
-        }
-        item.sx = (_proj.x * 0.5 + 0.5) * w;
-        item.sy = (-_proj.y * 0.5 + 0.5) * h;
-        item.w = item.el.offsetWidth || 105;
-        item.h = item.el.offsetHeight || 24;
-        item.lx = Math.max(panelRect.right + 12, Math.min(w - item.w - 12, item.sx - item.w / 2));
-        item.ly = Math.max(12, Math.min(h - item.h - 44, item.sy + item.def.offsetY));
-        active.push(item);
-      }
-
-      // Iterative separation so labels never overlap each other
-      const pad = 6;
-      for (let pass = 0; pass < 8; pass++) {
-        for (let i = 0; i < active.length; i++) {
-          for (let j = i + 1; j < active.length; j++) {
-            const a = active[i];
-            const b = active[j];
-            const overlapX = a.lx < b.lx + b.w + pad && a.lx + a.w + pad > b.lx;
-            const overlapY = a.ly < b.ly + b.h + pad && a.ly + a.h + pad > b.ly;
-            if (overlapX && overlapY) {
-              const push = (a.h + pad - Math.abs(a.ly - b.ly)) * 0.55;
-              if (a.ly <= b.ly) {
-                a.ly = Math.max(12, a.ly - push);
-                b.ly = Math.min(h - b.h - 44, b.ly + push);
-              } else {
-                b.ly = Math.max(12, b.ly - push);
-                a.ly = Math.min(h - a.h - 44, a.ly + push);
-              }
+          for (let ix = 0; ix < 3; ix++) {
+            for (let iz = 0; iz < 2; iz++) {
+              const g = boxAt(0.365, cH - 0.012, 0.455, (ix - 1) * 0.38, cy, (iz - 0.5) * 0.47);
+              ((lv + ix + iz) % 2 === 0 ? bParts : aParts).push(g);
             }
           }
         }
       }
+      for (const sx of [-0.568, +0.568]) {
+        for (const sz of [-0.468, +0.468]) edgeParts.push(boxAt(0.024, 1.27, 0.024, sx, 0.635, sz));
+      }
+      for (const sx of [-0.28, +0.28]) {
+        strapParts.push(boxAt(0.018, 0.008, 0.96, sx, 1.285, 0));
+        strapParts.push(boxAt(0.018, 1.28, 0.008, sx, 0.64, -0.478));
+        strapParts.push(boxAt(0.018, 1.28, 0.008, sx, 0.64, +0.478));
+      }
+      return {
+        cartonA: mergeGeometries(aParts),
+        cartonB: mergeGeometries(bParts),
+        edges: mergeGeometries(edgeParts),
+        straps: mergeGeometries(strapParts),
+        wrap: boxAt(1.16, 1.28, 0.96, 0, 0.64, 0)
+      };
+    })();
 
-      for (const item of active) {
-        item.el.style.transform = `translate3d(${item.lx.toFixed(1)}px, ${item.ly.toFixed(1)}px, 0)`;
-        const cx = item.lx + item.w / 2;
-        const cy = item.ly + (item.sy > item.ly + item.h / 2 ? item.h : 0);
-        item.line.setAttribute('x1', item.sx.toFixed(1));
-        item.line.setAttribute('y1', item.sy.toFixed(1));
-        item.line.setAttribute('x2', cx.toFixed(1));
-        item.line.setAttribute('y2', cy.toFixed(1));
-        item.line.setAttribute('visibility', 'visible');
+    function createPallet(isBlue) {
+      return new THREE.Mesh(isBlue ? bluePalletGeo : timberPalletGeo, isBlue ? mat.bluePallet : mat.timber);
+    }
 
-        item.dot.setAttribute('cx', item.sx.toFixed(1));
-        item.dot.setAttribute('cy', item.sy.toFixed(1));
-        item.dot.setAttribute('visibility', 'visible');
+    function createCartonLoad() {
+      const g = new THREE.Group();
+      g.add(
+        new THREE.Mesh(loadProto.cartonA, mat.cartonA),
+        new THREE.Mesh(loadProto.cartonB, mat.cartonB),
+        new THREE.Mesh(loadProto.edges, mat.edgeProtector),
+        new THREE.Mesh(loadProto.straps, mat.strapBlack),
+        new THREE.Mesh(loadProto.wrap, mat.wrap)
+      );
+      return g;
+    }
+
+    const activeLoad = createCartonLoad();
+    const activeWoodPallet = createPallet(false);
+    const activeBluePallet = createPallet(true);
+    scene.add(activeLoad, activeWoodPallet, activeBluePallet);
+
+    const prevOutGroup = new THREE.Group();
+    prevOutGroup.add(createPallet(true));
+    const prevOutLoad = createCartonLoad();
+    prevOutLoad.position.y = PALLET_H;
+    prevOutGroup.add(prevOutLoad);
+    scene.add(prevOutGroup);
+
+    const nextInGroup = new THREE.Group();
+    nextInGroup.add(createPallet(false));
+    const nextInLoad = createCartonLoad();
+    nextInLoad.position.y = PALLET_H;
+    nextInGroup.add(nextInLoad);
+    scene.add(nextInGroup);
+
+    // Stack of up to 10 empty wooden pallets in stacker (Z = +2.6)
+    const woodStackGroup = new THREE.Group();
+    woodStackGroup.position.set(0, TOR_Y, STACKER_Z);
+    scene.add(woodStackGroup);
+    const woodStackPallets = [];
+    for (let i = 0; i < 10; i++) {
+      const p = createPallet(false);
+      p.position.y = i * PALLET_H;
+      woodStackGroup.add(p);
+      woodStackPallets.push(p);
+    }
+
+    // Stack of 8 blue system pallets in magazine (Z = -2.6)
+    const blueStackGroup = new THREE.Group();
+    blueStackGroup.position.set(0, TOR_Y, MAG_Z);
+    scene.add(blueStackGroup);
+    const blueStackPallets = [];
+    for (let i = 0; i < 8; i++) {
+      const p = createPallet(true);
+      p.position.y = i * PALLET_H;
+      blueStackGroup.add(p);
+      blueStackPallets.push(p);
+    }
+
+    // =========================================================================
+    // 10. DETERMINISTIC MASTER-CLOCK SIMULATION
+    // =========================================================================
+    const state = {
+      simTime: 0.0,
+      playing: true,
+      speed: 4.0,
+      cycleTime: 60.0,
+      peakArrivals: 35,
+      lockout: false,
+      cutaway: false,
+      labelsOn: false
+    };
+
+    function smoothstep(a, b, x) {
+      const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return u * u * (3 - 2 * u);
+    }
+
+    const elCap = document.getElementById('kpi-cap');
+    const elUtil = document.getElementById('kpi-util');
+    const elCount = document.getElementById('kpi-count');
+    const elValCycle = document.getElementById('val-cycle');
+    const elValPeak = document.getElementById('val-peak');
+    const elUtilBar = document.getElementById('util-bar');
+    const elCard = document.getElementById('status-card');
+    const elCardTag = document.getElementById('card-tag');
+    const elPhase = document.getElementById('phase');
+    const elSeek = document.getElementById('seek');
+    const elClock = document.getElementById('clock');
+
+    function updateCapacityReadouts() {
+      const cap = 3600 / state.cycleTime;
+      const pct = Math.round((state.peakArrivals / cap) * 100);
+      const cls = pct > 95 ? 'crit' : pct >= 80 ? 'warn' : 'ok';
+
+      elCap.textContent = `${Math.round(cap)} /hr`;
+      elUtil.textContent = `${pct}% busy`;
+      elUtil.className = cls;
+
+      elValCycle.textContent = `${state.cycleTime} s · ${Math.round(cap)} /hr`;
+      elValPeak.textContent = `${state.peakArrivals} /hr`;
+      elUtilBar.textContent = `${state.peakArrivals} ÷ ${Math.round(cap)} = ${pct}% busy`;
+      elUtilBar.className = `util-bar ${cls === 'ok' ? '' : cls}`;
+      elSeek.max = state.cycleTime;
+    }
+
+    function updateSimulation() {
+      const ct = state.cycleTime;
+      const cycleIdx = Math.floor(state.simTime / ct);
+      const tMod = ((state.simTime % ct) + ct) % ct;
+      const u = tMod / ct;
+
+      let clampZ = 0.78;
+      let liftY = 0.0;
+      let loadX = 0.0, loadY = LOAD_BASE_Y;
+      let woodX = 0.0, woodZ = 0.0, woodVis = true;
+      let blueX = 0.0, blueZ = MAG_Z, blueVis = false;
+      let entryOpen = true, exitOpen = false;
+      let stepNum = 1, phaseText = 'Load infeed & centering on exchange bed';
+      let woodStackLift = 0.0;
+      let blueStackDrop = 0.0;
+
+      prevOutGroup.visible = false;
+      nextInGroup.visible = false;
+
+      if (u < 0.16) {
+        stepNum = 1;
+        const k = smoothstep(0.00, 0.16, u);
+        loadX = -4.5 + 4.5 * k;
+        woodX = loadX;
+        entryOpen = u < 0.14;
+        exitOpen = false;
+        phaseText = 'Load infeed & centering on exchange bed';
+
+        if (cycleIdx > 0 || u < 0.12) {
+          prevOutGroup.visible = true;
+          prevOutGroup.position.set(3.2 + 2.6 * k, TOR_Y, 0);
+        }
+      } else if (u < 0.32) {
+        stepNum = 2;
+        entryOpen = false;
+        exitOpen = false;
+        if (u < 0.24) {
+          const k = smoothstep(0.16, 0.24, u);
+          clampZ = 0.78 - (0.78 - 0.485) * k;
+          phaseText = 'Closing twin rubber-faced clamp plates onto load';
+        } else {
+          clampZ = 0.485;
+          const k = smoothstep(0.24, 0.32, u);
+          liftY = LIFT_H * k;
+          loadY = LOAD_BASE_Y + liftY;
+          phaseText = 'Lifting clamped load +0.25 m clear of timber pallet';
+        }
+      } else if (u < 0.52) {
+        stepNum = 3;
+        clampZ = 0.485;
+        liftY = LIFT_H;
+        loadY = LOAD_BASE_Y + liftY;
+        entryOpen = false;
+        exitOpen = false;
+        const k = smoothstep(0.32, 0.48, u);
+        woodZ = STACKER_Z * k;
+        if (u > 0.42) woodStackLift = PALLET_H * smoothstep(0.42, 0.50, u);
+        phaseText = 'Transferring empty wooden pallet sideways to stacker';
+      } else if (u < 0.72) {
+        stepNum = 4;
+        clampZ = 0.485;
+        liftY = LIFT_H;
+        loadY = LOAD_BASE_Y + liftY;
+        woodVis = false;
+        blueVis = true;
+        entryOpen = false;
+        exitOpen = false;
+        const k = smoothstep(0.52, 0.68, u);
+        blueZ = MAG_Z * (1.0 - k);
+        if (u > 0.62) blueStackDrop = PALLET_H * smoothstep(0.62, 0.71, u);
+        phaseText = 'Dispensing blue plastic system pallet under raised load';
+      } else if (u < 0.86) {
+        stepNum = 5;
+        woodVis = false;
+        blueVis = true;
+        blueZ = 0.0;
+        entryOpen = false;
+        if (u < 0.79) {
+          clampZ = 0.485;
+          const k = smoothstep(0.72, 0.79, u);
+          liftY = LIFT_H * (1.0 - k);
+          loadY = LOAD_BASE_Y + liftY;
+          exitOpen = false;
+          phaseText = 'Lowering load onto blue system pallet';
+        } else {
+          const k = smoothstep(0.79, 0.86, u);
+          clampZ = 0.485 + (0.78 - 0.485) * k;
+          exitOpen = u > 0.83;
+          phaseText = 'Opening clamps & releasing exit light curtain';
+        }
+      } else {
+        stepNum = 6;
+        woodVis = false;
+        blueVis = true;
+        entryOpen = true;
+        exitOpen = true;
+        const k = smoothstep(0.86, 1.00, u);
+        loadX = 3.2 * k;
+        blueX = loadX;
+        blueZ = 0.0;
+        phaseText = 'Conveying exchanged blue-pallet load to outfeed';
+
+        nextInGroup.visible = true;
+        nextInGroup.position.set(-5.8 + 1.3 * k, TOR_Y, 0);
+      }
+
+      activeLoad.position.set(loadX, loadY, 0);
+      activeWoodPallet.visible = woodVis;
+      activeWoodPallet.position.set(woodX, TOR_Y, woodZ);
+      activeBluePallet.visible = blueVis;
+      activeBluePallet.position.set(blueX, TOR_Y, blueZ);
+
+      liftCarriage.position.y = liftY;
+      clampNegZ.position.z = -clampZ;
+      clampPosZ.position.z = +clampZ;
+
+      const completedExchanges = cycleIdx + (u >= 0.52 ? 1 : 0);
+      const visibleWoodCount = ((3 + completedExchanges - 1) % 10) + 1;
+      for (let i = 0; i < 10; i++) {
+        woodStackPallets[i].visible = i < visibleWoodCount;
+      }
+      woodStackGroup.position.y = TOR_Y + woodStackLift;
+
+      blueStackPallets[0].visible = !blueVis;
+      blueStackGroup.position.y = TOR_Y + (blueVis ? PALLET_H - blueStackDrop : 0);
+
+      const eColor = state.lockout ? '#E5484D' : (entryOpen ? '#1FB37A' : '#E5484D');
+      const xColor = state.lockout ? '#E5484D' : (exitOpen ? '#1FB37A' : '#E5484D');
+      mat.curtainEntry.color.set(eColor);
+      mat.ledEntry.color.set(eColor);
+      mat.ledEntry.emissive.set(eColor);
+      mat.curtainExit.color.set(xColor);
+      mat.ledExit.color.set(xColor);
+      mat.ledExit.emissive.set(xColor);
+      lockoutVisual.visible = state.lockout;
+
+      const exchangedTotal = cycleIdx + (u >= 0.86 ? 1 : 0);
+      elCount.textContent = `${exchangedTotal}`;
+      elCard.classList.toggle('locked', state.lockout);
+      if (state.lockout) {
+        elCardTag.textContent = 'LOCKED OUT · ISOLATED';
+        elPhase.textContent = 'Station isolated at yellow disconnect — remove lockout to resume';
+      } else {
+        elCardTag.textContent = `STEP ${stepNum} / 6`;
+        elPhase.textContent = phaseText;
+      }
+
+      elSeek.value = tMod.toFixed(2);
+      elClock.textContent = `${tMod.toFixed(1).padStart(4, '0')}s / ${ct.toFixed(1)}s`;
+    }
+
+    // =========================================================================
+    // 11. CAMERA PRESETS & NON-OVERLAPPING LABELS
+    // =========================================================================
+    const CAM_PRESETS = {
+      overview: { pos: [-6.8, 5.2, 8.6],  target: [0.0, 1.25, 0.2] },
+      clamp:    { pos: [-2.6, 2.0, 3.2],  target: [0.0, 1.35, 0.0] },
+      transfer: { pos: [4.2, 2.6, 5.4],   target: [0.0, 0.85, 0.4] },
+      stacker:  { pos: [-3.4, 2.5, 5.6],  target: [0.0, 1.10, STACKER_Z] },
+      magazine: { pos: [3.6, 2.6, -5.6],  target: [0.0, 1.10, MAG_Z] }
+    };
+
+    let camAnim = null;
+    function setCameraPreset(key, instant = false) {
+      const p = CAM_PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.cam === key));
+      if (instant) {
+        camera.position.set(...p.pos);
+        controls.target.set(...p.target);
+        controls.update();
+        camAnim = null;
+      } else {
+        camAnim = {
+          sPos: camera.position.clone(),
+          ePos: new THREE.Vector3(...p.pos),
+          sTgt: controls.target.clone(),
+          eTgt: new THREE.Vector3(...p.target),
+          u: 0
+        };
       }
     }
 
-    // -------------------------------------------------------------------------
-    // 12. UI CONTROLS
-    // -------------------------------------------------------------------------
-    const elReadout = document.getElementById('cycle-readout');
-    const btnPlay = document.getElementById('btn-play');
-    const btnStep = document.getElementById('btn-step');
-    const btnReset = document.getElementById('btn-reset');
-    const btnLabels = document.getElementById('btn-labels');
-    const sliderCycle = document.getElementById('slider-cycle');
-    const valCycle = document.getElementById('val-cycle');
-    const capReadout = document.getElementById('cap-readout');
-    const sliderArrivals = document.getElementById('slider-arrivals');
-    const valArrivals = document.getElementById('val-arrivals');
-    const utilReadout = document.getElementById('util-readout');
-    const btnLockout = document.getElementById('btn-lockout');
-    const speedBtns = document.querySelectorAll('.speed-btn');
+    const labelDefs = [
+      { text: 'Pallet exchange',     pos: new THREE.Vector3(0.0, 3.45, 0.0) },
+      { text: 'Clamp plates',        pos: new THREE.Vector3(0.0, 1.65, 0.82) },
+      { text: 'Wooden pallet out',   pos: new THREE.Vector3(0.0, 0.85, 1.55) },
+      { text: 'Empty pallet stack',  pos: new THREE.Vector3(0.0, 2.40, STACKER_Z) },
+      { text: 'Blue system pallets', pos: new THREE.Vector3(0.0, 2.40, MAG_Z) },
+      { text: 'Isolator',            pos: new THREE.Vector3(-1.52, 1.75, 1.25) }
+    ];
 
-    function syncUI() {
-      const running = state.playing && !state.lockout;
-      btnPlay.textContent = running ? 'Pause' : 'Play';
-      btnPlay.classList.toggle('active', running);
+    const labelsEl = document.getElementById('labels');
+    const labelSpans = labelDefs.map((d) => {
+      const sp = document.createElement('span');
+      sp.textContent = d.text;
+      labelsEl.appendChild(sp);
+      return sp;
+    });
 
-      btnLabels.textContent = state.labelsOn ? 'On' : 'Off';
-      btnLabels.classList.toggle('on', state.labelsOn);
+    const projV = new THREE.Vector3();
+    function updateLabels() {
+      if (!state.labelsOn) return;
+      const w = container.clientWidth, h = container.clientHeight;
+      const placed = [];
 
-      speedBtns.forEach((b) => {
-        b.classList.toggle('active', parseFloat(b.dataset.speed) === state.speed);
+      labelDefs.forEach((d, idx) => {
+        projV.copy(d.pos).project(camera);
+        const sx = (projV.x * 0.5 + 0.5) * w;
+        const sy = (-projV.y * 0.5 + 0.5) * h;
+        const oob = projV.z > 1 || projV.z < 0 || sx < 48 || sx > w - 48 || sy < 72 || sy > h - 68;
+        const overlap = placed.some(([px, py]) => Math.abs(px - sx) < 118 && Math.abs(py - sy) < 28);
+        const sp = labelSpans[idx];
+        sp.hidden = oob || overlap;
+        if (!sp.hidden) {
+          placed.push([sx, sy]);
+          sp.style.left = `${sx}px`;
+          sp.style.top = `${sy}px`;
+        }
       });
-
-      const capPerHr = Math.round(3600 / state.cycleTimeSec);
-      valCycle.textContent = `${state.cycleTimeSec} s`;
-      capReadout.textContent = `Capacity: ${capPerHr} pallets/hr`;
-
-      valArrivals.textContent = `${state.peakArrivals} /hr`;
-      const busyPct = Math.round((state.peakArrivals / capPerHr) * 100);
-      utilReadout.textContent = `${state.peakArrivals} ÷ ${capPerHr} = ${busyPct}% busy`;
-      utilReadout.classList.toggle('over', busyPct >= 100);
-      utilReadout.classList.toggle('warn', busyPct >= 85 && busyPct < 100);
-
-      btnLockout.textContent = state.lockout ? 'Lockout: ISOLATED' : 'Lockout: Off';
-      btnLockout.classList.toggle('locked', state.lockout);
-
-      // Update isolator handle rotation, 3D padlock & ISOLATED sign visibility
-      isoHandle.rotation.z = state.lockout ? Math.PI / 2 : 0.0;
-      padlockGroup.visible = state.lockout;
-      isolatedSign.visible = state.lockout;
     }
 
-    btnPlay.addEventListener('click', () => {
+    // =========================================================================
+    // 12. UI EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll('nav button').forEach((b) => {
+      b.addEventListener('click', () => setCameraPreset(b.dataset.cam));
+    });
+    document.getElementById('reset').addEventListener('click', () => setCameraPreset('overview'));
+
+    const elPlay = document.getElementById('play');
+    const elStep = document.getElementById('step');
+    const elLockout = document.getElementById('btn-lockout');
+    const elCutaway = document.getElementById('btn-cutaway');
+    const elTags = document.getElementById('tags');
+
+    elLockout.addEventListener('click', () => {
+      state.lockout = !state.lockout;
+      elLockout.classList.toggle('lock-on', state.lockout);
+      elPlay.disabled = state.lockout;
+      elStep.disabled = state.lockout;
+      if (state.lockout) {
+        state.playing = false;
+        elPlay.textContent = '▶ Play';
+      }
+      updateSimulation();
+    });
+
+    elCutaway.addEventListener('click', () => {
+      state.cutaway = !state.cutaway;
+      elCutaway.classList.toggle('on', state.cutaway);
+      nearGuard.visible = !state.cutaway;
+    });
+
+    elTags.addEventListener('click', () => {
+      state.labelsOn = !state.labelsOn;
+      elTags.classList.toggle('on', state.labelsOn);
+      labelsEl.hidden = !state.labelsOn;
+    });
+
+    document.getElementById('sl-cycle').addEventListener('input', (e) => {
+      const oldCt = state.cycleTime;
+      const newCt = parseFloat(e.target.value);
+      const u = (state.simTime % oldCt) / oldCt;
+      const cyc = Math.floor(state.simTime / oldCt);
+      state.cycleTime = newCt;
+      state.simTime = (cyc + u) * newCt;
+      updateCapacityReadouts();
+      updateSimulation();
+    });
+
+    document.getElementById('sl-peak').addEventListener('input', (e) => {
+      state.peakArrivals = parseInt(e.target.value, 10);
+      updateCapacityReadouts();
+    });
+
+    elPlay.addEventListener('click', () => {
       if (state.lockout) return;
       state.playing = !state.playing;
-      state.stepStopAt = null;
-      syncUI();
+      elPlay.textContent = state.playing ? 'Ⅱ Pause' : '▶ Play';
     });
 
-    btnStep.addEventListener('click', () => {
+    elStep.addEventListener('click', () => {
       if (state.lockout) return;
+      state.playing = false;
+      elPlay.textContent = '▶ Play';
+      const ct = state.cycleTime;
+      const u = ((state.simTime % ct) + ct) % ct / ct;
+      const nextU = PHASE_STARTS.find((p) => p > u + 0.015);
+      const base = Math.floor(state.simTime / ct) * ct;
+      state.simTime = nextU !== undefined ? base + nextU * ct : base + ct;
+      updateSimulation();
+    });
+
+    document.getElementById('speed').addEventListener('change', (e) => {
+      state.speed = parseFloat(e.target.value);
+    });
+
+    elSeek.addEventListener('input', () => {
+      state.playing = false;
+      elPlay.textContent = '▶ Play';
+      const base = Math.floor(state.simTime / state.cycleTime) * state.cycleTime;
+      state.simTime = base + parseFloat(elSeek.value);
+      updateSimulation();
+    });
+
+    document.getElementById('restart').addEventListener('click', () => {
+      state.simTime = 0.0;
+      if (state.lockout) elLockout.click();
       state.playing = true;
-      state.stepStopAt = state.simPhase + 1.0;
-      syncUI();
+      elPlay.textContent = 'Ⅱ Pause';
+      updateSimulation();
     });
 
-    btnReset.addEventListener('click', () => {
-      camera.position.copy(DEFAULT_CAM_POS);
-      controls.target.copy(DEFAULT_CAM_TARGET);
-      controls.update();
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && e.target === document.body && !state.lockout) {
+        e.preventDefault();
+        elPlay.click();
+      }
     });
 
-    speedBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.speed = parseFloat(btn.dataset.speed);
-        syncUI();
-      });
-    });
-
-    btnLabels.addEventListener('click', () => {
-      state.labelsOn = !state.labelsOn;
-      syncUI();
-    });
-
-    sliderCycle.addEventListener('input', () => {
-      state.cycleTimeSec = parseInt(sliderCycle.value, 10);
-      syncUI();
-      updateSceneFromPhase(state.simPhase);
-    });
-
-    sliderArrivals.addEventListener('input', () => {
-      state.peakArrivals = parseInt(sliderArrivals.value, 10);
-      syncUI();
-    });
-
-    btnLockout.addEventListener('click', () => {
-      state.lockout = !state.lockout;
-      if (state.lockout) state.stepStopAt = null;
-      syncUI();
-      updateSceneFromPhase(state.simPhase);
-    });
-
-    // -------------------------------------------------------------------------
-    // 13. RESIZE & MAIN ANIMATION LOOP
-    // -------------------------------------------------------------------------
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
+    function onResize() {
+      const w = container.clientWidth, h = container.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / Math.max(1, h);
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+    }
+    window.addEventListener('resize', onResize);
 
-    let lastTime = performance.now();
+    // =========================================================================
+    // 13. ANIMATION LOOP
+    // =========================================================================
+    let lastNow = performance.now();
+
     function animate(now) {
       requestAnimationFrame(animate);
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
+      const dt = Math.min(0.05, (now - lastNow) / 1000);
+      lastNow = now;
 
       if (state.playing && !state.lockout) {
-        state.simPhase += (dt * state.speed) / state.cycleTimeSec;
-        if (state.stepStopAt !== null && state.simPhase >= state.stepStopAt) {
-          state.simPhase = state.stepStopAt;
-          state.playing = false;
-          state.stepStopAt = null;
-          syncUI();
-        }
-        updateSceneFromPhase(state.simPhase);
+        state.simTime += dt * state.speed;
+        updateSimulation();
       }
 
-      if (controls.target.y < 0.35) controls.target.y = 0.35;
-      if (camera.position.y < 0.45) camera.position.y = 0.45;
-      controls.update();
+      if (camAnim) {
+        camAnim.u = Math.min(1, camAnim.u + dt * 2.8);
+        const k = camAnim.u * camAnim.u * (3 - 2 * camAnim.u);
+        camera.position.lerpVectors(camAnim.sPos, camAnim.ePos, k);
+        controls.target.lerpVectors(camAnim.sTgt, camAnim.eTgt, k);
+        if (camAnim.u >= 1) camAnim = null;
+      }
 
-      renderer.render(scene, camera);
+      controls.update();
+      if (controls.target.y < 0.30) controls.target.y = 0.30;
+      if (camera.position.y < 0.30) camera.position.y = 0.30;
+
       updateLabels();
+      renderer.render(scene, camera);
     }
 
-    window.onload = function () {
-      syncUI();
-      updateSceneFromPhase(state.simPhase);
-      lastTime = performance.now();
+    window.onload = () => {
+      onResize();
+      setCameraPreset('overview', true);
+      updateCapacityReadouts();
+      updateSimulation();
       requestAnimationFrame(animate);
     };
   </script>

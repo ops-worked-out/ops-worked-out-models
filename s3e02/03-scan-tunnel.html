@@ -3,1779 +3,1440 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ops, Worked Out · Scan Tunnel, Dimensioner &amp; No-Read Spur</title>
+  <title>Scan Tunnel, Dimensioner &amp; No-Read Spur · Ops, Worked Out</title>
+  <!--
+    KEY REAL-WORLD DIMENSIONS (1 unit = 1 metre, Y-up, floor at y = 0.00 m):
+    - Floor:                  60.0 m x 60.0 m troweled concrete (#E6E8EB) + 1 m expansion-joint grid (#D5D9DE)
+    - Main belt conveyor:     x = -7.00 to +7.00 m (14.00 m long), 0.80 m wide (z = -0.40..+0.40), belt top y = 0.90 m
+                              Belt speed = 0.75 m/s; cartons gapped ~0.40 m apart (pitch ~0.85 m, 1 every 1.133 s)
+    - Weigh section:          x = -0.95 to -0.05 m (0.90 m isolated belt on 4 stainless load cells + junction box)
+    - Bottom-reader gap:      x = +0.35 to +0.51 m (0.16 m viewing slot flanked by 2 brushed steel transition rollers)
+    - Scan tunnel enclosure:  x = -1.00 to +1.00 m (2.00 m long), 1.60 m wide (z = -0.80..+0.80), 1.80 m high (y = 0..1.80 m)
+                              Near side wall (+Z) is 30% opacity tinted glass; Cutaway hides glass wall + roof
+    - Six code readers:       Top (y=1.62), Bottom (x=+0.43, y=0.52), Far-side (-Z), Near-side (+Z), Entry (x=-0.78), Exit (x=+0.82)
+    - Dimensioner frame:      x = -0.82 m overhead laser profiler / light-curtain bar
+    - Tunnel HMI screen:      x = +1.35 m, z = +1.15 m, screen center y = 1.45 m (dynamic CanvasTexture)
+    - Pneumatic pusher:       x = +4.00 m, far side z = -0.45..-1.35 m; cushioned UHMW paddle 0.52 m W x 0.20 m H, bottom y = 0.92 m
+    - Gravity roller spur:    x = +4.00 m, z = +0.40..+2.90 m (2.50 m long, 0.80 m wide), 5° downward slope (y = 0.90 -> 0.68 m)
+    - Recode table:           x = +4.00 m, z = +3.35 m (1.20 m W x 0.70 m D x 0.78 m H) with thermal label printer & terminal
+  -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
   <style>
-    * {
-      box-sizing: border-box;
+    * { box-sizing: border-box; }
+    body {
       margin: 0;
-      padding: 0;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      color: #152e43;
+      font: 14px Arial, system-ui, -apple-system, sans-serif;
+      background: #fff;
       overflow: hidden;
-      background: #F4F5F7;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: #1F2933;
-      -webkit-font-smoothing: antialiased;
     }
+    header, footer, nav, .tools { display: flex; align-items: center; gap: 10px; }
+    header, footer { padding: 11px 2.2vw; flex: 0 0 auto; background: #fff; z-index: 20; }
+    header { border-bottom: 1px solid #dbe2e6; }
+    footer { border-top: 1px solid #dbe2e6; }
 
-    #canvas-container {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    /* Top-left Control Panel (compact HUD matching Prompts 1 & 2) */
-    #control-panel {
-      position: fixed;
-      top: 14px;
-      left: 14px;
-      width: 215px;
-      max-width: calc(100vw - 28px);
-      background: rgba(255, 255, 255, 0.96);
-      border: 1px solid #D5D9DE;
+    .logo {
+      display: grid;
+      place-items: center;
+      background: #0D1014;
+      width: 36px;
+      height: 36px;
       border-radius: 9px;
-      box-shadow: 0 4px 14px rgba(31, 41, 51, 0.08);
-      padding: 9px 11px;
-      font-size: 12px;
-      line-height: 1.3;
-      z-index: 20;
-      user-select: none;
+      flex: 0 0 36px;
     }
-
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 7px;
+    header strong { font-size: 18px; letter-spacing: -0.5px; line-height: 1.15; }
+    small, .tag {
+      font: bold 11px Arial, system-ui, sans-serif;
+      letter-spacing: 1.2px;
+      color: #537185;
+      text-transform: uppercase;
     }
+    .push { margin-left: auto; }
+    .kpi-group { display: flex; align-items: center; gap: 10px; }
+    .kpi-sep { width: 1px; height: 20px; background: #dbe2e6; }
+    b { font-size: 16px; font-variant-numeric: tabular-nums; color: #152e43; }
+    b.ok { color: #0e8f60; }
+    b.warn { color: #c77c00; }
 
-    .panel-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: #1F2933;
-      letter-spacing: -0.01em;
+    main {
+      flex: 1 1 auto;
+      position: relative;
+      min-height: 0;
+      background: #edf2f5;
+      overflow: hidden;
     }
-
-    .cycle-readout {
-      font-size: 11px;
-      font-variant-numeric: tabular-nums;
-      color: #52606D;
-      background: #F4F5F7;
-      padding: 1px 5px;
-      border-radius: 5px;
-      border: 1px solid #E4E7EB;
-    }
-
-    .btn-row {
-      display: flex;
-      gap: 4px;
-      margin-bottom: 6px;
-    }
-
-    .btn {
-      flex: 1;
-      appearance: none;
-      background: #FFFFFF;
-      border: 1px solid #CBD2D9;
-      border-radius: 6px;
-      padding: 4px 6px;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 500;
-      color: #1F2933;
-      cursor: pointer;
-      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
-      text-align: center;
-    }
-
-    .btn:hover {
-      background: #F4F5F7;
-      border-color: #9AA5B1;
-    }
-
-    .btn:active {
-      background: #E4E7EB;
-    }
-
-    .btn.active {
-      background: #1F2933;
-      border-color: #1F2933;
-      color: #FFFFFF;
-    }
-
-    .divider {
-      height: 1px;
-      background: #E4E7EB;
-      margin: 7px 0;
-    }
-
-    .slider-group {
-      margin-bottom: 6px;
-    }
-
-    .slider-label-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 2px;
-      font-size: 12px;
-      color: #3E4C59;
-    }
-
-    .slider-value {
-      font-variant-numeric: tabular-nums;
-      font-weight: 600;
-      color: #1F2933;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: #1F2933;
-      cursor: pointer;
-      height: 6px;
-    }
-
-    input[type="range"]:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 6px;
-      font-size: 12px;
-      color: #3E4C59;
-    }
-
-    .pill-toggle {
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      border: 1px solid #CBD2D9;
-      background: #F4F5F7;
-      color: #52606D;
-      cursor: pointer;
-      min-width: 46px;
-      text-align: center;
-    }
-
-    .pill-toggle.on {
-      background: #1FB37A;
-      border-color: #189665;
-      color: #FFFFFF;
-    }
-
-    .pill-toggle.amber {
-      background: #FFB020;
-      border-color: #D99114;
-      color: #1F2933;
-    }
-
-    .counters-row {
-      display: flex;
-      gap: 6px;
-      margin-top: 4px;
-    }
-
-    .counter-box {
-      flex: 1;
-      background: #F4F5F7;
-      border: 1px solid #D5D9DE;
-      border-radius: 6px;
-      padding: 4px 6px;
-      text-align: center;
-    }
-
-    .counter-label {
-      font-size: 10.5px;
-      color: #52606D;
-      display: block;
-    }
-
-    .counter-val {
-      font-size: 14px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .counter-val.ok {
-      color: #158A5E;
-    }
-
-    .counter-val.noread {
-      color: #C77C0A;
-    }
-
-    .mode-note {
-      font-size: 10.5px;
-      color: #616E7C;
-      text-align: center;
-      margin-top: 4px;
-    }
-
-    .nav-hint {
-      font-size: 10.5px;
-      color: #616E7C;
-      text-align: center;
-      line-height: 1.35;
-      margin-top: 2px;
-    }
-
-    /* 3D Labels Overlay */
-    #labels-svg {
-      position: fixed;
-      inset: 0;
+    #canvas-container, canvas {
       width: 100%;
       height: 100%;
-      pointer-events: none;
+      display: block;
+      touch-action: none;
+    }
+
+    nav, .card, .tools, .rate-box {
+      position: absolute;
+      background: #ffffffef;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 3px 16px #23425612;
+      border: 1px solid #e2e8ec;
+      border-radius: 12px;
       z-index: 10;
     }
+    nav { top: 14px; left: 2.2vw; padding: 5px; gap: 3px; }
+    .tools { top: 14px; right: 2.2vw; padding: 5px; gap: 3px; }
 
-    #labels-container {
-      position: fixed;
+    .rate-box {
+      top: 66px;
+      right: 2.2vw;
+      width: 248px;
+      padding: 10px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .rate-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #3a566b;
+    }
+    .rate-head span.val {
+      font-variant-numeric: tabular-nums;
+      color: #14354c;
+    }
+    .rate-box input[type="range"] {
+      width: 100%;
+      accent-color: #00897b;
+      cursor: pointer;
+      margin: 0;
+    }
+    .rate-note {
+      font-size: 11px;
+      color: #5a7487;
+      line-height: 1.3;
+    }
+    .rate-note strong { color: #c77c00; }
+
+    .card {
+      bottom: 14px;
+      left: 2.2vw;
+      padding: 12px 16px;
+      border-left: 4px solid #008878;
+      max-width: 340px;
+    }
+    .card.noread { border-left-color: #FFB020; }
+    .card .tag { color: #007e73; }
+    .card.noread .tag { color: #c77c00; }
+    .card strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 15.5px;
+      font-variant-numeric: tabular-nums;
+      color: #152e43;
+    }
+    .card .sub {
+      margin-top: 3px;
+      font-size: 12px;
+      color: #537185;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint {
+      position: absolute;
+      right: 2.2vw;
+      bottom: 14px;
+      background: #ffffffe8;
+      border: 1px solid #e2e8ec;
+      border-radius: 10px;
+      padding: 8px 12px;
+      color: #546c7d;
+      font-size: 11.5px;
+      text-align: right;
+      line-height: 1.45;
+      pointer-events: none;
+      z-index: 9;
+    }
+    .hint strong { color: #152e43; }
+
+    button, select {
+      cursor: pointer;
+      background: #fff;
+      border: 1px solid #dbe3eb;
+      color: inherit;
+      font: bold 12.5px Arial, system-ui, sans-serif;
+      border-radius: 8px;
+      padding: 8px 12px;
+      white-space: nowrap;
+    }
+    main button { border: 0; background: transparent; padding: 8px 10px; }
+    button:hover, select:hover { background: #e2eef2; }
+    button.on, #play { background: #14354c; color: #fff; border-color: #14354c; }
+    #play { width: 92px; }
+    #play:hover { background: #085f68; border-color: #085f68; }
+
+    .timeline {
+      flex: 1 1 auto;
+      min-width: 80px;
+      accent-color: #00897b;
+      cursor: pointer;
+      margin: 0;
+    }
+    #clock {
+      font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #3a566b;
+      min-width: 82px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #labels {
+      position: absolute;
       inset: 0;
       pointer-events: none;
-      z-index: 11;
+      overflow: hidden;
+      z-index: 8;
     }
-
-    .scene-label {
+    #labels span {
       position: absolute;
-      top: 0;
-      left: 0;
-      background: rgba(255, 255, 255, 0.94);
-      border: 1px solid #CBD2D9;
+      transform: translate(-50%, -100%);
+      background: #14354ced;
+      color: #fff;
+      padding: 6px 9px;
       border-radius: 6px;
-      padding: 3px 8px;
-      font-size: 12px;
-      font-weight: 500;
-      color: #1F2933;
+      font: bold 12px Arial, system-ui, sans-serif;
       white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(31, 41, 51, 0.08);
-      transform: translate3d(-9999px, -9999px, 0);
-      will-change: transform;
+      box-shadow: 0 2px 10px #0f253628;
     }
 
-    /* Bottom-right Footer */
-    #footer {
-      position: fixed;
-      right: 16px;
-      bottom: 14px;
-      background: rgba(255, 255, 255, 0.88);
-      border: 1px solid #D5D9DE;
-      border-radius: 8px;
-      padding: 5px 11px;
-      font-size: 12px;
-      color: #52606D;
-      z-index: 15;
-      pointer-events: none;
+    @media (max-width: 980px) {
+      .brand, .logo { display: none; }
+      header strong { font-size: 15px; }
+      .tools { top: 54px; }
+      .rate-box { top: 104px; width: 220px; }
+      .hint { display: none; }
     }
-
-    @media (max-width: 640px) {
-      #control-panel {
-        width: 200px;
-        padding: 8px 9px;
-        top: 10px;
-        left: 10px;
-      }
-      #footer {
-        right: 10px;
-        bottom: 10px;
-        font-size: 11px;
-      }
+    @media (max-width: 740px) {
+      header, footer { padding: 8px 12px; gap: 6px; }
+      .kpi-hide { display: none; }
+      button, select { padding: 7px 9px; font-size: 11.5px; }
+      nav { top: 8px; left: 8px; padding: 3px; }
+      .tools { top: 48px; right: 8px; padding: 3px; }
+      .rate-box { display: none; }
+      .card { left: 8px; bottom: 8px; padding: 9px 12px; max-width: 260px; }
+      .card strong { font-size: 14px; }
+      footer { flex-wrap: wrap; }
+      .timeline { order: -1; flex-basis: 100%; }
     }
   </style>
-
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-    }
-  }
-  </script>
 </head>
 <body>
-  <div id="canvas-container"></div>
-
-  <!-- 3D Label Leader Lines & Tags -->
-  <svg id="labels-svg"></svg>
-  <div id="labels-container"></div>
-
-  <!-- Top-left Control Panel -->
-  <div id="control-panel">
-    <div class="panel-header">
-      <span class="panel-title">Scan Tunnel &amp; Spur</span>
-      <span class="cycle-readout" id="cycle-readout">0.0 s</span>
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+        <circle cx="9.2" cy="16" r="5.6" stroke="#22E3C4" stroke-width="3.2"/>
+        <path d="M16.6 10.6L19.4 21.4L22.6 13.6L25.8 21.4L28.6 10.6" stroke="#FFFFFF" stroke-width="2.9" stroke-linecap="square" stroke-linejoin="miter"/>
+      </svg>
+    </div>
+    <div>
+      <small class="brand">Ops, Worked Out &nbsp; / &nbsp; Inbound automation</small>
+      <br class="brand" />
+      <strong>Scan tunnel, dimensioner &amp; no-read spur</strong>
     </div>
 
-    <div class="btn-row">
-      <button class="btn active" id="btn-play">Pause</button>
-      <button class="btn" id="btn-step">Step</button>
-      <button class="btn" id="btn-reset">Reset view</button>
+    <div class="kpi-group push">
+      <small>Read OK</small><b id="kpi-ok" class="ok">0</b>
+      <span class="kpi-sep"></span>
+      <small>No read</small><b id="kpi-nr" class="warn">0</b>
+      <span class="kpi-sep kpi-hide"></span>
+      <small class="kpi-hide">Target</small><b id="kpi-rate" class="kpi-hide">99.5%</b>
+    </div>
+  </header>
+
+  <main>
+    <div id="canvas-container"></div>
+    <div id="labels" hidden></div>
+
+    <nav aria-label="Camera presets">
+      <button class="on" data-cam="overview">Overview</button>
+      <button data-cam="tunnel">Tunnel interior</button>
+      <button data-cam="pusher">Pusher &amp; spur</button>
+      <button data-cam="bottom">Bottom reader</button>
+      <button data-cam="end">End view</button>
+    </nav>
+
+    <div class="tools" aria-label="Scene tools">
+      <button id="demoNr" class="on">Demo no-reads</button>
+      <button id="cutaway">Cutaway</button>
+      <button id="tags">Labels</button>
+      <button id="reset" title="Restore overview">↺ View</button>
     </div>
 
-    <div class="btn-row">
-      <button class="btn speed-btn" data-speed="0.5">0.5×</button>
-      <button class="btn speed-btn active" data-speed="1">1×</button>
-      <button class="btn speed-btn" data-speed="2">2×</button>
-    </div>
-
-    <div class="toggle-row">
-      <span>3D Labels</span>
-      <button class="pill-toggle on" id="btn-labels">On</button>
-    </div>
-
-    <div class="divider"></div>
-
-    <div class="toggle-row">
-      <span>Demo no-reads</span>
-      <button class="pill-toggle amber" id="btn-demo">On</button>
-    </div>
-
-    <div class="slider-group">
-      <div class="slider-label-row">
+    <div class="rate-box" aria-label="Read rate control">
+      <div class="rate-head">
         <span>Read rate</span>
-        <span class="slider-value" id="val-rate">99.5%</span>
+        <span class="val" id="rate-val">99.5%</span>
       </div>
-      <input type="range" id="slider-rate" min="95.0" max="100.0" step="0.1" value="99.5" />
-    </div>
-
-    <div class="counters-row">
-      <div class="counter-box">
-        <span class="counter-label">Read OK</span>
-        <span class="counter-val ok" id="count-ok">0</span>
-      </div>
-      <div class="counter-box">
-        <span class="counter-label">No read</span>
-        <span class="counter-val noread" id="count-noread">0</span>
+      <input type="range" id="rateSlider" min="95.0" max="100.0" step="0.1" value="99.5" />
+      <div class="rate-note" id="rate-note">
+        <strong>Demo mode ON:</strong> 1 in 12 cartons forced NO READ for visibility.
       </div>
     </div>
 
-    <div class="mode-note" id="mode-note">Demo mode: 1 in 12 no-read</div>
+    <div class="card" id="status-card">
+      <div class="tag" id="card-tag">CARTON #001 · READ OK</div>
+      <strong id="card-dim">0.46 × 0.36 × 0.30 m · 10.8 kg</strong>
+      <div class="sub" id="card-sub">0.75 m/s · Gap ~0.40 m · 99.5% target</div>
+    </div>
 
-    <div class="divider"></div>
-    <div class="nav-hint">Left-drag: Rotate · Right-drag: Pan · Scroll: Zoom</div>
-  </div>
+    <div class="hint">
+      Drag: orbit · Scroll: zoom · Right-drag: pan<br />
+      <strong>Ops, Worked Out</strong> · S3E02 Inbound automation · Synthetic DC-2 data
+    </div>
+  </main>
 
-  <!-- Bottom-right Footer -->
-  <div id="footer">Ops, Worked Out · S3E02 Inbound automation · Synthetic DC-2 data</div>
+  <footer>
+    <button id="play">Ⅱ Pause</button>
+    <button id="step">Next step ›</button>
+    <select id="speed" aria-label="Playback speed">
+      <option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option>
+      <option value="2">2×</option>
+      <option value="4">4×</option>
+    </select>
+    <input type="range" id="seek" class="timeline" min="0" max="60" step="0.05" value="0" aria-label="Cycle timeline" />
+    <span id="clock">00.0 / 60.0s</span>
+    <button id="restart">Restart</button>
+  </footer>
 
   <script type="module">
-    /**
-     * =========================================================================
-     * OPS, WORKED OUT — SCAN TUNNEL, DIMENSIONER & NO-READ SPUR
-     * =========================================================================
-     * Coordinate System: 1 unit = 1 metre, Y is up.
-     *   - Floor:                 Y = 0.00 m
-     *   - Main belt top surface: Y = 0.90 m
-     *   - Main belt width:       0.80 m (Z: -0.40..+0.40)
-     *   - Main conveyor length:  14.00 m (X: -7.00..+7.00), speed 0.75 m/s
-     *
-     * Key Subsystems:
-     *   - Scan Tunnel:           2.00 m long (X: -1.70..+0.30), 1.60 m wide (Z: -0.80..+0.80),
-     *                            1.80 m high (Y: 0.90..2.70), near wall tinted glass (30% opacity)
-     *   - Dimensioner:           Overhead light-curtain bar at X = -1.42 m + isolated weigh belt
-     *                            (X: -1.62..-0.76 m) on visible load-cell base
-     *   - Six Code Readers:      Entry (-1.12), Top (-0.56), Far-side (-0.50), Near-side (-0.50),
-     *                            Bottom (-0.43, looking up through narrow gap between two rollers),
-     *                            Exit (+0.04)
-     *   - Tunnel Exit Screen:    On steel post beside exit (X = +0.90, Z = +1.02), live READ OK /
-     *                            NO READ status, dimensions (L × W × H m), and weight (kg)
-     *   - Pneumatic Pusher:      3.00 m after tunnel exit at X = +3.30 m on far side (-Z)
-     *   - Gravity Roller Spur:   At X = +3.30 m on near side (+Z), 90° to main belt, 2.50 m long
-     *                            (Z: +0.43..+2.93), sloping down 5° (Y: 0.89 -> 0.672 m)
-     *   - Recode Table:          At end of spur (X = +3.30, Z = +3.38) with thermal label printer
-     *   - Cartons:               0.32..0.56 m sides, 4..18 kg, gapped ~0.40 m apart
-     * =========================================================================
-     */
-
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    // -------------------------------------------------------------------------
-    // 1. CONSTANTS & DIMENSIONS
-    // -------------------------------------------------------------------------
+    // =========================================================================
+    // 1. CONSTANTS & DIMENSIONS (1 unit = 1 metre, Y-up)
+    // =========================================================================
+    const CYCLE_DURATION = 60.0;
     const BELT_Y = 0.90;
     const BELT_W = 0.80;
-    const FRAME_H = 0.14;
-    const GUARD_H = 0.09;
-    const GUARD_T = 0.022;
+    const BELT_SPEED = 0.75; // m/s
+    const CARTON_PITCH = 0.85; // ~0.45 m avg length + ~0.40 m gap
+    const DT_CARTON = CARTON_PITCH / BELT_SPEED; // 1.13333 s
 
-    const CONV_X_START = -7.00;
-    const CONV_X_END = 7.00;
-    const BELT_SPEED = 0.75;       // m/s
-    const TARGET_GAP = 0.40;       // m clear gap between cartons
+    const CONV_X0 = -7.00;
+    const CONV_X1 = +7.00;
+    const PUSHER_X = 4.00;
 
-    const TUNNEL_X_START = -1.70;
-    const TUNNEL_X_END = 0.30;     // 2.00 m long
-    const TUNNEL_W = 1.60;
-    const TUNNEL_H = 1.80;         // Y = 0.90..2.70
-
-    const WEIGH_X_START = -1.62;
-    const WEIGH_X_END = -0.76;     // 0.86 m weigh belt section
-    const BOTTOM_GAP_X = -0.43;    // center of narrow gap between two rollers
-
-    const PUSHER_X = TUNNEL_X_END + 3.00; // +3.30 m (3.0 m after tunnel exit)
-    const SPUR_Z_START = 0.43;
+    // Gravity roller spur: z = 0.40 to 2.90 (2.50 m long), 5° downward slope
+    const SPUR_Z0 = 0.40;
     const SPUR_LEN = 2.50;
-    const SPUR_W = 0.72;
-    const SPUR_SLOPE_DEG = 5.0;
-    const SPUR_SLOPE_RAD = THREE.MathUtils.degToRad(SPUR_SLOPE_DEG);
-    const SPUR_Z_END = SPUR_Z_START + SPUR_LEN * Math.cos(SPUR_SLOPE_RAD);
-    const SPUR_Y_START = BELT_Y - 0.01; // 0.89 m
-    const SPUR_Y_END = SPUR_Y_START - SPUR_LEN * Math.sin(SPUR_SLOPE_RAD); // ~0.672 m
+    const SPUR_Z1 = SPUR_Z0 + SPUR_LEN; // 2.90
+    const SPUR_SLOPE_RAD = THREE.MathUtils.degToRad(5.0);
+    const SPUR_TAN = Math.tan(SPUR_SLOPE_RAD);
 
-    const STEP_CYCLE_SEC = 10.0;
-
-    // -------------------------------------------------------------------------
-    // 2. SCENE, RENDERER, CAMERA & LIGHTING
-    // -------------------------------------------------------------------------
-    const containerEl = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xF4F5F7);
-
-    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 160);
-    const DEFAULT_CAM_POS = new THREE.Vector3(1.8, 4.6, 10.6);
-    const DEFAULT_CAM_TARGET = new THREE.Vector3(0.9, 1.25, 0.7);
-    camera.position.copy(DEFAULT_CAM_POS);
-
+    // =========================================================================
+    // 2. RENDERER, SCENE, STUDIO PMREM, CAMERA & LIGHTING
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = false;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 1.02;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    containerEl.appendChild(renderer.domElement);
+    container.appendChild(renderer.domElement);
 
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#edf2f5');
+
+    // Procedural Studio PMREM Environment for crisp metallic/glass/chrome reflections
+    (function buildStudioPMREM() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color('#EEF1F5');
+      const panelMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
+      [
+        [0, 12, 0, 14, 0.2, 14],
+        [-12, 6, 8, 0.2, 8, 12],
+        [12, 6, -8, 0.2, 8, 12]
+      ].forEach(([x, y, z, w, h, d]) => {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), panelMat);
+        p.position.set(x, y, z);
+        envScene.add(p);
+      });
+      const floorBounce = new THREE.Mesh(
+        new THREE.PlaneGeometry(30, 30),
+        new THREE.MeshBasicMaterial({ color: '#DCE1E7' })
+      );
+      floorBounce.rotation.x = -Math.PI / 2;
+      floorBounce.position.y = -4;
+      envScene.add(floorBounce);
+      scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+      scene.environmentIntensity = 0.55;
+      pmrem.dispose();
+    })();
+
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 140);
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.copy(DEFAULT_CAM_TARGET);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI / 2 - 0.04;
-    controls.minDistance = 2.5;
-    controls.maxDistance = 36.0;
-    controls.update();
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = 1.48;
+    controls.minDistance = 2.0;
+    controls.maxDistance = 32.0;
 
-    const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0xE6E8EB, 1.2);
-    scene.add(hemiLight);
+    // Bright industrial studio lighting
+    const hemi = new THREE.HemisphereLight('#FFFFFF', '#E6E8EB', 1.25);
+    hemi.position.set(0, 30, 0);
+    scene.add(hemi);
 
-    const dirLight = new THREE.DirectionalLight(0xFFFFFF, 2.0);
-    dirLight.position.set(-10, 18, 14);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 2048;
-    dirLight.shadow.mapSize.height = 2048;
-    dirLight.shadow.camera.near = 4;
-    dirLight.shadow.camera.far = 48;
-    dirLight.shadow.camera.left = -12;
-    dirLight.shadow.camera.right = 12;
-    dirLight.shadow.camera.top = 10;
-    dirLight.shadow.camera.bottom = -10;
-    dirLight.shadow.bias = -0.0005;
-    scene.add(dirLight);
+    const dir = new THREE.DirectionalLight('#FFFFFF', 2.0);
+    dir.position.set(-10, 18, 14);
+    scene.add(dir);
 
-    // -------------------------------------------------------------------------
-    // 3. PROCEDURAL TEXTURES & MATERIALS
-    // -------------------------------------------------------------------------
-    function createBeltTexture(repeatU) {
+    const fill = new THREE.DirectionalLight('#F4F7FA', 0.55);
+    fill.position.set(12, 10, -10);
+    scene.add(fill);
+
+    // =========================================================================
+    // 3. PROCEDURAL CANVASTEXTURES & CAD-GRADE MATERIALS
+    // =========================================================================
+    function createConcreteTexture() {
       const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 256;
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#E6E8EB';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 3800; i++) {
+        const x = (i * 83) % 512;
+        const y = ((i * 197) + Math.floor(i / 7) * 29) % 512;
+        ctx.fillStyle = (i % 2 === 0) ? 'rgba(175,182,190,0.14)' : 'rgba(255,255,255,0.12)';
+        ctx.fillRect(x, y, 2, 2);
+      }
+      ctx.strokeStyle = '#D5D9DE';
+      ctx.lineWidth = 2;
+      for (let p = 0; p <= 512; p += 128) {
+        ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(512, p); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(15, 15);
+      tex.anisotropy = 4;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createBrushedSteelTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#C2C8CE';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 2) {
+        ctx.fillStyle = (y % 4 === 0) ? 'rgba(255,255,255,0.08)' : 'rgba(55,65,75,0.06)';
+        ctx.fillRect(0, y, 256, 1);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createPvcBeltTexture(repeatX) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#3C4855';
       ctx.fillRect(0, 0, 256, 256);
-      ctx.fillStyle = '#2F3944';
-      for (let x = 0; x < 256; x += 32) {
-        ctx.fillRect(x, 0, 7, 256);
-      }
-      ctx.fillStyle = '#4B5968';
-      for (let x = 7; x < 256; x += 32) {
-        ctx.fillRect(x, 0, 3, 256);
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.repeat.set(repeatU, 1);
-      return tex;
-    }
-
-    function createCartonTexture() {
-      const c = document.createElement('canvas');
-      c.width = 128;
-      c.height = 128;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, 128, 128);
-      ctx.fillStyle = 'rgba(130, 95, 60, 0.22)';
-      ctx.fillRect(0, 58, 128, 12);
-      ctx.strokeStyle = 'rgba(90, 65, 40, 0.18)';
+      ctx.strokeStyle = '#2D3742';
       ctx.lineWidth = 4;
-      ctx.strokeRect(2, 2, 124, 124);
+      for (let x = -256; x < 512; x += 28) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + 24, 128);
+        ctx.lineTo(x, 256);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#4E5D6D';
+      ctx.lineWidth = 1.5;
+      for (let x = -254; x < 512; x += 28) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + 24, 128);
+        ctx.lineTo(x, 256);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#28313B';
+      ctx.fillRect(0, 8, 256, 5);
+      ctx.fillRect(0, 243, 256, 5);
       const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, 1);
+      tex.anisotropy = 4;
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
-    function createBarcodeTexture(creased = false) {
+    function createKraftTexture(baseHex, seamHex) {
       const c = document.createElement('canvas');
-      c.width = 128;
-      c.height = 64;
+      c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = creased ? '#FFF7E6' : '#FFFFFF';
-      ctx.fillRect(0, 0, 128, 64);
-
-      const bars = [10, 4, 18, 2, 24, 6, 34, 3, 41, 2, 47, 5, 56, 3, 63, 7, 74, 2, 80, 4, 88, 6, 98, 2, 104, 4, 112, 6];
-      ctx.fillStyle = '#1F2933';
-      for (let i = 0; i < bars.length; i += 2) {
-        ctx.fillRect(bars[i], 10, bars[i + 1], 44);
-      }
-
-      if (creased) {
-        // Diagonal crease fold + amber warning scuff across barcode so viewer sees why it failed
-        ctx.strokeStyle = '#FFB020';
-        ctx.lineWidth = 7;
-        ctx.beginPath();
-        ctx.moveTo(14, 58);
-        ctx.lineTo(116, 6);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#D97706';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(14, 58);
-        ctx.lineTo(116, 6);
-        ctx.stroke();
-
-        // Folded corner dog-ear
-        ctx.fillStyle = '#E5D3B3';
-        ctx.beginPath();
-        ctx.moveTo(96, 0);
-        ctx.lineTo(128, 0);
-        ctx.lineTo(128, 32);
-        ctx.closePath();
-        ctx.fill();
-      }
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = 'rgba(80,50,22,0.05)';
+      for (let y = 0; y < 256; y += 4) ctx.fillRect(0, y, 256, 1);
+      ctx.fillStyle = seamHex;
+      ctx.fillRect(0, 125, 256, 4);
+      ctx.fillStyle = 'rgba(232,208,175,0.48)';
+      ctx.fillRect(0, 114, 256, 26);
+      ctx.strokeStyle = 'rgba(55,34,16,0.18)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(0, 0, 256, 256);
       const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
-    const texBeltIn = createBeltTexture(8);
-    const texBeltWeigh = createBeltTexture(1.5);
-    const texBeltOut = createBeltTexture(12);
-    const cartonTex = createCartonTexture();
-    const barcodeOkTex = createBarcodeTexture(false);
-    const barcodeCreasedTex = createBarcodeTexture(true);
+    const brushedTex = createBrushedSteelTexture();
+    const beltTexLong = createPvcBeltTexture(7);
+    const beltTexWeigh = createPvcBeltTexture(1.1);
 
-    const matFloor = new THREE.MeshStandardMaterial({ color: 0xE6E8EB, roughness: 0.85, metalness: 0.0 });
-    const matFrame = new THREE.MeshStandardMaterial({ color: 0xC9CED3, roughness: 0.65, metalness: 0.15 });
-    const matSteel = new THREE.MeshStandardMaterial({ color: 0x8A939C, roughness: 0.60, metalness: 0.30 });
-    const matDarkSteel = new THREE.MeshStandardMaterial({ color: 0x52606D, roughness: 0.65, metalness: 0.25 });
-    const matReaderBody = new THREE.MeshStandardMaterial({ color: 0x2F3944, roughness: 0.60, metalness: 0.20 });
-    const matRoller = new THREE.MeshStandardMaterial({ color: 0xB8BEC5, roughness: 0.60, metalness: 0.30 });
-    const matOrange = new THREE.MeshStandardMaterial({ color: 0xF07C1B, roughness: 0.65, metalness: 0.10 });
-    const matGlass = new THREE.MeshStandardMaterial({
-      color: 0x9FB3C8,
-      roughness: 0.15,
-      metalness: 0.05,
-      transparent: true,
-      opacity: 0.30,
-      depthWrite: false,
-    });
-    const matTableTop = new THREE.MeshStandardMaterial({ color: 0xDCE0E5, roughness: 0.72, metalness: 0.05 });
-    const matCarton = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: cartonTex, roughness: 0.78, metalness: 0.0 });
-    const matBarcodeOk = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: barcodeOkTex, roughness: 0.65, metalness: 0.0 });
-    const matBarcodeCreased = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: barcodeCreasedTex, roughness: 0.65, metalness: 0.0 });
-
-    const matBeltIn = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: texBeltIn, roughness: 0.78, metalness: 0.05 });
-    const matBeltWeigh = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: texBeltWeigh, roughness: 0.78, metalness: 0.05 });
-    const matBeltOut = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: texBeltOut, roughness: 0.78, metalness: 0.05 });
-
-    // -------------------------------------------------------------------------
-    // 4. FLOOR & 1 M GRID
-    // -------------------------------------------------------------------------
-    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), matFloor);
-    floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.receiveShadow = true;
-    scene.add(floorMesh);
-
-    const gridHelper = new THREE.GridHelper(80, 80, 0xD5D9DE, 0xD5D9DE);
-    gridHelper.position.set(0, 0.002, 1);
-    scene.add(gridHelper);
-
-    // -------------------------------------------------------------------------
-    // 5. MAIN 14 M CONVEYOR, WEIGH BELT & BOTTOM-READER ROLLER GAP
-    // -------------------------------------------------------------------------
-    const convGroup = new THREE.Group();
-    scene.add(convGroup);
-
-    const legXList = [];
-    const mainRollers = []; // { x, y, w }
-
-    function addMainBeltSegment(x0, x1, beltMat, skipGuards = false, isWeigh = false) {
-      const len = x1 - x0;
-      const midX = (x0 + x1) / 2;
-
-      const bedH = isWeigh ? 0.10 : FRAME_H;
-      const frame = new THREE.Mesh(
-        new THREE.BoxGeometry(len, bedH, BELT_W + (isWeigh ? 0.06 : 0.08)),
-        isWeigh ? matSteel : matFrame
-      );
-      frame.position.set(midX, BELT_Y - 0.025 - bedH / 2, 0);
-      frame.castShadow = true;
-      frame.receiveShadow = true;
-      convGroup.add(frame);
-
-      // Belt top surface (PlaneGeometry rotated to XZ, UV.x along X)
-      const beltGeo = new THREE.PlaneGeometry(len, BELT_W);
-      beltGeo.rotateX(-Math.PI / 2);
-      const belt = new THREE.Mesh(beltGeo, beltMat);
-      belt.position.set(midX, BELT_Y, 0);
-      belt.receiveShadow = true;
-      convGroup.add(belt);
-
-      // End rollers
-      mainRollers.push({ x: x0 + 0.028, y: BELT_Y - 0.028, w: BELT_W });
-      mainRollers.push({ x: x1 - 0.028, y: BELT_Y - 0.028, w: BELT_W });
-
-      if (!skipGuards) {
-        for (const side of [-1, 1]) {
-          const g = new THREE.Mesh(new THREE.BoxGeometry(len, GUARD_H, GUARD_T), matFrame);
-          g.position.set(midX, BELT_Y + GUARD_H / 2, side * (BELT_W / 2 + GUARD_T / 2 + 0.01));
-          g.castShadow = true;
-          convGroup.add(g);
-
-          const cap = new THREE.Mesh(new THREE.BoxGeometry(len, 0.014, GUARD_T + 0.008), matDarkSteel);
-          cap.position.set(midX, BELT_Y + GUARD_H + 0.007, side * (BELT_W / 2 + GUARD_T / 2 + 0.01));
-          convGroup.add(cap);
-        }
-      }
-    }
-
-    // Segment A: Infeed conveyor (X = -7.00 .. -1.66)
-    addMainBeltSegment(CONV_X_START, WEIGH_X_START - 0.04, matBeltIn, false, false);
-    for (let lx = -6.7; lx <= -2.0; lx += 2.2) legXList.push(lx);
-
-    // Segment B: Isolated Weigh Belt Section (X = -1.62 .. -0.76) with visible load-cell base
-    addMainBeltSegment(WEIGH_X_START, WEIGH_X_END, matBeltWeigh, true, true);
-    const weighMidX = (WEIGH_X_START + WEIGH_X_END) / 2;
-    // Lower load-cell subframe plate
-    const loadBase = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.06, BELT_W + 0.14), matDarkSteel);
-    loadBase.position.set(weighMidX, BELT_Y - 0.24, 0);
-    loadBase.castShadow = true;
-    convGroup.add(loadBase);
-
-    // 4 visible load cells (cylindrical stainless sensors + orange calibration collars)
-    for (const dx of [-0.32, 0.32]) {
-      for (const dz of [-0.34, 0.34]) {
-        const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.09, 14), matRoller);
-        cell.position.set(weighMidX + dx, BELT_Y - 0.17, dz);
-        convGroup.add(cell);
-
-        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.022, 14), matOrange);
-        collar.position.set(weighMidX + dx, BELT_Y - 0.17, dz);
-        convGroup.add(collar);
-      }
-    }
-    // Dedicated steel legs under the weigh base
-    for (const dx of [-0.34, 0.34]) {
-      for (const dz of [-0.38, 0.38]) {
-        const wLeg = new THREE.Mesh(new THREE.BoxGeometry(0.06, BELT_Y - 0.27, 0.06), matSteel);
-        wLeg.position.set(weighMidX + dx, (BELT_Y - 0.27) / 2, dz);
-        wLeg.castShadow = true;
-        convGroup.add(wLeg);
-      }
-    }
-
-    // Segment C: Bottom-reader roller bridge (X = -0.72 .. -0.34) with narrow open window at X = -0.43
-    // Two steel rollers at X = -0.53 and X = -0.33 (0.20 m pitch -> ~0.14 m clear optical window)
-    mainRollers.push({ x: -0.68, y: BELT_Y - 0.028, w: BELT_W });
-    mainRollers.push({ x: -0.60, y: BELT_Y - 0.028, w: BELT_W });
-    mainRollers.push({ x: -0.52, y: BELT_Y - 0.028, w: BELT_W });
-    mainRollers.push({ x: -0.34, y: BELT_Y - 0.028, w: BELT_W });
-    // Side stringers holding the bridge rollers (open in the middle so bottom reader looks cleanly up)
-    for (const side of [-1, 1]) {
-      const stringer = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.10, 0.04), matFrame);
-      stringer.position.set(-0.52, BELT_Y - 0.06, side * (BELT_W / 2 + 0.02));
-      convGroup.add(stringer);
-    }
-
-    // Segment D: Exit belt (X = -0.30 .. +7.00), with clean side-guard openings at Pusher/Spur (X = 2.86..3.74)
-    addMainBeltSegment(-0.30, CONV_X_END, matBeltOut, true, false);
-    const guardSpans = [
-      [0.32, PUSHER_X - 0.44],
-      [PUSHER_X + 0.44, CONV_X_END],
-    ];
-    for (const [gx0, gx1] of guardSpans) {
-      const gLen = gx1 - gx0;
-      const gMid = (gx0 + gx1) / 2;
-      for (const side of [-1, 1]) {
-        const g = new THREE.Mesh(new THREE.BoxGeometry(gLen, GUARD_H, GUARD_T), matFrame);
-        g.position.set(gMid, BELT_Y + GUARD_H / 2, side * (BELT_W / 2 + GUARD_T / 2 + 0.01));
-        g.castShadow = true;
-        convGroup.add(g);
-
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(gLen, 0.014, GUARD_T + 0.008), matDarkSteel);
-        cap.position.set(gMid, BELT_Y + GUARD_H + 0.007, side * (BELT_W / 2 + GUARD_T / 2 + 0.01));
-        convGroup.add(cap);
-      }
-    }
-    for (let lx = 0.6; lx <= 6.8; lx += 2.05) legXList.push(lx);
-
-    // InstancedMesh for main conveyor support legs
-    const legH = BELT_Y - 0.025 - FRAME_H;
-    const legPostGeo = new THREE.BoxGeometry(0.06, legH, 0.06);
-    const legCrossGeo = new THREE.BoxGeometry(0.045, 0.045, BELT_W + 0.04);
-    const legPostInst = new THREE.InstancedMesh(legPostGeo, matSteel, legXList.length * 2);
-    const legCrossInst = new THREE.InstancedMesh(legCrossGeo, matSteel, legXList.length);
-    legPostInst.castShadow = true;
-    legPostInst.frustumCulled = false;
-    legCrossInst.frustumCulled = false;
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < legXList.length; i++) {
-      const lx = legXList[i];
-      for (let s = 0; s < 2; s++) {
-        dummy.position.set(lx, legH / 2, (s === 0 ? -1 : 1) * (BELT_W / 2 - 0.02));
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        legPostInst.setMatrixAt(i * 2 + s, dummy.matrix);
-      }
-      dummy.position.set(lx, 0.22, 0);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      legCrossInst.setMatrixAt(i, dummy.matrix);
-    }
-    legPostInst.instanceMatrix.needsUpdate = true;
-    legCrossInst.instanceMatrix.needsUpdate = true;
-    convGroup.add(legPostInst, legCrossInst);
-
-    // InstancedMesh for main conveyor rollers
-    const mainRollerGeo = new THREE.CylinderGeometry(0.028, 0.028, 1.0, 14);
-    mainRollerGeo.rotateX(Math.PI / 2);
-    const mainRollerInst = new THREE.InstancedMesh(mainRollerGeo, matRoller, mainRollers.length);
-    mainRollerInst.frustumCulled = false;
-    for (let i = 0; i < mainRollers.length; i++) {
-      const r = mainRollers[i];
-      dummy.position.set(r.x, r.y, 0);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, r.w);
-      dummy.updateMatrix();
-      mainRollerInst.setMatrixAt(i, dummy.matrix);
-    }
-    mainRollerInst.instanceMatrix.needsUpdate = true;
-    convGroup.add(mainRollerInst);
-
-    // -------------------------------------------------------------------------
-    // 6. SCAN TUNNEL ENCLOSURE, DIMENSIONER LIGHT-CURTAIN & 6 CODE READERS
-    // -------------------------------------------------------------------------
-    const tunnelGroup = new THREE.Group();
-    scene.add(tunnelGroup);
-
-    const tunnelMidX = (TUNNEL_X_START + TUNNEL_X_END) / 2; // -0.70 m
-    const tunnelLen = TUNNEL_X_END - TUNNEL_X_START;        // 2.00 m
-    const tYBot = BELT_Y;                                   // 0.90 m
-    const tYTop = BELT_Y + TUNNEL_H;                        // 2.70 m
-    const tZHalf = TUNNEL_W / 2;                            // 0.80 m
-
-    // 4 vertical corner columns from floor Y = 0 up to Y = tYTop (2.70 m)
-    for (const cx of [TUNNEL_X_START + 0.04, TUNNEL_X_END - 0.04]) {
-      for (const cz of [-tZHalf + 0.04, tZHalf - 0.04]) {
-        const col = new THREE.Mesh(new THREE.BoxGeometry(0.08, tYTop, 0.08), matSteel);
-        col.position.set(cx, tYTop / 2, cz);
-        col.castShadow = true;
-        tunnelGroup.add(col);
-      }
-    }
-
-    // Roof panel (light grey)
-    const tRoof = new THREE.Mesh(new THREE.BoxGeometry(tunnelLen, 0.07, TUNNEL_W), matFrame);
-    tRoof.position.set(tunnelMidX, tYTop - 0.035, 0);
-    tRoof.castShadow = true;
-    tRoof.receiveShadow = true;
-    tunnelGroup.add(tRoof);
-
-    // Far side wall (-Z, solid light grey)
-    const tFarWall = new THREE.Mesh(new THREE.BoxGeometry(tunnelLen, TUNNEL_H, 0.05), matFrame);
-    tFarWall.position.set(tunnelMidX, tYBot + TUNNEL_H / 2, -tZHalf + 0.025);
-    tFarWall.castShadow = true;
-    tFarWall.receiveShadow = true;
-    tunnelGroup.add(tFarWall);
-
-    // Lower skirt panel on far side (-Z)
-    const tFarSkirt = new THREE.Mesh(new THREE.BoxGeometry(tunnelLen, BELT_Y - 0.06, 0.04), matSteel);
-    tFarSkirt.position.set(tunnelMidX, (BELT_Y - 0.06) / 2 + 0.03, -tZHalf + 0.025);
-    tunnelGroup.add(tFarSkirt);
-
-    // Near side wall (+Z): transparent tinted glass (30% opacity) with top & bottom frame rails
-    const tNearGlass = new THREE.Mesh(new THREE.BoxGeometry(tunnelLen - 0.16, TUNNEL_H - 0.14, 0.018), matGlass);
-    tNearGlass.position.set(tunnelMidX, tYBot + TUNNEL_H / 2, tZHalf - 0.025);
-    tunnelGroup.add(tNearGlass);
-
-    const tNearBotRail = new THREE.Mesh(new THREE.BoxGeometry(tunnelLen, 0.07, 0.06), matFrame);
-    tNearBotRail.position.set(tunnelMidX, tYBot + 0.035, tZHalf - 0.03);
-    tunnelGroup.add(tNearBotRail);
-
-    const tNearTopRail = new THREE.Mesh(new THREE.BoxGeometry(tunnelLen, 0.07, 0.06), matFrame);
-    tNearTopRail.position.set(tunnelMidX, tYTop - 0.07, tZHalf - 0.03);
-    tunnelGroup.add(tNearTopRail);
-
-    // Entry & exit end portal headers + side cheeks (open 1.04 m wide × 1.15 m tall above belt)
-    const openH = 1.15;
-    const headerH = TUNNEL_H - openH;
-    const cheekW = (TUNNEL_W - 1.04) / 2; // 0.28 m
-    for (const ex of [TUNNEL_X_START + 0.025, TUNNEL_X_END - 0.025]) {
-      const hdr = new THREE.Mesh(new THREE.BoxGeometry(0.05, headerH, TUNNEL_W), matFrame);
-      hdr.position.set(ex, tYBot + openH + headerH / 2, 0);
-      hdr.castShadow = true;
-      tunnelGroup.add(hdr);
-
-      // Safety orange stripe along entry/exit portal lintel
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 1.12), matOrange);
-      stripe.position.set(ex, tYBot + openH + 0.03, 0);
-      tunnelGroup.add(stripe);
-
-      for (const side of [-1, 1]) {
-        const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.05, openH, cheekW), matFrame);
-        cheek.position.set(ex, tYBot + openH / 2, side * (0.52 + cheekW / 2));
-        tunnelGroup.add(cheek);
-      }
-    }
-
-    // --- Dimensioner Frame just inside tunnel entry (X = -1.42 m) ---
-    const dimX = -1.42;
-    const dimBarH = 1.72;
-    const dimTopBar = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 1.02), matDarkSteel);
-    dimTopBar.position.set(dimX, dimBarH, 0);
-    tunnelGroup.add(dimTopBar);
-
-    const dimOrangeAccent = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.03, 0.96), matOrange);
-    dimOrangeAccent.position.set(dimX, dimBarH + 0.045, 0);
-    tunnelGroup.add(dimOrangeAccent);
-
-    for (const side of [-1, 1]) {
-      const dimPost = new THREE.Mesh(new THREE.BoxGeometry(0.06, dimBarH - BELT_Y, 0.06), matDarkSteel);
-      dimPost.position.set(dimX, BELT_Y + (dimBarH - BELT_Y) / 2, side * 0.49);
-      tunnelGroup.add(dimPost);
-    }
-
-    // Subtle translucent light-curtain measurement sheet under the overhead dimensioner bar
-    const matLightCurtain = new THREE.MeshStandardMaterial({
-      color: 0x3B82F6,
-      emissive: 0x3B82F6,
-      emissiveIntensity: 0.45,
-      transparent: true,
-      opacity: 0.14,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-    const curtainPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.92, dimBarH - BELT_Y - 0.06), matLightCurtain);
-    curtainPlane.rotation.y = Math.PI / 2;
-    curtainPlane.position.set(dimX, BELT_Y + (dimBarH - BELT_Y) / 2 - 0.02, 0);
-    tunnelGroup.add(curtainPlane);
-
-    // --- Six Code Readers Inside the Tunnel ---
-    // Each reader: dark box + lens + status LED indicator + subtle blink beam
-    const readerSpecs = [
-      { name: 'entry',  pos: new THREE.Vector3(-1.10, 2.10,  0.00), target: new THREE.Vector3(-1.55, 1.05, 0.00), mountPos: new THREE.Vector3(-1.10, 2.65, 0.00) },
-      { name: 'top',    pos: new THREE.Vector3(-0.58, 2.26,  0.00), target: new THREE.Vector3(-0.58, 0.95, 0.00), mountPos: new THREE.Vector3(-0.58, 2.65, 0.00) },
-      { name: 'far',    pos: new THREE.Vector3(-0.50, 1.32, -0.62), target: new THREE.Vector3(-0.50, 1.08, 0.00), mountPos: new THREE.Vector3(-0.50, 1.32, -0.76) },
-      { name: 'near',   pos: new THREE.Vector3(-0.50, 1.32,  0.62), target: new THREE.Vector3(-0.50, 1.08, 0.00), mountPos: new THREE.Vector3(-0.50, 1.32,  0.74) },
-      { name: 'bottom', pos: new THREE.Vector3(BOTTOM_GAP_X, 0.62, 0.00), target: new THREE.Vector3(BOTTOM_GAP_X, 1.05, 0.00), mountPos: new THREE.Vector3(BOTTOM_GAP_X, 0.00, 0.00) },
-      { name: 'exit',   pos: new THREE.Vector3( 0.02, 2.10,  0.00), target: new THREE.Vector3(-0.42, 1.05, 0.00), mountPos: new THREE.Vector3( 0.02, 2.65, 0.00) },
-    ];
-
-    const readers = [];
-    const _vDir = new THREE.Vector3();
-    const _vMid = new THREE.Vector3();
-    const _vUp = new THREE.Vector3(0, 1, 0);
-
-    for (const spec of readerSpecs) {
-      const rGroup = new THREE.Group();
-      rGroup.position.copy(spec.pos);
-      rGroup.lookAt(spec.target);
-      tunnelGroup.add(rGroup);
-
-      // Reader housing box (faces +Z in local space after lookAt)
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.16), matReaderBody);
-      body.castShadow = true;
-      rGroup.add(body);
-
-      // Lens bezel on front (+Z)
-      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.025, 16).rotateX(Math.PI / 2), matDarkSteel);
-      lens.position.set(0, 0, 0.085);
-      rGroup.add(lens);
-
-      // Status LED ring/indicator on reader housing
-      const ledMat = new THREE.MeshStandardMaterial({
-        color: 0x1FB37A,
-        roughness: 0.35,
-        emissive: 0x1FB37A,
-        emissiveIntensity: 0.15,
-      });
-      const ledRing = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.026, 0.02), ledMat);
-      ledRing.position.set(0, 0.042, 0.082);
-      rGroup.add(ledRing);
-
-      // Subtle optical scan cone that briefly illuminates on blink
-      const beamLen = spec.pos.distanceTo(spec.target) * 0.85;
-      const beamMat = new THREE.MeshStandardMaterial({
-        color: 0x1FB37A,
-        emissive: 0x1FB37A,
-        emissiveIntensity: 0.8,
+    const mat = {
+      floor: new THREE.MeshStandardMaterial({ map: createConcreteTexture(), roughness: 0.85, metalness: 0.02 }),
+      frame: new THREE.MeshStandardMaterial({ color: '#C9CED3', map: brushedTex, roughness: 0.56, metalness: 0.22 }),
+      steel: new THREE.MeshStandardMaterial({ color: '#8A939C', map: brushedTex, roughness: 0.46, metalness: 0.42 }),
+      darkSteel: new THREE.MeshStandardMaterial({ color: '#3C4855', roughness: 0.60, metalness: 0.28 }),
+      chrome: new THREE.MeshStandardMaterial({ color: '#E2E7EC', roughness: 0.18, metalness: 0.85 }),
+      beltLong: new THREE.MeshStandardMaterial({ map: beltTexLong, roughness: 0.76, metalness: 0.05 }),
+      beltWeigh: new THREE.MeshStandardMaterial({ map: beltTexWeigh, roughness: 0.76, metalness: 0.05 }),
+      roller: new THREE.MeshStandardMaterial({ color: '#C2C8CF', map: brushedTex, roughness: 0.34, metalness: 0.58 }),
+      orange: new THREE.MeshStandardMaterial({ color: '#F07C1B', roughness: 0.56, metalness: 0.12 }),
+      uhmw: new THREE.MeshStandardMaterial({ color: '#F1F5F9', roughness: 0.42, metalness: 0.04 }),
+      rubber: new THREE.MeshStandardMaterial({ color: '#262C33', roughness: 0.88, metalness: 0.03 }),
+      cameraBody: new THREE.MeshStandardMaterial({ color: '#2A343E', roughness: 0.48, metalness: 0.32 }),
+      cameraBlue: new THREE.MeshStandardMaterial({ color: '#1E5AA8', roughness: 0.46, metalness: 0.22 }),
+      lens: new THREE.MeshStandardMaterial({ color: '#0E151E', roughness: 0.15, metalness: 0.65 }),
+      glass: new THREE.MeshStandardMaterial({
+        color: '#94B8D0',
+        roughness: 0.15,
+        metalness: 0.12,
+        transparent: true,
+        opacity: 0.30,
+        depthWrite: false
+      }),
+      scanPlane: new THREE.MeshBasicMaterial({
+        color: '#14B8A6',
         transparent: true,
         opacity: 0.0,
-        depthWrite: false,
         side: THREE.DoubleSide,
-      });
-      const beamGeo = new THREE.ConeGeometry(0.18, beamLen, 12, 1, true);
-      beamGeo.translate(0, -beamLen / 2, 0);
-      beamGeo.rotateX(-Math.PI / 2);
-      const beam = new THREE.Mesh(beamGeo, beamMat);
-      beam.position.set(0, 0, 0.09);
-      rGroup.add(beam);
+        depthWrite: false
+      }),
+      cartonA: new THREE.MeshStandardMaterial({ map: createKraftTexture('#C9A27A', '#9A744E'), roughness: 0.78, metalness: 0.02 }),
+      cartonB: new THREE.MeshStandardMaterial({ map: createKraftTexture('#B58A5F', '#86623E'), roughness: 0.80, metalness: 0.02 }),
+      labelWhite: new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.72, metalness: 0.0 }),
+      labelDamaged: new THREE.MeshStandardMaterial({ color: '#FFE4A3', roughness: 0.82, metalness: 0.0 }),
+      barcodeDark: new THREE.MeshStandardMaterial({ color: '#232B35', roughness: 0.80, metalness: 0.0 }),
+      ledIdle: new THREE.MeshStandardMaterial({ color: '#64748B', roughness: 0.50 }),
+      redStop: new THREE.MeshStandardMaterial({ color: '#E5484D', roughness: 0.48, metalness: 0.12 }),
+      pneumaticBlue: new THREE.MeshStandardMaterial({ color: '#2F6FD6', roughness: 0.55, metalness: 0.10 })
+    };
 
-      // Mounting bracket strut connecting reader to tunnel frame / floor
-      _vDir.subVectors(spec.mountPos, spec.pos);
-      const strutLen = _vDir.length();
-      if (strutLen > 0.02) {
-        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, strutLen, 8), matSteel);
-        _vMid.addVectors(spec.pos, spec.mountPos).multiplyScalar(0.5);
-        strut.position.copy(_vMid);
-        strut.quaternion.setFromUnitVectors(_vUp, _vDir.normalize());
-        tunnelGroup.add(strut);
+    // =========================================================================
+    // 4. FLOOR
+    // =========================================================================
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), mat.floor);
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    // =========================================================================
+    // 5. MAIN 14 m CONVEYOR, ISOLATED WEIGH SECTION & BOTTOM-READER GAP
+    // =========================================================================
+    const world = new THREE.Group();
+    scene.add(world);
+
+    const legMatrices = [];
+    const footMatrices = [];
+    const braceMatrices = [];
+    const tmpObj = new THREE.Object3D();
+
+    function addSupportStand(x, height = BELT_Y - 0.13) {
+      for (const side of [-1, 1]) {
+        tmpObj.position.set(x, height / 2, side * (BELT_W / 2 + 0.024));
+        tmpObj.rotation.set(0, 0, 0);
+        tmpObj.scale.set(1, height, 1);
+        tmpObj.updateMatrix();
+        legMatrices.push(tmpObj.matrix.clone());
+
+        tmpObj.position.set(x, 0.015, side * (BELT_W / 2 + 0.024));
+        tmpObj.scale.set(1, 1, 1);
+        tmpObj.updateMatrix();
+        footMatrices.push(tmpObj.matrix.clone());
       }
-
-      readers.push({ spec, ledMat, beamMat, blinkTimer: 0, blinkOk: true });
+      tmpObj.position.set(x, 0.28, 0);
+      tmpObj.scale.set(1, 1, 1);
+      tmpObj.updateMatrix();
+      braceMatrices.push(tmpObj.matrix.clone());
     }
 
-    // -------------------------------------------------------------------------
-    // 7. TUNNEL EXIT HMI SCREEN ON A POST (LIVE CANVAS TEXTURE)
-    // -------------------------------------------------------------------------
-    const screenX = 0.90;
-    const screenZ = 1.02;
+    function addBeltSegment(x0, x1, yTop = BELT_Y, isWeigh = false) {
+      const len = x1 - x0;
+      const cx = (x0 + x1) / 2;
 
-    const screenPost = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.70, 14), matDarkSteel);
-    screenPost.position.set(screenX, 0.85, screenZ);
-    screenPost.castShadow = true;
-    scene.add(screenPost);
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(len - 0.04, 0.036, BELT_W), isWeigh ? mat.beltWeigh : mat.beltLong);
+      belt.position.set(cx, yTop - 0.018, 0);
+      world.add(belt);
 
-    const screenBase = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.03, 16), matSteel);
-    screenBase.position.set(screenX, 0.015, screenZ);
-    scene.add(screenBase);
+      const bed = new THREE.Mesh(new THREE.BoxGeometry(len - 0.06, 0.026, BELT_W - 0.04), mat.darkSteel);
+      bed.position.set(cx, yTop - 0.048, 0);
+      world.add(bed);
 
-    const screenHead = new THREE.Group();
-    screenHead.position.set(screenX, 1.66, screenZ);
-    screenHead.rotation.y = -0.22; // angled slightly toward viewer
-    scene.add(screenHead);
+      // End rollers + pillow-block bearings
+      const pGeo = new THREE.CylinderGeometry(0.045, 0.045, BELT_W + 0.02, 16);
+      pGeo.rotateX(Math.PI / 2);
+      for (const ex of [x0 + 0.03, x1 - 0.03]) {
+        const p = new THREE.Mesh(pGeo, mat.roller);
+        p.position.set(ex, yTop - 0.045, 0);
+        world.add(p);
+      }
 
-    const screenBezel = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.44, 0.06), matDarkSteel);
-    screenBezel.castShadow = true;
-    screenHead.add(screenBezel);
+      const frameMat = isWeigh ? mat.steel : mat.frame;
+      for (const side of [-1, 1]) {
+        const ch = new THREE.Mesh(new THREE.BoxGeometry(len, 0.13, 0.046), frameMat);
+        ch.position.set(cx, yTop - 0.075, side * (BELT_W / 2 + 0.023));
+        world.add(ch);
+      }
+    }
 
-    // Dynamic canvas texture for the HMI monitor
+    // 5A. Main belt segments + isolated weigh section
+    addBeltSegment(-7.00, -0.98);
+    addBeltSegment(-0.95, -0.05, BELT_Y, true);
+    addBeltSegment(-0.02, +0.32);
+    addBeltSegment(+0.54, +7.00);
+
+    // Finned SEW-style drive gearmotors on entry & exit belts
+    [-5.8, +5.8].forEach((mx) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.32, 14), mat.darkSteel);
+      m.rotation.x = Math.PI / 2;
+      m.position.set(mx, BELT_Y - 0.16, -(BELT_W / 2 + 0.22));
+      const g = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.14), mat.orange);
+      g.position.set(mx, BELT_Y - 0.16, -(BELT_W / 2 + 0.08));
+      world.add(m, g);
+    });
+
+    // 5B. Isolated Weigh Section Pedestal + 4 Visible Stainless Load Cells + Junction Box
+    const weighPedestal = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.55, 0.78), mat.frame);
+    weighPedestal.position.set(-0.50, 0.275, 0);
+    world.add(weighPedestal);
+
+    const weighSubFrame = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.055, 0.80), mat.darkSteel);
+    weighSubFrame.position.set(-0.50, 0.715, 0);
+    world.add(weighSubFrame);
+
+    const jBox = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.08), mat.steel);
+    jBox.position.set(-0.50, 0.36, 0.43);
+    world.add(jBox);
+
+    [
+      [-0.82, -0.32], [-0.82, +0.32],
+      [-0.18, -0.32], [-0.18, +0.32]
+    ].forEach(([lx, lz]) => {
+      const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.135, 16), mat.chrome);
+      cell.position.set(lx, 0.62, lz);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.040, 0.036, 16), mat.orange);
+      collar.position.set(lx, 0.62, lz);
+      world.add(cell, collar);
+    });
+
+    // 5C. Bottom-Reader Viewing Gap (x = +0.35 to +0.51) flanked by 2 brushed steel transition rollers
+    const gapRollerGeo = new THREE.CylinderGeometry(0.035, 0.035, BELT_W + 0.02, 16);
+    gapRollerGeo.rotateX(Math.PI / 2);
+    [0.34, 0.52].forEach((rx) => {
+      const r = new THREE.Mesh(gapRollerGeo, mat.roller);
+      r.position.set(rx, BELT_Y - 0.035, 0);
+      world.add(r);
+    });
+
+    // 5D. Side Guide Rails with clean opening at pusher divert zone (+Z, x = 3.55..4.45)
+    function addSideRail(x0, x1, side) {
+      const len = x1 - x0;
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.028, 0.018), mat.steel);
+      rail.position.set((x0 + x1) / 2, BELT_Y + 0.075, side * (BELT_W / 2 + 0.024));
+      world.add(rail);
+    }
+    addSideRail(-7.00, +3.65, -1);
+    addSideRail(+4.35, +7.00, -1);
+    addSideRail(-7.00, +3.55, +1);
+    addSideRail(+4.45, +7.00, +1);
+
+    [-6.7, -4.6, -2.5, -1.15, +1.15, +2.6, +4.0, +5.4, +6.7].forEach((sx) => addSupportStand(sx));
+
+    // =========================================================================
+    // 6. SCAN TUNNEL ENCLOSURE (Sick/Cognex 6-Sided Vision Tunnel)
+    // =========================================================================
+    const tunnelGroup = new THREE.Group();
+    world.add(tunnelGroup);
+
+    const TUN_L = 2.00;
+    const TUN_W = 1.60;
+    const TUN_H = 1.80;
+
+    // Extruded aluminum T-slot structural columns & perimeter beams
+    [
+      [-1.0, -0.80], [-1.0, +0.80],
+      [+1.0, -0.80], [+1.0, +0.80]
+    ].forEach(([px, pz]) => {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.08, TUN_H, 0.08), mat.steel);
+      col.position.set(px, TUN_H / 2, pz);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.18), mat.darkSteel);
+      foot.position.set(px, 0.015, pz);
+      tunnelGroup.add(col, foot);
+    });
+
+    for (const side of [-1, 1]) {
+      const topX = new THREE.Mesh(new THREE.BoxGeometry(TUN_L + 0.08, 0.08, 0.08), mat.steel);
+      topX.position.set(0, TUN_H - 0.04, side * 0.80);
+      const topZ = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, TUN_W), mat.steel);
+      topZ.position.set(side * 1.0, TUN_H - 0.04, 0);
+      tunnelGroup.add(topX, topZ);
+    }
+
+    // Solid far-side wall (-Z) with internal camera mounting strut
+    const farWall = new THREE.Mesh(new THREE.BoxGeometry(TUN_L - 0.06, TUN_H - 0.10, 0.04), mat.frame);
+    farWall.position.set(0, TUN_H / 2, -0.80);
+    tunnelGroup.add(farWall);
+
+    // Entry & exit portal headers + segmented rubber light-blocking curtains
+    for (const endX of [-1.0, +1.0]) {
+      const header = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, TUN_W - 0.08), mat.frame);
+      header.position.set(endX, TUN_H - 0.17, 0);
+      tunnelGroup.add(header);
+
+      const shroudTop = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.045, BELT_W + 0.18), mat.rubber);
+      shroudTop.position.set(endX, TUN_H - 0.35, 0);
+      tunnelGroup.add(shroudTop);
+
+      for (const side of [-1, 1]) {
+        const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.05, TUN_H - 0.34, 0.32), mat.frame);
+        jamb.position.set(endX, (TUN_H - 0.34) / 2, side * 0.62);
+        tunnelGroup.add(jamb);
+      }
+    }
+
+    // Internal overhead gantry bar holding readers
+    const gantryBar = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.05, 0.05), mat.steel);
+    gantryBar.position.set(0, 1.69, 0);
+    tunnelGroup.add(gantryBar);
+
+    // Cutaway group: near-side tinted glass wall (+Z) & roof panel
+    const cutawayGroup = new THREE.Group();
+    const nearGlass = new THREE.Mesh(new THREE.BoxGeometry(TUN_L - 0.08, TUN_H - 0.12, 0.022), mat.glass);
+    nearGlass.position.set(0, TUN_H / 2, +0.80);
+    const roofPanel = new THREE.Mesh(new THREE.BoxGeometry(TUN_L - 0.06, 0.04, TUN_W - 0.06), mat.frame);
+    roofPanel.position.set(0, TUN_H, 0);
+    cutawayGroup.add(nearGlass, roofPanel);
+    tunnelGroup.add(cutawayGroup);
+
+    // --- Dimensioner Frame just inside entry (x = -0.82) ---
+    const dimBar = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.085, 1.12), mat.cameraBody);
+    dimBar.position.set(-0.82, 1.56, 0);
+    const dimAccent = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.020, 0.92), mat.orange);
+    dimAccent.position.set(-0.82, 1.515, 0);
+    tunnelGroup.add(dimBar, dimAccent);
+
+    const scanPlaneMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.62), mat.scanPlane);
+    scanPlaneMesh.rotation.y = Math.PI / 2;
+    scanPlaneMesh.position.set(-0.82, 1.21, 0);
+    tunnelGroup.add(scanPlaneMesh);
+
+    // --- Six Detailed Industrial Vision Code Readers ---
+    const readerRings = [];
+    function buildCodeReader(pos, lookAtPos) {
+      const g = new THREE.Group();
+      g.position.copy(pos);
+      g.lookAt(lookAtPos);
+
+      // Anodized aluminum camera housing + cooling fins + blue brand collar
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.085, 0.15), mat.cameraBody);
+      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.124, 0.088, 0.025), mat.cameraBlue);
+      collar.position.z = 0.04;
+      g.add(body, collar);
+
+      // Multi-element optical lens barrel
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.030, 0.045, 16), mat.lens);
+      lens.rotation.x = Math.PI / 2;
+      lens.position.set(0, 0, 0.085);
+      g.add(lens);
+
+      // Emissive LED ring illumination around lens
+      const ringMat = mat.ledIdle.clone();
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.0075, 10, 22), ringMat);
+      ring.position.set(0, 0, 0.078);
+      g.add(ring);
+
+      tunnelGroup.add(g);
+      readerRings.push(ringMat);
+    }
+
+    buildCodeReader(new THREE.Vector3(-0.76, 1.48,  0.00), new THREE.Vector3(-0.20, 1.05, 0));
+    buildCodeReader(new THREE.Vector3( 0.00, 1.62,  0.00), new THREE.Vector3( 0.00, 0.90, 0));
+    buildCodeReader(new THREE.Vector3( 0.12, 1.18, -0.64), new THREE.Vector3( 0.12, 1.05, 0));
+    buildCodeReader(new THREE.Vector3( 0.12, 1.18, +0.64), new THREE.Vector3( 0.12, 1.05, 0));
+    buildCodeReader(new THREE.Vector3( 0.43, 0.54,  0.00), new THREE.Vector3( 0.43, 0.95, 0));
+    buildCodeReader(new THREE.Vector3( 0.80, 1.48,  0.00), new THREE.Vector3( 0.25, 1.05, 0));
+
+    // Bottom-reader floor pedestal mount & protective glass window
+    const botMount = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.50, 0.18), mat.steel);
+    botMount.position.set(0.43, 0.25, 0);
+    tunnelGroup.add(botMount);
+
+    // =========================================================================
+    // 7. TUNNEL HMI STATUS SCREEN (Dynamic CanvasTexture — Evergreen)
+    // =========================================================================
+    const hmiGroup = new THREE.Group();
+    hmiGroup.position.set(1.35, 0, 1.15);
+    hmiGroup.rotation.y = -0.35;
+    world.add(hmiGroup);
+
+    const hmiPost = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.45, 16), mat.steel);
+    hmiPost.position.set(0, 0.725, 0);
+    const hmiBase = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.28), mat.darkSteel);
+    hmiBase.position.set(0, 0.015, 0);
+    const hmiBezel = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.46, 0.05), mat.cameraBody);
+    hmiBezel.position.set(0, 1.45, 0);
+    hmiGroup.add(hmiPost, hmiBase, hmiBezel);
+
     const hmiCanvas = document.createElement('canvas');
     hmiCanvas.width = 512;
-    hmiCanvas.height = 320;
+    hmiCanvas.height = 340;
     const hmiCtx = hmiCanvas.getContext('2d');
     const hmiTex = new THREE.CanvasTexture(hmiCanvas);
     hmiTex.colorSpace = THREE.SRGBColorSpace;
 
-    const screenFace = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.62, 0.38),
-      new THREE.MeshStandardMaterial({ map: hmiTex, roughness: 0.45, metalness: 0.05 })
-    );
-    screenFace.position.set(0, 0, 0.032);
-    screenHead.add(screenFace);
+    const hmiScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.40), new THREE.MeshBasicMaterial({ map: hmiTex }));
+    hmiScreen.position.set(0, 1.45, 0.028);
+    hmiGroup.add(hmiScreen);
 
-    function drawHmiScreen(statusOk, l, w, h, weightKg, cartonNum) {
+    let lastHmiKey = '';
+    function updateHmiScreen(carton) {
+      const key = carton ? `${carton.id}_${carton.noRead}` : 'idle';
+      if (key === lastHmiKey) return;
+      lastHmiKey = key;
+
       const ctx = hmiCtx;
-      // Clean dark slate HMI UI background
-      ctx.fillStyle = '#1F2933';
-      ctx.fillRect(0, 0, 512, 320);
+      ctx.fillStyle = '#0F1C2A';
+      ctx.fillRect(0, 0, 512, 340);
 
-      // Top status bar
-      ctx.fillStyle = statusOk ? '#1FB37A' : '#FFB020';
-      ctx.fillRect(16, 16, 480, 74);
-
-      ctx.fillStyle = statusOk ? '#FFFFFF' : '#1F2933';
-      ctx.font = 'bold 42px system-ui, -apple-system, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(statusOk ? 'READ OK' : 'NO READ', 256, 54);
-
-      // Divider
-      ctx.fillStyle = '#3E4C59';
-      ctx.fillRect(16, 108, 480, 2);
-
-      // Size & weight data rows
+      ctx.fillStyle = '#182C40';
+      ctx.fillRect(0, 0, 512, 54);
+      ctx.fillStyle = '#22E3C4';
+      ctx.font = 'bold 20px Arial, sans-serif';
+      ctx.fillText('DWS TUNNEL · INBOUND', 22, 34);
+      ctx.fillStyle = '#DCE6F0';
+      ctx.textAlign = 'right';
+      ctx.fillText(carton ? `#${String(carton.id).padStart(3, '0')}` : 'READY', 490, 34);
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#9AA5B1';
-      ctx.font = '600 22px system-ui, -apple-system, sans-serif';
-      ctx.fillText('SIZE (L × W × H)', 26, 146);
-      ctx.fillText('WEIGHT', 26, 232);
+
+      const isNr = carton && carton.noRead;
+      ctx.fillStyle = isNr ? '#FFB020' : '#1FB37A';
+      ctx.fillRect(22, 74, 468, 84);
+      ctx.fillStyle = '#0F1C2A';
+      ctx.font = 'bold 46px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(isNr ? 'NO READ' : 'READ OK', 256, 132);
+      ctx.textAlign = 'left';
+
+      ctx.fillStyle = '#8FA6BA';
+      ctx.font = 'bold 18px Arial, sans-serif';
+      ctx.fillText('DIMENSIONS (L × W × H)', 24, 200);
+      ctx.fillText('WEIGHT', 350, 200);
 
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 34px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`${l.toFixed(2)} × ${w.toFixed(2)} × ${h.toFixed(2)} m`, 26, 186);
-      ctx.fillText(`${weightKg.toFixed(1)} kg`, 26, 272);
+      ctx.font = 'bold 30px monospace';
+      if (carton) {
+        ctx.fillText(`${carton.L.toFixed(2)}×${carton.W.toFixed(2)}×${carton.H.toFixed(2)}m`, 24, 242);
+        ctx.fillText(`${carton.kg.toFixed(1)} kg`, 350, 242);
+      } else {
+        ctx.fillText('0.46×0.36×0.30m', 24, 242);
+        ctx.fillText('10.8 kg', 350, 242);
+      }
 
-      // Carton sequence tag bottom right
-      ctx.textAlign = 'right';
-      ctx.fillStyle = statusOk ? '#6EE7B7' : '#FCD34D';
-      ctx.font = '600 22px system-ui, -apple-system, sans-serif';
-      ctx.fillText(statusOk ? `CARTON #${cartonNum}` : `DIVERT -> SPUR`, 486, 272);
+      ctx.fillStyle = '#738CA3';
+      ctx.font = '16px Arial, sans-serif';
+      ctx.fillText(isNr ? 'ACTION: DIVERT TO RECODE SPUR' : 'ACTION: PASS TO SORTATION', 24, 306);
 
       hmiTex.needsUpdate = true;
     }
 
-    drawHmiScreen(true, 0.45, 0.36, 0.30, 9.8, 1);
+    // =========================================================================
+    // 8. PNEUMATIC PUSHER, GRAVITY ROLLER SPUR & RECODE WORKSTATION (x = +4.00)
+    // =========================================================================
+    const pusherBase = new THREE.Group();
+    pusherBase.position.set(PUSHER_X, 0, 0);
+    world.add(pusherBase);
 
-    // -------------------------------------------------------------------------
-    // 8. PNEUMATIC PUSHER (FAR SIDE, X = +3.30 M)
-    // -------------------------------------------------------------------------
-    const pusherGroup = new THREE.Group();
-    pusherGroup.position.set(PUSHER_X, 0, 0);
-    scene.add(pusherGroup);
+    // Welded steel pedestal stand + pneumatic solenoid valve manifold
+    const pFrame = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.88, 0.78), mat.frame);
+    pFrame.position.set(0, 0.44, -0.92);
+    const manifold = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.12), mat.pneumaticBlue);
+    manifold.position.set(0.24, 0.76, -1.26);
+    pusherBase.add(pFrame, manifold);
 
-    // Pedestal stand on far side (-Z)
-    const pStand = new THREE.Mesh(new THREE.BoxGeometry(0.64, BELT_Y - 0.04, 0.56), matFrame);
-    pStand.position.set(0, (BELT_Y - 0.04) / 2, -0.84);
-    pStand.castShadow = true;
-    pStand.receiveShadow = true;
-    pusherGroup.add(pStand);
+    // Pneumatic tie-rod air cylinder barrel
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.82, 16), mat.steel);
+    cyl.rotation.x = Math.PI / 2;
+    cyl.position.set(0, 1.02, -0.92);
+    pusherBase.add(cyl);
 
-    // Pneumatic cylinder barrel housing
-    const pCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.92, 16).rotateX(Math.PI / 2), matSteel);
-    pCyl.position.set(0, BELT_Y + 0.13, -0.96);
-    pCyl.castShadow = true;
-    pusherGroup.add(pCyl);
-
-    // Safety orange guard hood over cylinder
-    const pGuard = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.52), matOrange);
-    pGuard.position.set(0, BELT_Y + 0.13, -0.86);
-    pGuard.castShadow = true;
-    pusherGroup.add(pGuard);
-
-    // Moving pusher head assembly (paddle + central rod + 2 guide rods)
+    // Moving pusher assembly (cushioned UHMW-faced paddle + twin chrome guide rods)
     const pusherHead = new THREE.Group();
-    pusherGroup.add(pusherHead);
+    pusherBase.add(pusherHead);
 
-    const pPaddle = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.22, 0.045), matDarkSteel);
-    pPaddle.position.set(0, BELT_Y + 0.13, 0);
-    pPaddle.castShadow = true;
-    pusherHead.add(pPaddle);
+    const paddleBack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.20, 0.036), mat.orange);
+    paddleBack.position.set(0, 1.02, -0.008);
+    const paddleFace = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.18, 0.016), mat.uhmw);
+    paddleFace.position.set(0, 1.02, +0.016);
+    pusherHead.add(paddleBack, paddleFace);
 
-    const pFacePad = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.20, 0.015), matOrange);
-    pFacePad.position.set(0, BELT_Y + 0.13, 0.028);
-    pusherHead.add(pFacePad);
-
-    const pMainRod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.96, 12).rotateX(Math.PI / 2), matRoller);
-    pMainRod.position.set(0, BELT_Y + 0.13, -0.49);
-    pusherHead.add(pMainRod);
-
-    for (const gx of [-0.18, 0.18]) {
-      const gRod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.94, 10).rotateX(Math.PI / 2), matRoller);
-      gRod.position.set(gx, BELT_Y + 0.13, -0.48);
-      pusherHead.add(gRod);
+    for (const rx of [-0.18, +0.18]) {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.85, 12), mat.chrome);
+      rod.rotation.x = Math.PI / 2;
+      rod.position.set(rx, 1.02, -0.44);
+      pusherHead.add(rod);
     }
+    const mainRod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.85, 12), mat.chrome);
+    mainRod.rotation.x = Math.PI / 2;
+    mainRod.position.set(0, 1.02, -0.44);
+    pusherHead.add(mainRod);
 
-    const PUSHER_REST_Z = -0.47;
-    const PUSHER_EXT_Z = 0.42;
-    pusherHead.position.z = PUSHER_REST_Z;
-
-    // -------------------------------------------------------------------------
-    // 9. GRAVITY ROLLER SPUR (90°, 2.5 M LONG, SLOPING DOWN 5°) & RECODE TABLE
-    // -------------------------------------------------------------------------
+    // --- 8B. 90° Gravity Roller Recode Spur (z = +0.40 to +2.90, 5° downward slope) ---
     const spurGroup = new THREE.Group();
-    spurGroup.position.set(PUSHER_X, SPUR_Y_START, SPUR_Z_START);
-    scene.add(spurGroup);
+    spurGroup.position.set(PUSHER_X, BELT_Y, SPUR_Z0);
+    world.add(spurGroup);
 
-    // Inclined frame group (rotated +5 deg around X so +Z slopes downward)
-    const spurSlopeGroup = new THREE.Group();
-    spurSlopeGroup.rotation.x = SPUR_SLOPE_RAD;
-    spurGroup.add(spurSlopeGroup);
+    const spurSloped = new THREE.Group();
+    spurSloped.rotation.x = SPUR_SLOPE_RAD;
+    spurGroup.add(spurSloped);
 
     for (const side of [-1, 1]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.12, SPUR_LEN), matFrame);
-      rail.position.set(side * (SPUR_W / 2 + 0.022), -0.04, SPUR_LEN / 2);
-      rail.castShadow = true;
-      rail.receiveShadow = true;
-      spurSlopeGroup.add(rail);
-
-      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.075, SPUR_LEN), matSteel);
-      guard.position.set(side * (SPUR_W / 2 + 0.02), 0.045, SPUR_LEN / 2);
-      spurSlopeGroup.add(guard);
+      const ch = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.11, SPUR_LEN), mat.frame);
+      ch.position.set(side * (BELT_W / 2 + 0.023), -0.055, SPUR_LEN / 2);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.028, SPUR_LEN - 0.10), mat.steel);
+      rail.position.set(side * (BELT_W / 2 + 0.024), 0.072, SPUR_LEN / 2);
+      spurSloped.add(ch, rail);
     }
 
-    // Safety orange end-stop plate at bottom of spur
-    const spurStop = new THREE.Mesh(new THREE.BoxGeometry(SPUR_W + 0.06, 0.14, 0.04), matOrange);
-    spurStop.position.set(0, 0.04, SPUR_LEN - 0.02);
-    spurStop.castShadow = true;
-    spurSlopeGroup.add(spurStop);
-
-    // InstancedMesh for gravity rollers along the 2.5 m spur
-    const SPUR_ROLLER_COUNT = 22;
-    const spurRollerGeo = new THREE.CylinderGeometry(0.026, 0.026, SPUR_W - 0.01, 12);
+    const NUM_SPUR_ROLLERS = 22;
+    const spurRollerGeo = new THREE.CylinderGeometry(0.028, 0.028, BELT_W, 14);
     spurRollerGeo.rotateZ(Math.PI / 2);
-    const spurRollerInst = new THREE.InstancedMesh(spurRollerGeo, matRoller, SPUR_ROLLER_COUNT);
-    spurRollerInst.castShadow = true;
-    spurRollerInst.receiveShadow = true;
-    spurRollerInst.frustumCulled = false;
-    for (let i = 0; i < SPUR_ROLLER_COUNT; i++) {
-      const rz = 0.07 + i * ((SPUR_LEN - 0.16) / (SPUR_ROLLER_COUNT - 1));
-      dummy.position.set(0, -0.026, rz);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      spurRollerInst.setMatrixAt(i, dummy.matrix);
+    const spurRollers = new THREE.InstancedMesh(spurRollerGeo, mat.roller, NUM_SPUR_ROLLERS);
+    for (let i = 0; i < NUM_SPUR_ROLLERS; i++) {
+      const rz = 0.06 + (i / (NUM_SPUR_ROLLERS - 1)) * (SPUR_LEN - 0.12);
+      tmpObj.position.set(0, -0.028, rz);
+      tmpObj.rotation.set(0, 0, 0);
+      tmpObj.scale.set(1, 1, 1);
+      tmpObj.updateMatrix();
+      spurRollers.setMatrixAt(i, tmpObj.matrix);
     }
-    spurRollerInst.instanceMatrix.needsUpdate = true;
-    spurSlopeGroup.add(spurRollerInst);
+    spurSloped.add(spurRollers);
 
-    // Vertical support legs under the inclined spur (adjusted to exact floor clearance)
-    for (const sDist of [0.35, 1.35, 2.30]) {
-      const worldZ = SPUR_Z_START + sDist * Math.cos(SPUR_SLOPE_RAD);
-      const topY = SPUR_Y_START - sDist * Math.sin(SPUR_SLOPE_RAD) - 0.09;
+    const endStop = new THREE.Mesh(new THREE.BoxGeometry(BELT_W + 0.06, 0.14, 0.045), mat.orange);
+    endStop.position.set(0, 0.04, SPUR_LEN - 0.02);
+    spurSloped.add(endStop);
+
+    [0.90, 2.35].forEach((dz) => {
+      const legTopY = BELT_Y - dz * SPUR_TAN - 0.095;
       for (const side of [-1, 1]) {
-        const sLeg = new THREE.Mesh(new THREE.BoxGeometry(0.055, topY, 0.055), matSteel);
-        sLeg.position.set(PUSHER_X + side * (SPUR_W / 2), topY / 2, worldZ);
-        sLeg.castShadow = true;
-        scene.add(sLeg);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.055, legTopY, 0.055), mat.steel);
+        leg.position.set(PUSHER_X + side * (BELT_W / 2 + 0.02), legTopY / 2, SPUR_Z0 + dz);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.025, 0.13), mat.darkSteel);
+        foot.position.set(PUSHER_X + side * (BELT_W / 2 + 0.02), 0.0125, SPUR_Z0 + dz);
+        world.add(leg, foot);
       }
-      const sCross = new THREE.Mesh(new THREE.BoxGeometry(SPUR_W, 0.04, 0.04), matSteel);
-      sCross.position.set(PUSHER_X, 0.20, worldZ);
-      scene.add(sCross);
+    });
+
+    // --- 8C. Recode Workstation & Thermal Label Printer (x = 4.00, z = +3.35) ---
+    const tableGroup = new THREE.Group();
+    tableGroup.position.set(PUSHER_X, 0, 3.35);
+    world.add(tableGroup);
+
+    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.045, 0.72), mat.frame);
+    tableTop.position.set(0, 0.78, 0);
+    const lowerShelf = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.03, 0.62), mat.steel);
+    lowerShelf.position.set(0, 0.24, 0);
+    tableGroup.add(tableTop, lowerShelf);
+
+    [
+      [-0.55, -0.30], [-0.55, +0.30],
+      [+0.55, -0.30], [+0.55, +0.30]
+    ].forEach(([tx, tz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.76, 0.05), mat.steel);
+      leg.position.set(tx, 0.38, tz);
+      tableGroup.add(leg);
+    });
+
+    // Industrial thermal label printer + protruding label stock
+    const printer = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.32), mat.cameraBody);
+    printer.position.set(0.32, 0.91, 0.02);
+    const labelRoll = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 0.09), mat.labelWhite);
+    labelRoll.position.set(0.32, 0.87, -0.15);
+    tableGroup.add(printer, labelRoll);
+
+    // Handheld scanner cradle & compact workstation monitor
+    const cradle = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.14, 0.12), mat.darkSteel);
+    cradle.position.set(-0.34, 0.87, 0.06);
+    const monStand = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.06), mat.darkSteel);
+    monStand.position.set(-0.08, 0.92, 0.22);
+    const monScreen = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.025), mat.cameraBody);
+    monScreen.position.set(-0.08, 1.06, 0.20);
+    tableGroup.add(cradle, monStand, monScreen);
+
+    function makeInstanced(geo, material, matrices) {
+      const im = new THREE.InstancedMesh(geo, material, matrices.length);
+      matrices.forEach((m, i) => im.setMatrixAt(i, m));
+      world.add(im);
     }
+    makeInstanced(new THREE.BoxGeometry(0.055, 1.0, 0.055), mat.steel, legMatrices);
+    makeInstanced(new THREE.BoxGeometry(0.13, 0.03, 0.13), mat.darkSteel, footMatrices);
+    makeInstanced(new THREE.BoxGeometry(0.04, 0.04, BELT_W + 0.04), mat.steel, braceMatrices);
 
-    // --- Small Recode Table & Label Printer at the end of the spur ---
-    const tableW = 1.24;
-    const tableD = 0.78;
-    const tableH = 0.68;
-    const tableX = PUSHER_X + 0.14;
-    const tableZ = SPUR_Z_END + tableD / 2 + 0.04;
+    // =========================================================================
+    // 9. CARTON POOL & DETERMINISTIC EVALUATION
+    // =========================================================================
+    const MAX_POOL = 28;
+    const cartonPool = [];
 
-    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(tableW, 0.045, tableD), matTableTop);
-    tableTop.position.set(tableX, tableH - 0.0225, tableZ);
-    tableTop.castShadow = true;
-    tableTop.receiveShadow = true;
-    scene.add(tableTop);
+    function createCartonGroup(idx) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), idx % 2 === 0 ? mat.cartonA : mat.cartonB);
+      g.add(body);
 
-    for (const dx of [-tableW / 2 + 0.06, tableW / 2 - 0.06]) {
-      for (const dz of [-tableD / 2 + 0.06, tableD / 2 - 0.06]) {
-        const tLeg = new THREE.Mesh(new THREE.BoxGeometry(0.05, tableH - 0.045, 0.05), matDarkSteel);
-        tLeg.position.set(tableX + dx, (tableH - 0.045) / 2, tableZ + dz);
-        tLeg.castShadow = true;
-        scene.add(tLeg);
+      const lblGroup = new THREE.Group();
+      lblGroup.position.set(0.12, 0.504, 0);
+      const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.20), mat.labelWhite);
+      lbl.rotation.x = -Math.PI / 2;
+      lblGroup.add(lbl);
+
+      for (let b = -3; b <= 3; b++) {
+        const bar = new THREE.Mesh(new THREE.PlaneGeometry(b % 2 === 0 ? 0.018 : 0.010, 0.13), mat.barcodeDark);
+        bar.rotation.x = -Math.PI / 2;
+        bar.position.set(b * 0.034, 0.002, 0);
+        lblGroup.add(bar);
       }
+      g.add(lblGroup);
+
+      g.userData = { lbl, lblGroup };
+      g.visible = false;
+      scene.add(g);
+      return g;
     }
+    for (let i = 0; i < MAX_POOL; i++) cartonPool.push(createCartonGroup(i));
 
-    // Label printer on right side of recode table
-    const printerX = tableX + 0.34;
-    const printerZ = tableZ + 0.02;
-    const printerBody = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.34), matDarkSteel);
-    printerBody.position.set(printerX, tableH + 0.12, printerZ);
-    printerBody.castShadow = true;
-    scene.add(printerBody);
-
-    const printerLid = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.05, 0.30), matFrame);
-    printerLid.position.set(printerX, tableH + 0.265, printerZ);
-    scene.add(printerLid);
-
-    // White roll of blank barcode labels visible on side of printer
-    const labelRoll = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.075, 0.075, 0.09, 18).rotateZ(Math.PI / 2),
-      new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.7 })
-    );
-    labelRoll.position.set(printerX - 0.16, tableH + 0.14, printerZ - 0.04);
-    scene.add(labelRoll);
-
-    // Printer green ready LED
-    const printerLed = new THREE.Mesh(
-      new THREE.SphereGeometry(0.014, 10, 10),
-      new THREE.MeshStandardMaterial({ color: 0x1FB37A, emissive: 0x1FB37A, emissiveIntensity: 0.9 })
-    );
-    printerLed.position.set(printerX - 0.08, tableH + 0.21, printerZ + 0.175);
-    scene.add(printerLed);
-
-    // -------------------------------------------------------------------------
-    // 10. CARTON SIMULATION, 6-READER BLINK SEQUENCE & PUSHER CONTROL
-    // -------------------------------------------------------------------------
-    const MAX_CARTONS = 40;
-    const cartonGeo = new THREE.BoxGeometry(1, 1, 1);
-    const barcodeGeo = new THREE.PlaneGeometry(0.15, 0.09);
-    barcodeGeo.rotateX(-Math.PI / 2);
-
-    const cartonInst = new THREE.InstancedMesh(cartonGeo, matCarton, MAX_CARTONS);
-    cartonInst.castShadow = true;
-    cartonInst.receiveShadow = true;
-    cartonInst.frustumCulled = false;
-
-    const barcodeOkInst = new THREE.InstancedMesh(barcodeGeo, matBarcodeOk, MAX_CARTONS);
-    barcodeOkInst.frustumCulled = false;
-
-    const barcodeCreasedInst = new THREE.InstancedMesh(barcodeGeo, matBarcodeCreased, MAX_CARTONS);
-    barcodeCreasedInst.frustumCulled = false;
-
-    scene.add(cartonInst, barcodeOkInst, barcodeCreasedInst);
-
-    const kraftA = new THREE.Color(0xC9A27A);
-    const kraftB = new THREE.Color(0xB58A5F);
-
-    let rngSeed = 7391;
-    function nextRand() {
-      rngSeed = (rngSeed * 1664525 + 1013904223) >>> 0;
-      return rngSeed / 4294967296;
+    function hash01(n) {
+      let x = Math.imul(n ^ 0x9E3779B9, 0x85EBCA6B);
+      x = Math.imul(x ^ (x >>> 13), 0xC2B2AE35);
+      return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
     }
 
     const state = {
+      simTime: 0.0,
       playing: true,
       speed: 1.0,
-      simTime: 0.0,
-      stepStopAt: null,
-      labelsOn: true,
       demoNoReads: true,
-      readRatePct: 99.5,
-      countOk: 0,
-      countNoRead: 0,
-      totalSpawned: 0,
-      noReadDebt: 0.0,
+      readRate: 99.5,
+      cutaway: false,
+      labelsOn: false
     };
 
-    const cartons = [];
-    let spawnDistAccum = 0.0;
-    let nextCartonLen = 0.44;
-
-    // Pusher animation state
-    let pusherPhase = 'idle'; // 'idle' | 'extend' | 'retract'
-    let pusherTimer = 0.0;
-    let pushingCarton = null;
-    const PUSH_EXT_DUR = 0.36;
-    const PUSH_RET_DUR = 0.30;
-
-    function createNextCarton(startX) {
-      state.totalSpawned++;
-      const l = nextCartonLen;
-      nextCartonLen = 0.34 + nextRand() * 0.22; // 0.34..0.56 m
-      const w = 0.30 + nextRand() * 0.16;       // 0.30..0.46 m
-      const h = 0.26 + nextRand() * 0.16;       // 0.26..0.42 m
-      // Plausible weight 4..18 kg correlated with volume
-      const volFrac = Math.min(1, Math.max(0, (l * w * h - 0.026) / 0.08));
-      const weightKg = 4.2 + volFrac * 12.2 + nextRand() * 1.6;
-
-      let isNoRead = false;
-      if (state.demoNoReads) {
-        isNoRead = (state.totalSpawned % 12 === 0);
-      } else {
-        const failProb = Math.max(0, (100.0 - state.readRatePct) / 100.0);
-        state.noReadDebt += failProb;
-        if (state.noReadDebt >= 1.0) {
-          isNoRead = true;
-          state.noReadDebt -= 1.0;
-        }
-      }
-
-      const color = kraftA.clone().lerp(kraftB, nextRand());
-      cartons.push({
-        id: state.totalSpawned,
-        mode: 'main', // 'main' | 'pushing' | 'spur' | 'done'
-        x: startX,
-        z: 0.0,
-        spurS: 0.0,
-        spurV: 0.0,
-        spurHoldTimer: 0.0,
-        l,
-        w,
-        h,
-        weightKg,
-        isNoRead,
-        scanned: false,
-        triggeredReaders: [false, false, false, false, false, false],
-        color,
-      });
+    function isCartonNoRead(k) {
+      if (state.demoNoReads) return ((k % 12) + 12) % 12 === 11;
+      if (state.readRate >= 100.0) return false;
+      const failProb = (100.0 - state.readRate) / 100.0;
+      const period = Math.max(1, Math.round(1.0 / failProb));
+      return ((k % period) + period) % period === (period - 1);
     }
 
-    // X-positions inside the tunnel where each of the 6 readers blinks in turn
-    const READER_TRIGGER_XS = [-1.25, -0.82, -0.58, -0.48, -0.38, -0.05];
-
-    function stepSimulation(dt, recordCounters = true) {
-      state.simTime += dt;
-
-      // 1. Spawn gapped cartons at conveyor entry (X = -7.00 m)
-      spawnDistAccum += BELT_SPEED * dt;
-      const neededPitch = nextCartonLen * 0.5 + 0.22 + TARGET_GAP;
-      if (spawnDistAccum >= neededPitch) {
-        // Verify entry is clear
-        let clear = true;
-        for (const c of cartons) {
-          if (c.mode === 'main' && c.x < CONV_X_START + 0.72) {
-            clear = false;
-            break;
-          }
-        }
-        if (clear && cartons.length < MAX_CARTONS) {
-          createNextCarton(CONV_X_START);
-          spawnDistAccum = 0.0;
-        }
-      }
-
-      // 2. Advance main-belt cartons, trigger 6 readers sequentially & HMI screen update
-      for (const c of cartons) {
-        if (c.mode !== 'main') continue;
-        c.x += BELT_SPEED * dt;
-
-        // Sequential blink of the 6 code readers as carton passes through tunnel
-        for (let r = 0; r < 6; r++) {
-          if (!c.triggeredReaders[r] && c.x >= READER_TRIGGER_XS[r]) {
-            c.triggeredReaders[r] = true;
-            readers[r].blinkTimer = 0.24;
-            readers[r].blinkOk = !c.isNoRead;
-          }
-        }
-
-        // Update HMI screen & counters as carton exits the tunnel
-        if (!c.scanned && c.x >= TUNNEL_X_END - 0.05) {
-          c.scanned = true;
-          if (recordCounters) {
-            if (c.isNoRead) state.countNoRead++;
-            else state.countOk++;
-          }
-          drawHmiScreen(!c.isNoRead, c.l, c.w, c.h, c.weightKg, c.id);
-        }
-
-        // Trigger pneumatic pusher when a NO READ carton reaches PUSHER_X
-        if (c.isNoRead && pusherPhase === 'idle' && Math.abs(c.x - PUSHER_X) < 0.08) {
-          c.mode = 'pushing';
-          c.x = PUSHER_X;
-          pusherPhase = 'extend';
-          pusherTimer = 0.0;
-          pushingCarton = c;
-        }
-      }
-
-      // 3. Animate pneumatic pusher stroke & divert carton cleanly onto spur
-      if (pusherPhase === 'extend') {
-        pusherTimer += dt;
-        const u = Math.min(1.0, pusherTimer / PUSH_EXT_DUR);
-        const ease = u * u * (3 - 2 * u);
-        const paddleZ = THREE.MathUtils.lerp(PUSHER_REST_Z, PUSHER_EXT_Z, ease);
-        pusherHead.position.z = paddleZ;
-
-        if (pushingCarton) {
-          // Paddle front face contacts carton's -Z side smoothly without interpenetration
-          const paddleFrontZ = paddleZ + 0.036;
-          const targetZ = paddleFrontZ + pushingCarton.w * 0.5;
-          if (targetZ > pushingCarton.z) {
-            pushingCarton.z = targetZ;
-          }
-        }
-
-        if (u >= 1.0) {
-          if (pushingCarton) {
-            pushingCarton.mode = 'spur';
-            pushingCarton.spurS = Math.max(0.05, pushingCarton.z - SPUR_Z_START);
-            pushingCarton.spurV = 0.65; // initial impulse onto gravity rollers
-            pushingCarton = null;
-          }
-          pusherPhase = 'retract';
-          pusherTimer = 0.0;
-        }
-      } else if (pusherPhase === 'retract') {
-        pusherTimer += dt;
-        const u = Math.min(1.0, pusherTimer / PUSH_RET_DUR);
-        const ease = u * u * (3 - 2 * u);
-        pusherHead.position.z = THREE.MathUtils.lerp(PUSHER_EXT_Z, PUSHER_REST_Z, ease);
-        if (u >= 1.0) {
-          pusherHead.position.z = PUSHER_REST_Z;
-          pusherPhase = 'idle';
-        }
-      }
-
-      // 4. Advance diverted cartons rolling down the 5° gravity roller spur
-      const spurCartons = cartons.filter((c) => c.mode === 'spur').sort((a, b) => b.spurS - a.spurS);
-      const gravAccel = 9.81 * Math.sin(SPUR_SLOPE_RAD) * 0.42; // gentle roller acceleration
-      for (let i = 0; i < spurCartons.length; i++) {
-        const c = spurCartons[i];
-        const maxSStop = SPUR_LEN - 0.06 - c.w * 0.5;
-        let limitS = maxSStop;
-        if (i > 0) {
-          const ahead = spurCartons[i - 1];
-          limitS = Math.min(limitS, ahead.spurS - (ahead.w + c.w) * 0.5 - 0.04);
-        }
-
-        if (c.spurS < limitS - 0.002) {
-          c.spurV = Math.min(1.15, c.spurV + gravAccel * dt);
-          c.spurS = Math.min(limitS, c.spurS + c.spurV * dt);
-        } else {
-          c.spurV = 0;
-          c.spurHoldTimer += dt;
-        }
-      }
-
-      // Keep at most 3 cartons queued at the recode table; clear oldest once recoded
-      if (spurCartons.length > 3 || (spurCartons.length > 0 && spurCartons[0].spurHoldTimer > 18.0)) {
-        spurCartons[0].mode = 'done';
-      }
-
-      // Remove cartons that exited main conveyor or finished recoding
-      for (let i = cartons.length - 1; i >= 0; i--) {
-        const c = cartons[i];
-        if ((c.mode === 'main' && c.x > CONV_X_END + 0.30) || c.mode === 'done') {
-          cartons.splice(i, 1);
-        }
-      }
-
-      // 5. Update 6 reader blink LEDs & optical beams
-      for (const r of readers) {
-        if (r.blinkTimer > 0) {
-          r.blinkTimer = Math.max(0, r.blinkTimer - dt);
-          const hex = r.blinkOk ? 0x1FB37A : 0xFFB020;
-          r.ledMat.color.setHex(hex);
-          r.ledMat.emissive.setHex(hex);
-          r.ledMat.emissiveIntensity = 1.6;
-          r.beamMat.color.setHex(hex);
-          r.beamMat.emissive.setHex(hex);
-          r.beamMat.opacity = 0.22 * (r.blinkTimer / 0.24);
-        } else {
-          r.ledMat.color.setHex(0x1FB37A);
-          r.ledMat.emissive.setHex(0x1FB37A);
-          r.ledMat.emissiveIntensity = 0.15;
-          r.beamMat.opacity = 0.0;
-        }
-      }
-
-      // 6. Scroll belt textures toward +X at 0.75 m/s
-      const uvStep = BELT_SPEED * dt * 1.45;
-      texBeltIn.offset.x = (texBeltIn.offset.x - uvStep) % 1.0;
-      texBeltWeigh.offset.x = (texBeltWeigh.offset.x - uvStep) % 1.0;
-      texBeltOut.offset.x = (texBeltOut.offset.x - uvStep) % 1.0;
+    function getCartonSpec(k) {
+      const L = 0.34 + hash01(k * 3 + 1) * 0.22;
+      const W = 0.30 + hash01(k * 3 + 2) * 0.14;
+      const H = 0.24 + hash01(k * 3 + 3) * 0.14;
+      const kg = 4.2 + hash01(k * 3 + 7) * 13.6;
+      return { id: k + 1, L, W, H, kg, noRead: isCartonNoRead(k) };
     }
 
-    function syncCartonMeshes() {
-      let okIdx = 0;
-      let badIdx = 0;
-
-      for (let i = 0; i < MAX_CARTONS; i++) {
-        if (i < cartons.length) {
-          const c = cartons[i];
-          let px = c.x;
-          let py = BELT_Y + c.h * 0.5;
-          let pz = c.z;
-          let rotX = 0;
-
-          if (c.mode === 'spur') {
-            px = PUSHER_X;
-            pz = SPUR_Z_START + c.spurS * Math.cos(SPUR_SLOPE_RAD);
-            const rollerTopY = SPUR_Y_START - c.spurS * Math.sin(SPUR_SLOPE_RAD);
-            py = rollerTopY + (c.h * 0.5) * Math.cos(SPUR_SLOPE_RAD);
-            pz += (c.h * 0.5) * Math.sin(SPUR_SLOPE_RAD);
-            rotX = SPUR_SLOPE_RAD;
-          }
-
-          dummy.position.set(px, py, pz);
-          dummy.rotation.set(rotX, 0, 0);
-          dummy.scale.set(c.l, c.h, c.w);
-          dummy.updateMatrix();
-          cartonInst.setMatrixAt(i, dummy.matrix);
-          cartonInst.setColorAt(i, c.color);
-
-          // Top barcode label flush on top face of carton
-          const topOffY = (c.h * 0.5 + 0.002) * Math.cos(rotX);
-          const topOffZ = (c.h * 0.5 + 0.002) * Math.sin(rotX);
-          dummy.position.set(px, py + topOffY, pz + topOffZ);
-          dummy.rotation.set(rotX, 0, 0);
-          dummy.scale.set(1, 1, 1);
-          dummy.updateMatrix();
-
-          if (c.isNoRead) {
-            barcodeCreasedInst.setMatrixAt(badIdx++, dummy.matrix);
-          } else {
-            barcodeOkInst.setMatrixAt(okIdx++, dummy.matrix);
-          }
-        } else {
-          dummy.position.set(0, -100, 0);
-          dummy.scale.set(0, 0, 0);
-          dummy.updateMatrix();
-          cartonInst.setMatrixAt(i, dummy.matrix);
-        }
-      }
-
-      // Hide unused barcode instances
-      dummy.position.set(0, -100, 0);
-      dummy.scale.set(0, 0, 0);
-      dummy.updateMatrix();
-      while (okIdx < MAX_CARTONS) barcodeOkInst.setMatrixAt(okIdx++, dummy.matrix);
-      while (badIdx < MAX_CARTONS) barcodeCreasedInst.setMatrixAt(badIdx++, dummy.matrix);
-
-      cartonInst.instanceMatrix.needsUpdate = true;
-      if (cartonInst.instanceColor) cartonInst.instanceColor.needsUpdate = true;
-      barcodeOkInst.instanceMatrix.needsUpdate = true;
-      barcodeCreasedInst.instanceMatrix.needsUpdate = true;
+    function smoothstep(a, b, x) {
+      const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return u * u * (3 - 2 * u);
     }
 
-    // -------------------------------------------------------------------------
-    // 11. 3D LABELS (7 REQUIRED, NON-OVERLAPPING)
-    // -------------------------------------------------------------------------
-    const labelsSvg = document.getElementById('labels-svg');
-    const labelsContainer = document.getElementById('labels-container');
+    const PREWARM_T = 14.0;
 
-    const labelDefs = [
-      { id: 'tunnel',  text: 'Scan tunnel',                   anchor: new THREE.Vector3(-0.70, 2.72, 0.00), offsetY: -42 },
-      { id: 'readers', text: 'Code readers (6)',              anchor: new THREE.Vector3(-0.55, 2.25, 0.35), offsetY: -12 },
-      { id: 'dim',     text: 'Dimensioner (size and weight)', anchor: new THREE.Vector3(-1.42, 1.72, 0.45), offsetY:  48 },
-      { id: 'screen',  text: 'Tunnel screen',                 anchor: new THREE.Vector3(screenX, 1.90, screenZ), offsetY: -44 },
-      { id: 'pusher',  text: 'Pusher',                        anchor: new THREE.Vector3(PUSHER_X, 1.15, -0.78), offsetY: -48 },
-      { id: 'spur',    text: 'Recode spur',                   anchor: new THREE.Vector3(PUSHER_X, 0.82, 1.68), offsetY: -36 },
-      { id: 'table',   text: 'Recode table',                  anchor: new THREE.Vector3(tableX, 0.94, tableZ), offsetY: 42 },
-    ];
+    function updateSimulation() {
+      const worldT = state.simTime + PREWARM_T;
 
-    const labelEls = labelDefs.map((def) => {
-      const el = document.createElement('div');
-      el.className = 'scene-label';
-      el.textContent = def.text;
-      labelsContainer.appendChild(el);
+      // Scroll PVC belts smoothly at 0.75 m/s
+      beltTexLong.offset.x = -(worldT * BELT_SPEED * 1.15) % 1;
+      beltTexWeigh.offset.x = -(worldT * BELT_SPEED * 1.15) % 1;
 
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('stroke', '#8A939C');
-      line.setAttribute('stroke-width', '1.2');
-      labelsSvg.appendChild(line);
+      const kMax = Math.floor(worldT / DT_CARTON);
+      const kMin = kMax - 24;
 
-      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      dot.setAttribute('r', '3');
-      dot.setAttribute('fill', '#1F2933');
-      labelsSvg.appendChild(dot);
+      let poolIdx = 0;
+      let pusherStroke = 0;
+      let dimActive = false;
+      const readerStates = [0, 0, 0, 0, 0, 0];
+      let latestScanned = null;
 
-      return { def, el, line, dot, sx: 0, sy: 0, lx: 0, ly: 0, w: 100, h: 24 };
-    });
+      for (let k = kMin; k <= kMax; k++) {
+        const age = worldT - k * DT_CARTON;
+        if (age < 0) continue;
 
-    const _proj = new THREE.Vector3();
-    function updateLabels() {
-      if (!state.labelsOn) {
-        labelsSvg.style.display = 'none';
-        labelsContainer.style.display = 'none';
-        return;
-      }
-      labelsSvg.style.display = 'block';
-      labelsContainer.style.display = 'block';
+        const spec = getCartonSpec(k);
+        const xLinear = CONV_X0 + age * BELT_SPEED;
 
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const panelRect = document.getElementById('control-panel').getBoundingClientRect();
-
-      const active = [];
-      for (const item of labelEls) {
-        _proj.copy(item.def.anchor).project(camera);
-        if (_proj.z > 1.0) {
-          item.el.style.transform = 'translate3d(-9999px, -9999px, 0)';
-          item.line.setAttribute('visibility', 'hidden');
-          item.dot.setAttribute('visibility', 'hidden');
-          continue;
+        if (xLinear >= -0.98 && xLinear <= -0.66) dimActive = true;
+        if (xLinear >= -0.95 && xLinear <= +0.95) {
+          const st = spec.noRead ? 2 : 1;
+          if (xLinear >= -0.90 && xLinear <= -0.50) readerStates[0] = st;
+          if (xLinear >= -0.25 && xLinear <= +0.25) readerStates[1] = st;
+          if (xLinear >= -0.15 && xLinear <= +0.35) { readerStates[2] = st; readerStates[3] = st; }
+          if (xLinear >= +0.25 && xLinear <= +0.60) readerStates[4] = st;
+          if (xLinear >= +0.55 && xLinear <= +0.95) readerStates[5] = st;
         }
-        item.sx = (_proj.x * 0.5 + 0.5) * w;
-        item.sy = (-_proj.y * 0.5 + 0.5) * h;
-        item.w = item.el.offsetWidth || 110;
-        item.h = item.el.offsetHeight || 24;
-        item.lx = Math.max(panelRect.right + 12, Math.min(w - item.w - 12, item.sx - item.w / 2));
-        item.ly = Math.max(12, Math.min(h - item.h - 44, item.sy + item.def.offsetY));
-        active.push(item);
-      }
+        if (xLinear >= +0.60) {
+          if (!latestScanned || spec.id > latestScanned.id) latestScanned = spec;
+        }
 
-      // Iterative separation so labels never overlap each other
-      const pad = 6;
-      for (let pass = 0; pass < 8; pass++) {
-        for (let i = 0; i < active.length; i++) {
-          for (let j = i + 1; j < active.length; j++) {
-            const a = active[i];
-            const b = active[j];
-            const overlapX = a.lx < b.lx + b.w + pad && a.lx + a.w + pad > b.lx;
-            const overlapY = a.ly < b.ly + b.h + pad && a.ly + a.h + pad > b.ly;
-            if (overlapX && overlapY) {
-              const push = (a.h + pad - Math.abs(a.ly - b.ly)) * 0.55;
-              if (a.ly <= b.ly) {
-                a.ly = Math.max(12, a.ly - push);
-                b.ly = Math.min(h - b.h - 44, b.ly + push);
-              } else {
-                b.ly = Math.max(12, b.ly - push);
-                a.ly = Math.min(h - a.h - 44, a.ly + push);
-              }
+        let cx = xLinear, cy = BELT_Y + spec.H / 2, cz = 0, rotX = 0;
+        let visible = true;
+
+        if (!spec.noRead) {
+          if (xLinear > CONV_X1 + 0.3) visible = false;
+        } else {
+          const tReachPusher = (PUSHER_X - CONV_X0) / BELT_SPEED;
+          const dtPusher = age - tReachPusher;
+
+          if (dtPusher >= 0) {
+            const PUSH_DUR = 0.65;
+            const ROLL_DUR = 2.60;
+            const DWELL_DUR = 5.50;
+
+            if (dtPusher < PUSH_DUR) {
+              const u = smoothstep(0, PUSH_DUR, dtPusher);
+              cx = PUSHER_X;
+              cz = u * 0.68;
+              const onSpur = Math.max(0, cz - SPUR_Z0);
+              cy = BELT_Y - onSpur * SPUR_TAN + spec.H / 2;
+              rotX = u * SPUR_SLOPE_RAD;
+              pusherStroke = Math.max(pusherStroke, u);
+            } else if (dtPusher < PUSH_DUR + 0.45) {
+              const uRet = smoothstep(PUSH_DUR, PUSH_DUR + 0.45, dtPusher);
+              pusherStroke = Math.max(pusherStroke, 1.0 - uRet);
+              const uRoll = (dtPusher - PUSH_DUR) / ROLL_DUR;
+              const zTarget = SPUR_Z1 - spec.W / 2 - 0.05;
+              cx = PUSHER_X;
+              cz = 0.68 + smoothstep(0, 1, uRoll) * (zTarget - 0.68);
+              cy = BELT_Y - (cz - SPUR_Z0) * SPUR_TAN + spec.H / 2;
+              rotX = SPUR_SLOPE_RAD;
+            } else if (dtPusher < PUSH_DUR + ROLL_DUR) {
+              const uRoll = (dtPusher - PUSH_DUR) / ROLL_DUR;
+              const zTarget = SPUR_Z1 - spec.W / 2 - 0.05;
+              cx = PUSHER_X;
+              cz = 0.68 + smoothstep(0, 1, uRoll) * (zTarget - 0.68);
+              cy = BELT_Y - (cz - SPUR_Z0) * SPUR_TAN + spec.H / 2;
+              rotX = SPUR_SLOPE_RAD;
+            } else if (dtPusher < PUSH_DUR + ROLL_DUR + DWELL_DUR) {
+              const zTarget = SPUR_Z1 - spec.W / 2 - 0.05;
+              cx = PUSHER_X;
+              cz = zTarget;
+              cy = BELT_Y - (cz - SPUR_Z0) * SPUR_TAN + spec.H / 2;
+              rotX = SPUR_SLOPE_RAD;
+            } else {
+              visible = false;
             }
           }
         }
+
+        if (visible && poolIdx < MAX_POOL) {
+          const mesh = cartonPool[poolIdx++];
+          mesh.visible = true;
+          mesh.position.set(cx, cy, cz);
+          mesh.rotation.set(rotX, 0, 0);
+          mesh.scale.set(spec.L, spec.H, spec.W);
+          mesh.userData.lbl.material = spec.noRead ? mat.labelDamaged : mat.labelWhite;
+          mesh.userData.lblGroup.rotation.y = spec.noRead ? 0.24 : 0.0;
+        }
       }
 
-      for (const item of active) {
-        item.el.style.transform = `translate3d(${item.lx.toFixed(1)}px, ${item.ly.toFixed(1)}px, 0)`;
-        const cx = item.lx + item.w / 2;
-        const cy = item.ly + (item.sy > item.ly + item.h / 2 ? item.h : 0);
-        item.line.setAttribute('x1', item.sx.toFixed(1));
-        item.line.setAttribute('y1', item.sy.toFixed(1));
-        item.line.setAttribute('x2', cx.toFixed(1));
-        item.line.setAttribute('y2', cy.toFixed(1));
-        item.line.setAttribute('visibility', 'visible');
+      for (let i = poolIdx; i < MAX_POOL; i++) cartonPool[i].visible = false;
 
-        item.dot.setAttribute('cx', item.sx.toFixed(1));
-        item.dot.setAttribute('cy', item.sy.toFixed(1));
-        item.dot.setAttribute('visibility', 'visible');
+      pusherHead.position.z = -0.46 + pusherStroke * 0.82;
+      mat.scanPlane.opacity = dimActive ? 0.28 : 0.0;
+
+      for (let i = 0; i < 6; i++) {
+        const st = readerStates[i];
+        const rm = readerRings[i];
+        if (st === 1) {
+          rm.color.set('#1FB37A'); rm.emissive.set('#1FB37A'); rm.emissiveIntensity = 1.2;
+        } else if (st === 2) {
+          rm.color.set('#FFB020'); rm.emissive.set('#FFB020'); rm.emissiveIntensity = 1.3;
+        } else {
+          rm.color.set('#64748B'); rm.emissive.set('#000000'); rm.emissiveIntensity = 0.0;
+        }
       }
+
+      const tExitOffset = (0.85 - CONV_X0) / BELT_SPEED;
+      const kStartCount = Math.floor((PREWARM_T - tExitOffset) / DT_CARTON) + 1;
+      const kEndCount = Math.floor((worldT - tExitOffset) / DT_CARTON);
+      let okCount = 0, nrCount = 0;
+      for (let k = kStartCount; k <= kEndCount; k++) {
+        if (isCartonNoRead(k)) nrCount++;
+        else okCount++;
+      }
+
+      updateHmiScreen(latestScanned);
+      updateHUD(okCount, nrCount, latestScanned);
     }
 
-    // -------------------------------------------------------------------------
-    // 12. UI CONTROLS & COUNTERS
-    // -------------------------------------------------------------------------
-    const elReadout = document.getElementById('cycle-readout');
-    const btnPlay = document.getElementById('btn-play');
-    const btnStep = document.getElementById('btn-step');
-    const btnReset = document.getElementById('btn-reset');
-    const btnLabels = document.getElementById('btn-labels');
-    const btnDemo = document.getElementById('btn-demo');
-    const sliderRate = document.getElementById('slider-rate');
-    const valRate = document.getElementById('val-rate');
-    const elCountOk = document.getElementById('count-ok');
-    const elCountNoRead = document.getElementById('count-noread');
-    const elModeNote = document.getElementById('mode-note');
-    const speedBtns = document.querySelectorAll('.speed-btn');
+    // =========================================================================
+    // 10. CAMERA PRESETS, LABELS & HUD
+    // =========================================================================
+    const CAM_PRESETS = {
+      overview: { pos: [-4.8, 5.2, 10.6], target: [1.4, 1.0, 0.6] },
+      tunnel:   { pos: [-0.2, 2.2, 3.6],  target: [0.0, 1.15, 0.0] },
+      pusher:   { pos: [6.8, 2.8, 4.8],   target: [4.0, 0.95, 1.4] },
+      bottom:   { pos: [1.8, 0.9, 2.4],   target: [0.43, 0.72, 0.0] },
+      end:      { pos: [9.8, 2.8, 3.4],   target: [1.5, 1.0, 0.4] }
+    };
 
-    function syncUI() {
-      btnPlay.textContent = state.playing ? 'Pause' : 'Play';
-      btnPlay.classList.toggle('active', state.playing);
-
-      btnLabels.textContent = state.labelsOn ? 'On' : 'Off';
-      btnLabels.classList.toggle('on', state.labelsOn);
-
-      btnDemo.textContent = state.demoNoReads ? 'On' : 'Off';
-      btnDemo.classList.toggle('amber', state.demoNoReads);
-
-      speedBtns.forEach((b) => {
-        b.classList.toggle('active', parseFloat(b.dataset.speed) === state.speed);
-      });
-
-      valRate.textContent = `${state.readRatePct.toFixed(1)}%`;
-      sliderRate.disabled = state.demoNoReads;
-
-      if (state.demoNoReads) {
-        elModeNote.textContent = 'Demo mode: 1 in 12 no-read';
-      } else if (state.readRatePct >= 99.99) {
-        elModeNote.textContent = 'Live rate: 0 no-reads';
+    let camAnim = null;
+    function setCameraPreset(key, instant = false) {
+      const p = CAM_PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.cam === key));
+      if (instant) {
+        camera.position.set(...p.pos);
+        controls.target.set(...p.target);
+        controls.update();
+        camAnim = null;
       } else {
-        const oneIn = Math.round(100 / (100 - state.readRatePct));
-        elModeNote.textContent = `Live rate: ~1 in ${oneIn} no-read`;
+        camAnim = {
+          sPos: camera.position.clone(),
+          ePos: new THREE.Vector3(...p.pos),
+          sTgt: controls.target.clone(),
+          eTgt: new THREE.Vector3(...p.target),
+          u: 0
+        };
       }
-
-      elCountOk.textContent = `${state.countOk}`;
-      elCountNoRead.textContent = `${state.countNoRead}`;
     }
 
-    btnPlay.addEventListener('click', () => {
-      state.playing = !state.playing;
-      state.stepStopAt = null;
-      syncUI();
+    const labelDefs = [
+      { text: 'Scan tunnel',                   pos: new THREE.Vector3(0.0, 1.98, 0.0) },
+      { text: 'Code readers (6)',              pos: new THREE.Vector3(0.15, 1.52, -0.55) },
+      { text: 'Dimensioner (size and weight)', pos: new THREE.Vector3(-0.82, 1.65, 0.0) },
+      { text: 'Tunnel screen',                 pos: new THREE.Vector3(1.35, 1.78, 1.15) },
+      { text: 'Pusher',                        pos: new THREE.Vector3(4.0, 1.32, -0.88) },
+      { text: 'Recode spur',                   pos: new THREE.Vector3(4.0, 1.05, 1.75) },
+      { text: 'Recode table',                  pos: new THREE.Vector3(4.0, 1.18, 3.35) }
+    ];
+
+    const labelsEl = document.getElementById('labels');
+    const labelSpans = labelDefs.map((d) => {
+      const sp = document.createElement('span');
+      sp.textContent = d.text;
+      labelsEl.appendChild(sp);
+      return sp;
     });
 
-    btnStep.addEventListener('click', () => {
-      state.playing = true;
-      state.stepStopAt = state.simTime + STEP_CYCLE_SEC;
-      syncUI();
-    });
+    const projV = new THREE.Vector3();
+    function updateLabels() {
+      if (!state.labelsOn) return;
+      const w = container.clientWidth, h = container.clientHeight;
+      const placed = [];
 
-    btnReset.addEventListener('click', () => {
-      camera.position.copy(DEFAULT_CAM_POS);
-      controls.target.copy(DEFAULT_CAM_TARGET);
-      controls.update();
-    });
-
-    speedBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.speed = parseFloat(btn.dataset.speed);
-        syncUI();
+      labelDefs.forEach((d, i) => {
+        projV.copy(d.pos).project(camera);
+        const sx = (projV.x * 0.5 + 0.5) * w;
+        const sy = (-projV.y * 0.5 + 0.5) * h;
+        const oob = projV.z > 1 || projV.z < 0 || sx < 48 || sx > w - 48 || sy < 72 || sy > h - 68;
+        const overlap = placed.some(([px, py]) => Math.abs(px - sx) < 124 && Math.abs(py - sy) < 28);
+        const sp = labelSpans[i];
+        sp.hidden = oob || overlap;
+        if (!sp.hidden) {
+          placed.push([sx, sy]);
+          sp.style.left = `${sx}px`;
+          sp.style.top = `${sy}px`;
+        }
       });
-    });
+    }
 
-    btnLabels.addEventListener('click', () => {
-      state.labelsOn = !state.labelsOn;
-      syncUI();
-    });
+    const elOk = document.getElementById('kpi-ok');
+    const elNr = document.getElementById('kpi-nr');
+    const elRateKpi = document.getElementById('kpi-rate');
+    const elCard = document.getElementById('status-card');
+    const elCardTag = document.getElementById('card-tag');
+    const elCardDim = document.getElementById('card-dim');
+    const elCardSub = document.getElementById('card-sub');
+    const elSeek = document.getElementById('seek');
+    const elClock = document.getElementById('clock');
 
-    btnDemo.addEventListener('click', () => {
+    function updateHUD(okCount, nrCount, carton) {
+      elOk.textContent = `${okCount}`;
+      elNr.textContent = `${nrCount}`;
+      elRateKpi.textContent = `${state.readRate.toFixed(1)}%`;
+
+      if (carton) {
+        elCard.classList.toggle('noread', carton.noRead);
+        elCardTag.textContent = `CARTON #${String(carton.id).padStart(3, '0')} · ${carton.noRead ? 'NO READ' : 'READ OK'}`;
+        elCardDim.textContent = `${carton.L.toFixed(2)} × ${carton.W.toFixed(2)} × ${carton.H.toFixed(2)} m · ${carton.kg.toFixed(1)} kg`;
+      }
+      elCardSub.textContent = `0.75 m/s · Gap ~0.40 m · ${state.readRate.toFixed(1)}% target`;
+      elSeek.value = state.simTime.toFixed(2);
+      elClock.textContent = `${state.simTime.toFixed(1).padStart(4, '0')} / ${CYCLE_DURATION.toFixed(1)}s`;
+    }
+
+    // =========================================================================
+    // 11. UI EVENTS
+    // =========================================================================
+    document.querySelectorAll('nav button').forEach((b) => {
+      b.addEventListener('click', () => setCameraPreset(b.dataset.cam));
+    });
+    document.getElementById('reset').addEventListener('click', () => setCameraPreset('overview'));
+
+    const elDemo = document.getElementById('demoNr');
+    const elRateSlider = document.getElementById('rateSlider');
+    const elRateVal = document.getElementById('rate-val');
+    const elRateNote = document.getElementById('rate-note');
+
+    function updateRateNote() {
+      elRateVal.textContent = `${state.readRate.toFixed(1)}%`;
+      if (state.demoNoReads) {
+        elRateNote.innerHTML = '<strong>Demo mode ON:</strong> 1 in 12 cartons forced NO READ for visibility.';
+      } else {
+        const fail = 100.0 - state.readRate;
+        const approx = fail <= 0 ? '0 no-reads' : `~1 in ${Math.round(100 / fail)} cartons`;
+        elRateNote.textContent = `Live rate active: ${approx} diverted to recode spur.`;
+      }
+    }
+
+    elDemo.addEventListener('click', () => {
       state.demoNoReads = !state.demoNoReads;
-      syncUI();
+      elDemo.classList.toggle('on', state.demoNoReads);
+      updateRateNote();
+      updateSimulation();
     });
 
-    sliderRate.addEventListener('input', () => {
-      state.readRatePct = parseFloat(sliderRate.value);
-      syncUI();
+    elRateSlider.addEventListener('input', () => {
+      state.readRate = parseFloat(elRateSlider.value);
+      updateRateNote();
+      updateSimulation();
     });
 
-    // -------------------------------------------------------------------------
-    // 13. RESIZE & MAIN ANIMATION LOOP
-    // -------------------------------------------------------------------------
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
+    const elCutaway = document.getElementById('cutaway');
+    elCutaway.addEventListener('click', () => {
+      state.cutaway = !state.cutaway;
+      elCutaway.classList.toggle('on', state.cutaway);
+      cutawayGroup.visible = !state.cutaway;
+    });
+
+    const elTags = document.getElementById('tags');
+    elTags.addEventListener('click', () => {
+      state.labelsOn = !state.labelsOn;
+      elTags.classList.toggle('on', state.labelsOn);
+      labelsEl.hidden = !state.labelsOn;
+    });
+
+    const elPlay = document.getElementById('play');
+    elPlay.addEventListener('click', () => {
+      state.playing = !state.playing;
+      elPlay.textContent = state.playing ? 'Ⅱ Pause' : '▶ Play';
+    });
+
+    document.getElementById('step').addEventListener('click', () => {
+      state.playing = false;
+      elPlay.textContent = '▶ Play';
+      state.simTime = (state.simTime + DT_CARTON) % CYCLE_DURATION;
+      updateSimulation();
+    });
+
+    document.getElementById('speed').addEventListener('change', (e) => {
+      state.speed = parseFloat(e.target.value);
+    });
+
+    elSeek.addEventListener('input', () => {
+      state.playing = false;
+      elPlay.textContent = '▶ Play';
+      state.simTime = parseFloat(elSeek.value);
+      updateSimulation();
+    });
+
+    document.getElementById('restart').addEventListener('click', () => {
+      state.simTime = 0.0;
+      updateSimulation();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && e.target === document.body) {
+        e.preventDefault();
+        elPlay.click();
+      }
+    });
+
+    function onResize() {
+      const w = container.clientWidth, h = container.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / Math.max(1, h);
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+    }
+    window.addEventListener('resize', onResize);
 
-    const FIXED_DT = 1 / 60;
-    let accum = 0;
-    let lastTime = performance.now();
+    // =========================================================================
+    // 12. MAIN ANIMATION LOOP
+    // =========================================================================
+    let lastNow = performance.now();
 
     function animate(now) {
       requestAnimationFrame(animate);
-      const frameDt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
+      const dt = Math.min(0.05, (now - lastNow) / 1000);
+      lastNow = now;
 
       if (state.playing) {
-        accum += frameDt * state.speed;
-        while (accum >= FIXED_DT) {
-          stepSimulation(FIXED_DT, true);
-          accum -= FIXED_DT;
-          if (state.stepStopAt !== null && state.simTime >= state.stepStopAt) {
-            state.playing = false;
-            state.stepStopAt = null;
-            accum = 0;
-            syncUI();
-            break;
-          }
-        }
-        elReadout.textContent = `${(state.simTime % 60).toFixed(1)} s`;
-        elCountOk.textContent = `${state.countOk}`;
-        elCountNoRead.textContent = `${state.countNoRead}`;
-        syncCartonMeshes();
+        state.simTime = (state.simTime + dt * state.speed) % CYCLE_DURATION;
+        updateSimulation();
       }
 
-      // Clamp camera & OrbitControls target above floor
-      if (controls.target.y < 0.35) controls.target.y = 0.35;
-      if (camera.position.y < 0.45) camera.position.y = 0.45;
-      controls.update();
+      if (camAnim) {
+        camAnim.u = Math.min(1, camAnim.u + dt * 2.8);
+        const k = camAnim.u * camAnim.u * (3 - 2 * camAnim.u);
+        camera.position.lerpVectors(camAnim.sPos, camAnim.ePos, k);
+        controls.target.lerpVectors(camAnim.sTgt, camAnim.eTgt, k);
+        if (camAnim.u >= 1) camAnim = null;
+      }
 
-      renderer.render(scene, camera);
+      controls.update();
+      if (controls.target.y < 0.35) controls.target.y = 0.35;
+      if (camera.position.y < 0.30) camera.position.y = 0.30;
+
       updateLabels();
+      renderer.render(scene, camera);
     }
 
-    // Pre-warm simulation so gapped cartons are already flowing through the tunnel on load
-    window.onload = function () {
-      for (let i = 0; i < 60 * 16; i++) {
-        stepSimulation(FIXED_DT, true);
-      }
-      state.simTime = 0.0;
-      syncCartonMeshes();
-      syncUI();
-      lastTime = performance.now();
+    window.onload = () => {
+      onResize();
+      setCameraPreset('overview', true);
+      updateRateNote();
+      updateSimulation();
       requestAnimationFrame(animate);
     };
   </script>

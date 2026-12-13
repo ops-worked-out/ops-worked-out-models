@@ -3,1674 +3,1382 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ops, Worked Out · Pallet Check Portal &amp; Reject Spur</title>
+  <title>Pallet Check Portal &amp; Reject Spur · Ops, Worked Out</title>
+  <!--
+    KEY REAL-WORLD DIMENSIONS (1 unit = 1 metre, Y-up, floor at y = 0.00 m):
+    - Floor:                  60.0 m x 60.0 m troweled concrete (#E6E8EB) + 1 m expansion-joint grid (#D5D9DE)
+    - Main roller conveyor:   X = -6.00 to +6.00 m (12.00 m long), Z = 0, width 1.40 m, TOR Y = 0.50 m
+                              4 non-overlapping modules:
+                                1. Infeed:         X = -6.00 to -2.05 m
+                                2. Weigh section:  X = -1.95 to -0.45 m (1.50 m) on 4 visible stainless load cells + junction box
+                                3. Exit/buffer:    X = -0.35 to +1.38 m
+                                4. Outfeed:        X = +3.42 to +6.00 m (to pallet exchange)
+    - Check portal:           Centred X = -1.20 m, Z = 0; 2.00 m wide (Z = -1.0..+1.0), 2.60 m high, 1.00 m deep
+                              Vertical light-curtain bars at Z = ±0.86 m; overhead bar at Y = 2.42 m; 2 vision cameras; top amber beacon
+    - Label scanner:          X = -0.15 m, Z = +0.92 m, Y = 1.15 m angled toward +Z side face of pallet
+    - HMI status screen:      X = +0.35 m, Z = +1.45 m, screen centre Y = 1.55 m (dynamic CanvasTexture)
+    - Turntable:              Centred X = +2.40 m, Z = 0; 1.92 m dia slewing base; 1.40 m x 1.44 m rotating deck (clears 1.02 m)
+    - Reject spur:            Centred X = +2.40 m, Z = +1.02 to +7.02 m (6.00 m long), width 1.40 m, TOR Y = 0.50 m
+    - AMR pickup point:       Marked floor zone X = +2.40 m, Z = +7.02 to +8.40 m
+    - Pallet loads:           1.20 x 1.00 x 0.15 m 3-runner timber pallets + 3-layer staggered corrugated kraft cartons,
+                              corner edge-protectors, PET straps, translucent stretch wrap & SSCC side barcode label
+  -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
   <style>
-    * {
-      box-sizing: border-box;
+    * { box-sizing: border-box; }
+    body {
       margin: 0;
-      padding: 0;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      color: #152e43;
+      font: 14px Arial, system-ui, -apple-system, sans-serif;
+      background: #fff;
       overflow: hidden;
-      background: #F4F5F7;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: #1F2933;
-      -webkit-font-smoothing: antialiased;
     }
+    header, footer, nav, .tools { display: flex; align-items: center; gap: 10px; }
+    header, footer { padding: 11px 2.2vw; flex: 0 0 auto; background: #fff; z-index: 20; }
+    header { border-bottom: 1px solid #dbe2e6; }
+    footer { border-top: 1px solid #dbe2e6; }
 
-    #canvas-container {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    /* Top-left Control Panel (compact HUD matching Prompts 1-4) */
-    #control-panel {
-      position: fixed;
-      top: 14px;
-      left: 14px;
-      width: 215px;
-      max-width: calc(100vw - 28px);
-      background: rgba(255, 255, 255, 0.96);
-      border: 1px solid #D5D9DE;
+    .logo {
+      display: grid;
+      place-items: center;
+      background: #0D1014;
+      width: 36px;
+      height: 36px;
       border-radius: 9px;
-      box-shadow: 0 4px 14px rgba(31, 41, 51, 0.08);
-      padding: 9px 11px;
-      font-size: 12px;
-      line-height: 1.3;
-      z-index: 20;
-      user-select: none;
+      flex: 0 0 36px;
     }
+    header strong { font-size: 18px; letter-spacing: -0.5px; line-height: 1.15; }
+    small, .tag {
+      font: bold 11px Arial, system-ui, sans-serif;
+      letter-spacing: 1.2px;
+      color: #537185;
+      text-transform: uppercase;
+    }
+    .push { margin-left: auto; }
+    .kpi-group { display: flex; align-items: center; gap: 10px; }
+    .kpi-sep { width: 1px; height: 20px; background: #dbe2e6; }
+    b { font-size: 16px; font-variant-numeric: tabular-nums; color: #152e43; }
+    b.ok { color: #0e8f60; }
+    b.rej { color: #d94146; }
 
-    .panel-header {
+    .rate-inline {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      margin-bottom: 7px;
+      gap: 8px;
+      background: #f5f8fa;
+      border: 1px solid #dbe3eb;
+      border-radius: 8px;
+      padding: 5px 10px;
     }
-
-    .panel-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: #1F2933;
-      letter-spacing: -0.01em;
+    .rate-inline label {
+      font: bold 11px Arial, system-ui, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #537185;
+      white-space: nowrap;
     }
-
-    .cycle-readout {
-      font-size: 10.5px;
-      font-variant-numeric: tabular-nums;
-      color: #52606D;
-      background: #F4F5F7;
-      padding: 1px 5px;
-      border-radius: 5px;
-      border: 1px solid #E4E7EB;
-    }
-
-    .btn-row {
-      display: flex;
-      gap: 4px;
-      margin-bottom: 6px;
-    }
-
-    .btn {
-      flex: 1;
-      appearance: none;
-      background: #FFFFFF;
-      border: 1px solid #CBD2D9;
-      border-radius: 6px;
-      padding: 4px 5px;
-      font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 500;
-      color: #1F2933;
+    .rate-inline input[type="range"] {
+      width: 82px;
+      accent-color: #00897b;
       cursor: pointer;
-      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
-      text-align: center;
+      margin: 0;
+    }
+    .rate-inline span {
+      font: bold 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #152e43;
+      min-width: 32px;
+      text-align: right;
     }
 
-    .btn:hover {
-      background: #F4F5F7;
-      border-color: #9AA5B1;
+    main {
+      flex: 1 1 auto;
+      position: relative;
+      min-height: 0;
+      background: #edf2f5;
+      overflow: hidden;
     }
-
-    .btn:active {
-      background: #E4E7EB;
-    }
-
-    .btn.active {
-      background: #1F2933;
-      border-color: #1F2933;
-      color: #FFFFFF;
-    }
-
-    .btn-force {
-      width: 100%;
-      background: #FFF7E6;
-      border: 1px solid #F0B429;
-      color: #8D5B00;
-      font-weight: 600;
-      padding: 5px 8px;
-      margin-bottom: 6px;
-    }
-
-    .btn-force:hover {
-      background: #FFECC7;
-      border-color: #D99114;
-    }
-
-    .btn-force.queued {
-      background: #FFB020;
-      border-color: #C77C0A;
-      color: #1F2933;
-    }
-
-    .divider {
-      height: 1px;
-      background: #E4E7EB;
-      margin: 7px 0;
-    }
-
-    .slider-group {
-      margin-bottom: 6px;
-    }
-
-    .slider-label-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 1px;
-      font-size: 12px;
-      color: #3E4C59;
-    }
-
-    .slider-sub {
-      font-size: 10.5px;
-      color: #616E7C;
-      margin-bottom: 3px;
-    }
-
-    .slider-value {
-      font-variant-numeric: tabular-nums;
-      font-weight: 600;
-      color: #1F2933;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: #1F2933;
-      cursor: pointer;
-      height: 6px;
-    }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 6px;
-      font-size: 12px;
-      color: #3E4C59;
-    }
-
-    .pill-toggle {
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      border: 1px solid #CBD2D9;
-      background: #F4F5F7;
-      color: #52606D;
-      cursor: pointer;
-      min-width: 46px;
-      text-align: center;
-    }
-
-    .pill-toggle.on {
-      background: #1FB37A;
-      border-color: #189665;
-      color: #FFFFFF;
-    }
-
-    .counters-row {
-      display: flex;
-      gap: 6px;
-      margin-top: 2px;
-    }
-
-    .counter-box {
-      flex: 1;
-      background: #F4F5F7;
-      border: 1px solid #D5D9DE;
-      border-radius: 6px;
-      padding: 4px 6px;
-      text-align: center;
-    }
-
-    .counter-label {
-      font-size: 10.5px;
-      color: #52606D;
-      display: block;
-    }
-
-    .counter-val {
-      font-size: 14px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .counter-val.ok {
-      color: #158A5E;
-    }
-
-    .counter-val.rej {
-      color: #C9353A;
-    }
-
-    .nav-hint {
-      font-size: 10.5px;
-      color: #616E7C;
-      text-align: center;
-      line-height: 1.35;
-      margin-top: 2px;
-    }
-
-    /* 3D Labels Overlay */
-    #labels-svg {
-      position: fixed;
-      inset: 0;
+    #canvas-container, canvas {
       width: 100%;
       height: 100%;
-      pointer-events: none;
+      display: block;
+      touch-action: none;
+    }
+
+    nav, .card, .tools {
+      position: absolute;
+      background: #ffffffef;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 3px 16px #23425612;
+      border: 1px solid #e2e8ec;
+      border-radius: 12px;
       z-index: 10;
     }
+    nav { top: 14px; left: 2.2vw; padding: 5px; gap: 3px; flex-wrap: wrap; }
+    .tools { top: 14px; right: 2.2vw; padding: 5px; gap: 3px; }
 
-    #labels-container {
-      position: fixed;
+    .card {
+      bottom: 14px;
+      left: 2.2vw;
+      padding: 12px 16px;
+      border-left: 4px solid #008878;
+      max-width: 380px;
+    }
+    .card.reject { border-left-color: #E5484D; }
+    .card .tag { color: #007e73; }
+    .card.reject .tag { color: #d94146; }
+    .card strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 15.5px;
+      font-variant-numeric: tabular-nums;
+      color: #152e43;
+    }
+    .card .sub {
+      margin-top: 5px;
+      font-size: 11.5px;
+      color: #537185;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.35;
+    }
+    .checks {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+      font: bold 11.5px Arial, system-ui, sans-serif;
+    }
+    .chk-ok { color: #0e8f60; }
+    .chk-fail { color: #d94146; }
+    .chk-wait { color: #64748b; }
+
+    .hint {
+      position: absolute;
+      right: 2.2vw;
+      bottom: 14px;
+      background: #ffffffe8;
+      border: 1px solid #e2e8ec;
+      border-radius: 10px;
+      padding: 8px 12px;
+      color: #546c7d;
+      font-size: 11.5px;
+      text-align: right;
+      line-height: 1.45;
+      pointer-events: none;
+      z-index: 9;
+    }
+    .hint strong { color: #152e43; }
+
+    button, select {
+      cursor: pointer;
+      background: #fff;
+      border: 1px solid #dbe3eb;
+      color: inherit;
+      font: bold 12.5px Arial, system-ui, sans-serif;
+      border-radius: 8px;
+      padding: 8px 12px;
+      white-space: nowrap;
+    }
+    main button { border: 0; background: transparent; padding: 8px 10px; }
+    button:hover, select:hover { background: #e2eef2; }
+    button.on, #play { background: #14354c; color: #fff; border-color: #14354c; }
+    #forceReject { color: #c85a08; }
+    #forceReject:hover { background: #fff3e8; }
+    #forceReject.armed { background: #c85a08; color: #fff; }
+    #play { width: 92px; }
+    #play:hover { background: #085f68; border-color: #085f68; }
+
+    .timeline {
+      flex: 1 1 auto;
+      min-width: 80px;
+      accent-color: #00897b;
+      cursor: pointer;
+      margin: 0;
+    }
+    #clock {
+      font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #3a566b;
+      min-width: 86px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #labels {
+      position: absolute;
       inset: 0;
       pointer-events: none;
-      z-index: 11;
+      overflow: hidden;
+      z-index: 8;
     }
-
-    .scene-label {
+    #labels span {
       position: absolute;
-      top: 0;
-      left: 0;
-      background: rgba(255, 255, 255, 0.94);
-      border: 1px solid #CBD2D9;
+      transform: translate(-50%, -100%);
+      background: #14354ced;
+      color: #fff;
+      padding: 6px 9px;
       border-radius: 6px;
-      padding: 3px 8px;
-      font-size: 12px;
-      font-weight: 500;
-      color: #1F2933;
+      font: bold 12px Arial, system-ui, sans-serif;
       white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(31, 41, 51, 0.08);
-      transform: translate3d(-9999px, -9999px, 0);
-      will-change: transform;
+      box-shadow: 0 2px 10px #0f253628;
     }
 
-    /* Bottom-right Footer */
-    #footer {
-      position: fixed;
-      right: 16px;
-      bottom: 14px;
-      background: rgba(255, 255, 255, 0.88);
-      border: 1px solid #D5D9DE;
-      border-radius: 8px;
-      padding: 5px 11px;
-      font-size: 12px;
-      color: #52606D;
-      z-index: 15;
-      pointer-events: none;
+    @media (max-width: 1080px) {
+      .brand, .logo { display: none; }
+      header strong { font-size: 15px; }
+      .tools { top: 54px; }
+      .hint { display: none; }
     }
-
-    @media (max-width: 640px) {
-      #control-panel {
-        width: 200px;
-        padding: 8px 9px;
-        top: 10px;
-        left: 10px;
-      }
-      #footer {
-        right: 10px;
-        bottom: 10px;
-        font-size: 11px;
-      }
+    @media (max-width: 780px) {
+      header, footer { padding: 8px 12px; gap: 6px; }
+      .rate-inline { display: none; }
+      button, select { padding: 7px 9px; font-size: 11.5px; }
+      nav { top: 8px; left: 8px; padding: 3px; }
+      .tools { top: 48px; right: 8px; padding: 3px; }
+      .card { left: 8px; bottom: 8px; padding: 9px 12px; max-width: 280px; }
+      .card strong { font-size: 14px; }
+      footer { flex-wrap: wrap; }
+      .timeline { order: -1; flex-basis: 100%; }
     }
   </style>
-
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-    }
-  }
-  </script>
 </head>
 <body>
-  <div id="canvas-container"></div>
-
-  <!-- 3D Label Leader Lines & Tags -->
-  <svg id="labels-svg"></svg>
-  <div id="labels-container"></div>
-
-  <!-- Top-left Control Panel -->
-  <div id="control-panel">
-    <div class="panel-header">
-      <span class="panel-title">Pallet Check Portal</span>
-      <span class="cycle-readout" id="cycle-readout">0.0 / 15.0 s</span>
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+        <circle cx="9.2" cy="16" r="5.6" stroke="#22E3C4" stroke-width="3.2"/>
+        <path d="M16.6 10.6L19.4 21.4L22.6 13.6L25.8 21.4L28.6 10.6" stroke="#FFFFFF" stroke-width="2.9" stroke-linecap="square" stroke-linejoin="miter"/>
+      </svg>
+    </div>
+    <div>
+      <small class="brand">Ops, Worked Out &nbsp; / &nbsp; Inbound automation</small>
+      <br class="brand" />
+      <strong>Pallet check portal &amp; reject spur</strong>
     </div>
 
-    <div class="btn-row">
-      <button class="btn active" id="btn-play">Pause</button>
-      <button class="btn" id="btn-step">Step</button>
-      <button class="btn" id="btn-reset">Reset view</button>
+    <div class="rate-inline push" title="Configured reject rate">
+      <label for="rejectRate">Reject rate</label>
+      <input type="range" id="rejectRate" min="0" max="10" step="1" value="4" />
+      <span id="rateVal">4%</span>
     </div>
 
-    <div class="btn-row">
-      <button class="btn speed-btn" data-speed="0.5">0.5×</button>
-      <button class="btn speed-btn active" data-speed="1">1×</button>
-      <button class="btn speed-btn" data-speed="2">2×</button>
+    <div class="kpi-group">
+      <small>Passed</small><b id="kpi-pass" class="ok">0</b>
+      <span class="kpi-sep"></span>
+      <small>Rejected</small><b id="kpi-rej" class="rej">0</b>
+    </div>
+  </header>
+
+  <main>
+    <div id="canvas-container"></div>
+    <div id="labels" hidden></div>
+
+    <nav aria-label="Camera presets">
+      <button class="on" data-cam="overview">Overview</button>
+      <button data-cam="portal">Check portal</button>
+      <button data-cam="weigh">Weigh &amp; scanner</button>
+      <button data-cam="turntable">Turntable</button>
+      <button data-cam="spur">Reject spur</button>
+    </nav>
+
+    <div class="tools" aria-label="Scene tools">
+      <button id="forceReject">Force a reject</button>
+      <button id="cutaway">Cutaway</button>
+      <button id="tags">Labels</button>
+      <button id="reset" title="Restore overview">↺ View</button>
     </div>
 
-    <div class="toggle-row">
-      <span>3D Labels</span>
-      <button class="pill-toggle on" id="btn-labels">On</button>
-    </div>
-
-    <div class="divider"></div>
-
-    <div class="slider-group">
-      <div class="slider-label-row">
-        <span>Reject rate</span>
-        <span class="slider-value" id="val-rate">4%</span>
+    <div class="card" id="status-card">
+      <div class="tag" id="card-tag">PALLET #1 · PASS</div>
+      <strong id="phase">Rolling onto isolated weigh section</strong>
+      <div class="checks" id="card-checks">
+        <span class="chk-wait">WEIGHT —</span>
+        <span class="chk-wait">LABEL —</span>
+        <span class="chk-wait">CONTOUR —</span>
       </div>
-      <div class="slider-sub" id="rate-sub">DC-2 assumption (1 in 4 demo)</div>
-      <input type="range" id="slider-rate" min="0" max="10" step="1" value="4" />
+      <div class="sub" id="card-sub">Reject rate: 4% · 15 s/pallet</div>
     </div>
 
-    <button class="btn btn-force" id="btn-force">Force a reject</button>
-
-    <div class="counters-row">
-      <div class="counter-box">
-        <span class="counter-label">Passed</span>
-        <span class="counter-val ok" id="count-pass">0</span>
-      </div>
-      <div class="counter-box">
-        <span class="counter-label">Rejected</span>
-        <span class="counter-val rej" id="count-rej">0</span>
-      </div>
+    <div class="hint">
+      Drag: orbit · Scroll: zoom · Right-drag: pan<br />
+      <strong>Ops, Worked Out</strong> · S3E02 Inbound automation · Synthetic DC-2 data
     </div>
+  </main>
 
-    <div class="divider"></div>
-    <div class="nav-hint">Left-drag: Rotate · Right-drag: Pan · Scroll: Zoom</div>
-  </div>
-
-  <!-- Bottom-right Footer -->
-  <div id="footer">Ops, Worked Out · S3E02 Inbound automation · Synthetic DC-2 data</div>
+  <footer>
+    <button id="play">Ⅱ Pause</button>
+    <button id="step">Next step ›</button>
+    <select id="speed" aria-label="Playback speed">
+      <option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option>
+      <option value="2">2×</option>
+      <option value="4">4×</option>
+    </select>
+    <input type="range" id="seek" class="timeline" min="0" max="60" step="0.05" value="0" aria-label="Cycle timeline" />
+    <span id="clock">00.0s / 60.0s</span>
+    <button id="restart">Restart</button>
+  </footer>
 
   <script type="module">
-    /**
-     * =========================================================================
-     * OPS, WORKED OUT — PALLET CHECK PORTAL & REJECT SPUR
-     * =========================================================================
-     * Coordinate System: 1 unit = 1 metre, Y is up.
-     *   - Floor:                 Y = 0.00 m
-     *   - Roller top surface:    Y = 0.50 m across main conveyor, weigh section,
-     *                            turntable, and reject spur
-     *   - Main Roller Conveyor:  12.00 m long (X: -6.00..+6.00), 1.40 m wide
-     *                            (Z: -0.70..+0.70), grey legs, orange end guards
-     *   - Check Portal:          Centered at X = -0.80 m; light grey steel arch
-     *                            2.00 m wide (Z: -1.00..+1.00), 2.60 m high,
-     *                            1.00 m deep (X: -1.30..-0.30). Vertical light-
-     *                            curtain bars on both inside faces with red
-     *                            emitter dots, horizontal top bar, 2 upper-corner
-     *                            cameras, and top amber beacon.
-     *   - Weigh Section:         X = -1.60..0.00 m under portal, separate frame
-     *                            supported by 4 visible cylindrical load cells.
-     *   - Label Scanner:         Short arm at portal exit (X = +0.18, Z = +0.96)
-     *                            aimed at each pallet's white side barcode label.
-     *   - Status Screen:         Post-mounted HMI at X = +0.62, Z = +1.36 showing
-     *                            WEIGHT, LABEL, CONTOUR with green ticks / red X.
-     *   - Turntable:             Centered at X = +2.40, Z = 0.00, 1.76 m round
-     *                            roller deck rotating 0° (straight) or -90° (+Z).
-     *   - Reject Spur:           6.00 m long (Z: +0.92..+6.92) at X = +2.40 m,
-     *                            1.40 m wide, ending at marked AMR pickup point
-     *                            (Z: +7.00..+9.10 m).
-     *   - Pallet Loads:          Timber pallets 1.20 × 1.00 × 0.15 m with kraft
-     *                            cartons 1.20–1.50 m high, stretch-wrapped.
-     *                            Reject loads have 1 carton overhanging +0.15 m.
-     * =========================================================================
-     */
-
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-    // -------------------------------------------------------------------------
-    // 1. CONSTANTS & DIMENSIONS
-    // -------------------------------------------------------------------------
-    const ROLLER_Y = 0.50;
-    const CONV_W = 1.40;
-    const FRAME_H = 0.12;
-    const CYCLE_SEC = 15.0; // one pallet every 15 s
+    // =========================================================================
+    // 1. CONSTANTS & DIMENSIONS (1 unit = 1 metre, Y-up)
+    // =========================================================================
+    const CYCLE_T = 60.0;      // 4 pallets x 15 s
+    const SLOT_T = 15.0;
+    const TOR_Y = 0.50;        // Top of roller height
+    const CONV_W = 1.40;       // Pallet conveyor width
+    const PORTAL_X = -1.20;
+    const TURN_X = 2.40;
+    const SPUR_Z0 = 1.02;
+    const SPUR_Z1 = 7.02;
+    const ROLLER_R = 0.04;
+    const ROLLER_PITCH = 0.16;
 
-    const MAIN_X_START = -6.00;
-    const MAIN_X_END = 6.00;
-
-    const PORTAL_X = -0.80;
-    const PORTAL_W = 2.00;
-    const PORTAL_H = 2.60;
-    const PORTAL_D = 1.00;
-
-    const WEIGH_X0 = -1.60;
-    const WEIGH_X1 = 0.00;
-
-    const TURNTABLE_X = 2.40;
-    const TURNTABLE_R = 0.88; // 1.76 m diameter
-
-    const SPUR_Z0 = 0.94;
-    const SPUR_LEN = 6.00;
-    const SPUR_Z1 = SPUR_Z0 + SPUR_LEN; // +6.94 m
-
-    // -------------------------------------------------------------------------
-    // 2. SCENE, RENDERER, CAMERA & LIGHTING
-    // -------------------------------------------------------------------------
-    const containerEl = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xF4F5F7);
-
-    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 180);
-    const DEFAULT_CAM_POS = new THREE.Vector3(-4.2, 5.6, 12.6);
-    const DEFAULT_CAM_TARGET = new THREE.Vector3(0.9, 1.1, 1.8);
-    camera.position.copy(DEFAULT_CAM_POS);
-
+    // =========================================================================
+    // 2. RENDERER, SCENE, STUDIO PMREM, CAMERA & LIGHTING
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = false;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 1.02;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    containerEl.appendChild(renderer.domElement);
+    container.appendChild(renderer.domElement);
 
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#edf2f5');
+
+    // Procedural Studio PMREM Environment for crisp metallic/wrap/chrome highlights
+    (function buildStudioPMREM() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color('#EEF1F5');
+      const panelMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
+      [
+        [0, 12, 0, 14, 0.2, 14],
+        [-12, 6, 8, 0.2, 8, 12],
+        [12, 6, -8, 0.2, 8, 12]
+      ].forEach(([x, y, z, w, h, d]) => {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), panelMat);
+        p.position.set(x, y, z);
+        envScene.add(p);
+      });
+      const floorBounce = new THREE.Mesh(
+        new THREE.PlaneGeometry(30, 30),
+        new THREE.MeshBasicMaterial({ color: '#DCE1E7' })
+      );
+      floorBounce.rotation.x = -Math.PI / 2;
+      floorBounce.position.y = -4;
+      envScene.add(floorBounce);
+      scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+      scene.environmentIntensity = 0.55;
+      pmrem.dispose();
+    })();
+
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 160);
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.copy(DEFAULT_CAM_TARGET);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI / 2 - 0.04;
-    controls.minDistance = 2.8;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minDistance = 2.4;
     controls.maxDistance = 40.0;
-    controls.update();
 
-    const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0xE6E8EB, 1.2);
-    scene.add(hemiLight);
+    // Bright industrial studio lighting (no dark corners)
+    const hemi = new THREE.HemisphereLight('#FFFFFF', '#E6E8EB', 1.25);
+    hemi.position.set(0, 35, 0);
+    scene.add(hemi);
 
-    const dirLight = new THREE.DirectionalLight(0xFFFFFF, 2.0);
-    dirLight.position.set(-12, 20, 16);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 2048;
-    dirLight.shadow.mapSize.height = 2048;
-    dirLight.shadow.camera.near = 4;
-    dirLight.shadow.camera.far = 58;
-    dirLight.shadow.camera.left = -14;
-    dirLight.shadow.camera.right = 14;
-    dirLight.shadow.camera.top = 14;
-    dirLight.shadow.camera.bottom = -14;
-    dirLight.shadow.bias = -0.0005;
-    scene.add(dirLight);
+    const dir = new THREE.DirectionalLight('#FFFFFF', 2.0);
+    dir.position.set(-12, 20, 14);
+    scene.add(dir);
 
-    // -------------------------------------------------------------------------
-    // 3. PROCEDURAL TEXTURES & MATERIALS
-    // -------------------------------------------------------------------------
-    function createCartonTexture() {
+    const fill = new THREE.DirectionalLight('#F4F7FA', 0.55);
+    fill.position.set(14, 10, -12);
+    scene.add(fill);
+
+    // =========================================================================
+    // 3. PROCEDURAL CANVASTEXTURES & CAD-GRADE MATERIALS
+    // =========================================================================
+    function createConcreteTexture() {
       const c = document.createElement('canvas');
-      c.width = 128;
-      c.height = 128;
+      c.width = 512; c.height = 512;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, 128, 128);
-      ctx.fillStyle = 'rgba(130, 95, 60, 0.22)';
-      ctx.fillRect(0, 58, 128, 12);
-      ctx.strokeStyle = 'rgba(90, 65, 40, 0.18)';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(2, 2, 124, 124);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
-    }
-
-    function createPalletLabelTexture() {
-      const c = document.createElement('canvas');
-      c.width = 128;
-      c.height = 96;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, 128, 96);
-      ctx.strokeStyle = '#CBD2D9';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(3, 3, 122, 90);
-      // Barcode stripes (no text)
-      ctx.fillStyle = '#1F2933';
-      const bars = [12, 4, 20, 2, 26, 6, 36, 3, 43, 2, 49, 5, 58, 3, 65, 6, 76, 2, 82, 4, 90, 6, 100, 3, 107, 5];
-      for (let i = 0; i < bars.length; i += 2) {
-        ctx.fillRect(bars[i], 34, bars[i + 1], 48);
+      ctx.fillStyle = '#E6E8EB';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 3800; i++) {
+        const x = (i * 83) % 512;
+        const y = ((i * 197) + Math.floor(i / 7) * 29) % 512;
+        ctx.fillStyle = (i % 2 === 0) ? 'rgba(175,182,190,0.14)' : 'rgba(255,255,255,0.12)';
+        ctx.fillRect(x, y, 2, 2);
       }
-      ctx.fillStyle = '#52606D';
-      ctx.fillRect(14, 14, 62, 8);
-      ctx.fillRect(84, 14, 28, 8);
+      ctx.strokeStyle = '#D5D9DE';
+      ctx.lineWidth = 2;
+      for (let p = 0; p <= 512; p += 128) {
+        ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(512, p); ctx.stroke();
+      }
       const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(15, 15);
+      tex.anisotropy = 4;
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
-    const cartonTex = createCartonTexture();
-    const palletLabelTex = createPalletLabelTexture();
-
-    const matFloor = new THREE.MeshStandardMaterial({ color: 0xE6E8EB, roughness: 0.85, metalness: 0.0 });
-    const matFrame = new THREE.MeshStandardMaterial({ color: 0xC9CED3, roughness: 0.65, metalness: 0.15 });
-    const matSteel = new THREE.MeshStandardMaterial({ color: 0x8A939C, roughness: 0.60, metalness: 0.30 });
-    const matDarkSteel = new THREE.MeshStandardMaterial({ color: 0x4A5568, roughness: 0.65, metalness: 0.25 });
-    const matRoller = new THREE.MeshStandardMaterial({ color: 0xB8BEC5, roughness: 0.58, metalness: 0.32 });
-    const matOrange = new THREE.MeshStandardMaterial({ color: 0xF07C1B, roughness: 0.62, metalness: 0.10 });
-    const matTimber = new THREE.MeshStandardMaterial({ color: 0xA0763E, roughness: 0.80, metalness: 0.02 });
-    const matCartonA = new THREE.MeshStandardMaterial({ color: 0xC9A27A, map: cartonTex, roughness: 0.78, metalness: 0.0 });
-    const matCartonB = new THREE.MeshStandardMaterial({ color: 0xB58A5F, map: cartonTex, roughness: 0.78, metalness: 0.0 });
-    const matSideLabel = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: palletLabelTex, roughness: 0.62, metalness: 0.0 });
-    const matWrap = new THREE.MeshStandardMaterial({
-      color: 0xFFFFFF,
-      roughness: 0.18,
-      metalness: 0.05,
-      transparent: true,
-      opacity: 0.20,
-      depthWrite: false,
-    });
-    const matPickupBlue = new THREE.MeshStandardMaterial({ color: 0xBFD4F2, roughness: 0.82, metalness: 0.0 });
-    const matYellowTape = new THREE.MeshStandardMaterial({ color: 0xF5B700, roughness: 0.72, metalness: 0.02 });
-
-    // -------------------------------------------------------------------------
-    // 4. FLOOR, 1 M GRID & AMR PICKUP POINT FLOOR MARKING
-    // -------------------------------------------------------------------------
-    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), matFloor);
-    floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.receiveShadow = true;
-    scene.add(floorMesh);
-
-    const gridHelper = new THREE.GridHelper(80, 80, 0xD5D9DE, 0xD5D9DE);
-    gridHelper.position.set(1, 0.002, 3);
-    scene.add(gridHelper);
-
-    function addFloorRect(cx, cz, w, d, y, mat) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
-      m.rotation.x = -Math.PI / 2;
-      m.position.set(cx, y, cz);
-      m.receiveShadow = true;
-      scene.add(m);
-      return m;
+    function createBrushedSteelTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#C2C8CE';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 2) {
+        ctx.fillStyle = (y % 4 === 0) ? 'rgba(255,255,255,0.08)' : 'rgba(55,65,75,0.06)';
+        ctx.fillRect(0, y, 256, 1);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
     }
 
-    // Marked AMR pickup point at end of reject spur (X = 2.40, Z = 7.04..9.04)
-    const pickupCenterZ = SPUR_Z1 + 1.10; // ~8.04 m
-    const pickupW = 1.90;
-    const pickupD = 2.00;
-    addFloorRect(TURNTABLE_X, pickupCenterZ, pickupW, pickupD, 0.004, matPickupBlue);
-    const tapeW = 0.09;
-    addFloorRect(TURNTABLE_X - pickupW / 2, pickupCenterZ, tapeW, pickupD + tapeW, 0.006, matYellowTape);
-    addFloorRect(TURNTABLE_X + pickupW / 2, pickupCenterZ, tapeW, pickupD + tapeW, 0.006, matYellowTape);
-    addFloorRect(TURNTABLE_X, pickupCenterZ - pickupD / 2, pickupW + tapeW, tapeW, 0.006, matYellowTape);
-    addFloorRect(TURNTABLE_X, pickupCenterZ + pickupD / 2, pickupW + tapeW, tapeW, 0.006, matYellowTape);
-
-    // Subtle yellow floor guide arrows pointing toward the reject spur pickup bay
-    for (const dx of [-0.45, 0.45]) {
-      addFloorRect(TURNTABLE_X + dx, SPUR_Z1 + 0.55, 0.08, 0.65, 0.006, matYellowTape);
+    function createTimberTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#A0763E';
+      ctx.fillRect(0, 0, 256, 128);
+      for (let y = 0; y < 128; y += 3) {
+        ctx.fillStyle = (y % 6 === 0) ? 'rgba(70,45,15,0.12)' : 'rgba(235,205,155,0.08)';
+        ctx.fillRect(0, y, 256, 1.5);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
     }
 
-    // -------------------------------------------------------------------------
-    // 5. MAIN 12 M POWERED ROLLER CONVEYOR, WEIGH SECTION & 6 M REJECT SPUR
-    // -------------------------------------------------------------------------
-    const convGroup = new THREE.Group();
-    scene.add(convGroup);
+    function createKraftTexture(baseHex, seamHex) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = 'rgba(85,55,25,0.05)';
+      for (let y = 0; y < 256; y += 4) ctx.fillRect(0, y, 256, 1);
+      ctx.fillStyle = seamHex;
+      ctx.fillRect(0, 124, 256, 4);
+      ctx.fillStyle = 'rgba(228,205,172,0.46)';
+      ctx.fillRect(0, 114, 256, 24);
+      ctx.strokeStyle = 'rgba(60,38,18,0.18)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(0, 0, 256, 256);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
 
-    const staticRollers = []; // { x, y, z, rotY, w }
-    const legSpecs = [];      // { x, z, rotY }
+    const brushedTex = createBrushedSteelTexture();
 
-    function addRollerSectionX(x0, x1, isWeigh = false) {
-      const len = x1 - x0;
-      const midX = (x0 + x1) / 2;
-      const fMat = isWeigh ? matDarkSteel : matFrame;
-      const bedH = isWeigh ? 0.09 : FRAME_H;
+    const mat = {
+      floor: new THREE.MeshStandardMaterial({ map: createConcreteTexture(), roughness: 0.85, metalness: 0.02 }),
+      frame: new THREE.MeshStandardMaterial({ color: '#C9CED3', map: brushedTex, roughness: 0.56, metalness: 0.22 }),
+      portalCut: new THREE.MeshStandardMaterial({ color: '#C9CED3', map: brushedTex, roughness: 0.56, metalness: 0.22, transparent: false, opacity: 1.0 }),
+      steel: new THREE.MeshStandardMaterial({ color: '#8A939C', map: brushedTex, roughness: 0.46, metalness: 0.42 }),
+      darkSteel: new THREE.MeshStandardMaterial({ color: '#3C4855', roughness: 0.60, metalness: 0.28 }),
+      chrome: new THREE.MeshStandardMaterial({ color: '#E2E7EC', roughness: 0.18, metalness: 0.85 }),
+      roller: new THREE.MeshStandardMaterial({ color: '#C2C8CF', map: brushedTex, roughness: 0.34, metalness: 0.58 }),
+      orange: new THREE.MeshStandardMaterial({ color: '#F07C1B', roughness: 0.56, metalness: 0.12 }),
+      timber: new THREE.MeshStandardMaterial({ map: createTimberTexture(), roughness: 0.84, metalness: 0.02 }),
+      cartonA: new THREE.MeshStandardMaterial({ map: createKraftTexture('#C9A27A', '#9A744E'), roughness: 0.78, metalness: 0.02 }),
+      cartonB: new THREE.MeshStandardMaterial({ map: createKraftTexture('#B58A5F', '#86623E'), roughness: 0.80, metalness: 0.02 }),
+      edgeProtector: new THREE.MeshStandardMaterial({ color: '#EEF1F4', roughness: 0.72, metalness: 0.02 }),
+      strapBlack: new THREE.MeshStandardMaterial({ color: '#242B33', roughness: 0.52, metalness: 0.10 }),
+      wrap: new THREE.MeshStandardMaterial({
+        color: '#FFFFFF',
+        roughness: 0.14,
+        metalness: 0.08,
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false
+      }),
+      labelWhite: new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.72, metalness: 0.0 }),
+      barcodeDark: new THREE.MeshStandardMaterial({ color: '#232B35', roughness: 0.80, metalness: 0.0 }),
+      tapeYellow: new THREE.MeshStandardMaterial({ color: '#EAB308', roughness: 0.72, metalness: 0.04 }),
+      pickupFill: new THREE.MeshStandardMaterial({ color: '#FEF3C7', roughness: 0.84, metalness: 0.02 }),
+      cameraBody: new THREE.MeshStandardMaterial({ color: '#2A343E', roughness: 0.48, metalness: 0.32 }),
+      cameraBlue: new THREE.MeshStandardMaterial({ color: '#1E5AA8', roughness: 0.46, metalness: 0.22 }),
+      lens: new THREE.MeshStandardMaterial({ color: '#0E151E', roughness: 0.14, metalness: 0.65 }),
+      lcDot: new THREE.MeshStandardMaterial({ color: '#E5484D', emissive: '#E5484D', emissiveIntensity: 0.35, roughness: 0.35 }),
+      camLed: new THREE.MeshStandardMaterial({ color: '#1FB37A', emissive: '#1FB37A', emissiveIntensity: 0.6, roughness: 0.35 }),
+      beacon: new THREE.MeshStandardMaterial({ color: '#FFB020', emissive: '#FFB020', emissiveIntensity: 0.0, roughness: 0.30 }),
+      scanPlane: new THREE.MeshBasicMaterial({ color: '#14B8A6', transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false }),
+      labelBeam: new THREE.MeshBasicMaterial({ color: '#1FB37A', transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false })
+    };
 
+    // =========================================================================
+    // 4. FLOOR
+    // =========================================================================
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), mat.floor);
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    // =========================================================================
+    // 5. POWERED ROLLER CONVEYOR MODULES (Mainline + Weigh + Reject Spur)
+    // =========================================================================
+    const world = new THREE.Group();
+    scene.add(world);
+
+    const rollerMatrices = [];
+    const tmp = new THREE.Object3D();
+
+    function addRollerConveyorModule({ x0, x1, z0, z1, axis, isWeigh = false, endGuardStart = false, endGuardEnd = false }) {
+      const len = axis === 'x' ? (x1 - x0) : (z1 - z0);
+      const cx = axis === 'x' ? (x0 + x1) / 2 : x0;
+      const cz = axis === 'x' ? z0 : (z0 + z1) / 2;
+
+      const g = new THREE.Group();
+      g.position.set(cx, 0, cz);
+      if (axis === 'z') g.rotation.y = -Math.PI / 2;
+      world.add(g);
+
+      const frameMat = isWeigh ? mat.steel : mat.frame;
+
+      // Side C-channel frames (200x70 mm profile)
       for (const side of [-1, 1]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(len, bedH, 0.065), fMat);
-        rail.position.set(midX, ROLLER_Y - 0.03 - bedH / 2, side * (CONV_W / 2 + 0.032));
-        rail.castShadow = true;
-        rail.receiveShadow = true;
-        convGroup.add(rail);
+        const ch = new THREE.Mesh(new THREE.BoxGeometry(len, 0.20, 0.07), frameMat);
+        ch.position.set(0, TOR_Y - 0.11, side * (CONV_W / 2 + 0.035));
+        g.add(ch);
       }
 
-      // Rollers spaced every ~0.16 m
-      const count = Math.max(4, Math.round(len / 0.16));
-      for (let i = 0; i < count; i++) {
-        const rx = x0 + 0.08 + i * ((len - 0.16) / Math.max(1, count - 1));
-        staticRollers.push({ x: rx, y: ROLLER_Y - 0.032, z: 0, rotY: 0, w: CONV_W });
+      // Chain-drive guard box + finned SEW-style gearmotor
+      const driveBox = new THREE.Mesh(new THREE.BoxGeometry(len - 0.08, 0.14, 0.06), mat.darkSteel);
+      driveBox.position.set(0, TOR_Y - 0.12, -(CONV_W / 2 + 0.095));
+      g.add(driveBox);
+
+      if (!isWeigh && len >= 2.0) {
+        const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.34, 14), mat.darkSteel);
+        motor.rotation.x = Math.PI / 2;
+        motor.position.set(0, 0.24, -(CONV_W / 2 + 0.24));
+        const mGuard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.12), mat.orange);
+        mGuard.position.set(0, 0.24, -(CONV_W / 2 + 0.08));
+        g.add(motor, mGuard);
       }
 
-      if (!isWeigh) {
-        const bays = Math.max(1, Math.round(len / 1.9));
-        for (let i = 0; i <= bays; i++) {
-          const lx = x0 + 0.22 + (len - 0.44) * (i / bays);
-          legSpecs.push({ x: lx, z: 0, rotY: 0 });
+      // End guards / buffer stops
+      if (endGuardStart) {
+        const eg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, CONV_W + 0.16), mat.orange);
+        eg.position.set(-len / 2 - 0.04, TOR_Y + 0.02, 0);
+        g.add(eg);
+      }
+      if (endGuardEnd) {
+        const eg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, CONV_W + 0.16), mat.orange);
+        eg.position.set(+len / 2 + 0.04, TOR_Y + 0.02, 0);
+        g.add(eg);
+      }
+
+      // Support legs or isolated weigh load-cell base
+      if (isWeigh) {
+        const baseFrame = new THREE.Mesh(new THREE.BoxGeometry(len - 0.06, 0.16, CONV_W + 0.06), mat.frame);
+        baseFrame.position.set(0, 0.08, 0);
+        const jBox = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.14, 0.08), mat.darkSteel);
+        jBox.position.set(0, 0.16, CONV_W / 2 + 0.06);
+        g.add(baseFrame, jBox);
+
+        // 4 visible stainless + orange shear-beam load cells
+        for (const lx of [-(len / 2 - 0.16), +(len / 2 - 0.16)]) {
+          for (const lz of [-(CONV_W / 2 - 0.08), +(CONV_W / 2 - 0.08)]) {
+            const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.14, 16), mat.chrome);
+            cell.position.set(lx, 0.23, lz);
+            const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.045, 16), mat.orange);
+            collar.position.set(lx, 0.23, lz);
+            g.add(cell, collar);
+          }
+        }
+      } else {
+        const legH = TOR_Y - 0.21;
+        const numLegs = Math.max(2, Math.round(len / 2.2) + 1);
+        for (let i = 0; i < numLegs; i++) {
+          const lx = -len / 2 + 0.20 + (i / (numLegs - 1)) * (len - 0.40);
+          for (const side of [-1, 1]) {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, legH, 0.08), mat.steel);
+            leg.position.set(lx, legH / 2, side * (CONV_W / 2 + 0.035));
+            const foot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.16), mat.darkSteel);
+            foot.position.set(lx, 0.0125, side * (CONV_W / 2 + 0.035));
+            g.add(leg, foot);
+          }
+          const brace = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, CONV_W + 0.07), mat.steel);
+          brace.position.set(lx, 0.14, 0);
+          g.add(brace);
         }
       }
-    }
 
-    // Main conveyor segments along X (total 12.0 m: -6.00..+6.00)
-    addRollerSectionX(MAIN_X_START, WEIGH_X0 - 0.04, false);             // Infeed: -6.00..-1.64
-    addRollerSectionX(WEIGH_X0, WEIGH_X1, true);                         // Weigh section: -1.60..0.00
-    addRollerSectionX(WEIGH_X1 + 0.04, TURNTABLE_X - TURNTABLE_R - 0.04, false); // Bridge: 0.04..1.48
-    addRollerSectionX(TURNTABLE_X + TURNTABLE_R + 0.04, MAIN_X_END, false);      // Exit: 3.32..6.00
-
-    // Orange end guards at both ends of the 12 m main conveyor
-    for (const endX of [MAIN_X_START + 0.06, MAIN_X_END - 0.06]) {
-      for (const side of [-1, 1]) {
-        const guard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.08), matOrange);
-        guard.position.set(endX, ROLLER_Y - 0.02, side * (CONV_W / 2 + 0.06));
-        guard.castShadow = true;
-        convGroup.add(guard);
+      // Collect roller matrices for InstancedMesh
+      const count = Math.max(2, Math.floor((len - 0.12) / ROLLER_PITCH) + 1);
+      for (let i = 0; i < count; i++) {
+        const localX = -len / 2 + 0.08 + (i / (count - 1)) * (len - 0.16);
+        const wx = axis === 'x' ? cx + localX : cx;
+        const wz = axis === 'x' ? cz : cz + localX;
+        tmp.position.set(wx, TOR_Y - ROLLER_R, wz);
+        tmp.rotation.set(0, axis === 'x' ? 0 : Math.PI / 2, 0);
+        tmp.scale.set(1, 1, 1);
+        tmp.updateMatrix();
+        rollerMatrices.push(tmp.matrix.clone());
       }
     }
 
-    // Weigh section separate subframe + 4 visible load cells under the portal
-    const weighLen = WEIGH_X1 - WEIGH_X0;
-    const weighBase = new THREE.Mesh(new THREE.BoxGeometry(weighLen - 0.04, 0.055, CONV_W + 0.14), matSteel);
-    weighBase.position.set(PORTAL_X, 0.24, 0);
-    weighBase.castShadow = true;
-    weighBase.receiveShadow = true;
-    convGroup.add(weighBase);
+    addRollerConveyorModule({ x0: -6.00, x1: -2.05, z0: 0, z1: 0, axis: 'x', endGuardStart: true });
+    addRollerConveyorModule({ x0: -1.95, x1: -0.45, z0: 0, z1: 0, axis: 'x', isWeigh: true });
+    addRollerConveyorModule({ x0: -0.35, x1: +1.38, z0: 0, z1: 0, axis: 'x' });
+    addRollerConveyorModule({ x0: +3.42, x1: +6.00, z0: 0, z1: 0, axis: 'x', endGuardEnd: true });
+    addRollerConveyorModule({ x0: TURN_X, x1: TURN_X, z0: SPUR_Z0, z1: SPUR_Z1, axis: 'z', endGuardEnd: true });
 
-    for (const dx of [-0.62, 0.62]) {
-      for (const dz of [-0.64, 0.64]) {
-        // Load cell cylinder sitting between lower steel subframe (Y=0.267) and weigh rails (Y=0.38)
-        const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.115, 16), matRoller);
-        cell.position.set(PORTAL_X + dx, 0.325, dz);
-        cell.castShadow = true;
-        convGroup.add(cell);
-
-        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.050, 0.028, 16), matOrange);
-        collar.position.set(PORTAL_X + dx, 0.325, dz);
-        convGroup.add(collar);
-
-        // Floor anchor leg under each load cell
-        const wLeg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.215, 0.09), matDarkSteel);
-        wLeg.position.set(PORTAL_X + dx, 0.1075, dz);
-        wLeg.castShadow = true;
-        convGroup.add(wLeg);
-      }
-    }
-
-    // Reject Spur (6.0 m long along +Z at X = TURNTABLE_X)
-    const spurMidZ = (SPUR_Z0 + SPUR_Z1) / 2;
-    for (const side of [-1, 1]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.065, FRAME_H, SPUR_LEN), matFrame);
-      rail.position.set(TURNTABLE_X + side * (CONV_W / 2 + 0.032), ROLLER_Y - 0.03 - FRAME_H / 2, spurMidZ);
-      rail.castShadow = true;
-      rail.receiveShadow = true;
-      convGroup.add(rail);
-    }
-    // Orange end-stop guard at end of reject spur (Z = SPUR_Z1)
-    const spurEndStop = new THREE.Mesh(new THREE.BoxGeometry(CONV_W + 0.14, 0.22, 0.07), matOrange);
-    spurEndStop.position.set(TURNTABLE_X, ROLLER_Y + 0.04, SPUR_Z1 + 0.035);
-    spurEndStop.castShadow = true;
-    convGroup.add(spurEndStop);
-
-    const spurRollerCount = Math.round(SPUR_LEN / 0.16);
-    for (let i = 0; i < spurRollerCount; i++) {
-      const rz = SPUR_Z0 + 0.08 + i * ((SPUR_LEN - 0.16) / (spurRollerCount - 1));
-      staticRollers.push({ x: TURNTABLE_X, y: ROLLER_Y - 0.032, z: rz, rotY: Math.PI / 2, w: CONV_W });
-    }
-    for (let i = 0; i <= 3; i++) {
-      const lz = SPUR_Z0 + 0.30 + (SPUR_LEN - 0.60) * (i / 3);
-      legSpecs.push({ x: TURNTABLE_X, z: lz, rotY: Math.PI / 2 });
-    }
-
-    // InstancedMesh for all static rollers
-    const rollerGeo = new THREE.CylinderGeometry(0.032, 0.032, 1.0, 14);
+    const rollerGeo = new THREE.CylinderGeometry(ROLLER_R, ROLLER_R, CONV_W, 14);
     rollerGeo.rotateX(Math.PI / 2);
-    const rollerInst = new THREE.InstancedMesh(rollerGeo, matRoller, staticRollers.length);
-    rollerInst.castShadow = true;
-    rollerInst.receiveShadow = true;
-    rollerInst.frustumCulled = false;
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < staticRollers.length; i++) {
-      const r = staticRollers[i];
-      dummy.position.set(r.x, r.y, r.z);
-      dummy.rotation.set(0, r.rotY, 0);
-      dummy.scale.set(1, 1, r.w);
-      dummy.updateMatrix();
-      rollerInst.setMatrixAt(i, dummy.matrix);
-    }
-    rollerInst.instanceMatrix.needsUpdate = true;
-    convGroup.add(rollerInst);
+    const fixedRollers = new THREE.InstancedMesh(rollerGeo, mat.roller, rollerMatrices.length);
+    rollerMatrices.forEach((m, i) => fixedRollers.setMatrixAt(i, m));
+    world.add(fixedRollers);
 
-    // InstancedMesh for conveyor support legs
-    const legH = ROLLER_Y - 0.03 - FRAME_H;
-    const legPostGeo = new THREE.BoxGeometry(0.065, legH, 0.065);
-    const legCrossGeo = new THREE.BoxGeometry(0.045, 0.045, CONV_W + 0.04);
-    const legPostInst = new THREE.InstancedMesh(legPostGeo, matSteel, legSpecs.length * 2);
-    const legCrossInst = new THREE.InstancedMesh(legCrossGeo, matSteel, legSpecs.length);
-    legPostInst.castShadow = true;
-    legPostInst.frustumCulled = false;
-    legCrossInst.frustumCulled = false;
+    // =========================================================================
+    // 6. TURNTABLE (Interroll PM 9735 style, centred at X = +2.40, Z = 0)
+    // =========================================================================
+    const turnBase = new THREE.Group();
+    turnBase.position.set(TURN_X, 0, 0);
+    world.add(turnBase);
 
-    for (let i = 0; i < legSpecs.length; i++) {
-      const lp = legSpecs[i];
-      const cosR = Math.cos(lp.rotY);
-      const sinR = Math.sin(lp.rotY);
-      for (let s = 0; s < 2; s++) {
-        const off = (s === 0 ? -1 : 1) * (CONV_W / 2 + 0.02);
-        dummy.position.set(lp.x + off * sinR, legH / 2, lp.z + off * cosR);
-        dummy.rotation.set(0, lp.rotY, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        legPostInst.setMatrixAt(i * 2 + s, dummy.matrix);
-      }
-      dummy.position.set(lp.x, 0.14, lp.z);
-      dummy.rotation.set(0, lp.rotY, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      legCrossInst.setMatrixAt(i, dummy.matrix);
-    }
-    legPostInst.instanceMatrix.needsUpdate = true;
-    legCrossInst.instanceMatrix.needsUpdate = true;
-    convGroup.add(legPostInst, legCrossInst);
+    const slewBase = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 0.98, 0.18, 36), mat.steel);
+    slewBase.position.set(0, 0.09, 0);
+    const slewRing = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.84, 0.10, 32), mat.darkSteel);
+    slewRing.position.set(0, 0.22, 0);
+    const turnMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.36, 14), mat.darkSteel);
+    turnMotor.rotation.z = Math.PI / 2;
+    turnMotor.position.set(0, 0.16, -1.06);
+    turnBase.add(slewBase, slewRing, turnMotor);
 
-    // -------------------------------------------------------------------------
-    // 6. ROUND TURNTABLE ROLLER SECTION (CENTERED AT X = +2.40, Z = 0.00)
-    // -------------------------------------------------------------------------
-    const ttBase = new THREE.Mesh(new THREE.CylinderGeometry(TURNTABLE_R - 0.08, TURNTABLE_R - 0.02, 0.30, 36), matDarkSteel);
-    ttBase.position.set(TURNTABLE_X, 0.15, 0);
-    ttBase.castShadow = true;
-    ttBase.receiveShadow = true;
-    scene.add(ttBase);
+    const turntableDeck = new THREE.Group();
+    turntableDeck.position.set(TURN_X, 0, 0);
+    world.add(turntableDeck);
 
-    const ttRing = new THREE.Mesh(new THREE.CylinderGeometry(TURNTABLE_R, TURNTABLE_R, 0.05, 36), matOrange);
-    ttRing.position.set(TURNTABLE_X, 0.325, 0);
-    scene.add(ttRing);
-
-    const turntablePivot = new THREE.Group();
-    turntablePivot.position.set(TURNTABLE_X, 0, 0);
-    scene.add(turntablePivot);
-
-    // Circular rotating deck plate under the rollers
-    const ttDeck = new THREE.Mesh(new THREE.CylinderGeometry(TURNTABLE_R - 0.02, TURNTABLE_R - 0.02, 0.08, 36), matFrame);
-    ttDeck.position.set(0, ROLLER_Y - 0.11, 0);
-    ttDeck.castShadow = true;
-    ttDeck.receiveShadow = true;
-    turntablePivot.add(ttDeck);
-
-    // Rotating side guide rails on the turntable
+    const DECK_LEN = 1.44;
     for (const side of [-1, 1]) {
-      const tRail = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.11, 0.06), matFrame);
-      tRail.position.set(0, ROLLER_Y - 0.075, side * (CONV_W / 2 + 0.025));
-      tRail.castShadow = true;
-      turntablePivot.add(tRail);
+      const ch = new THREE.Mesh(new THREE.BoxGeometry(DECK_LEN, 0.20, 0.07), mat.frame);
+      ch.position.set(0, TOR_Y - 0.11, side * (CONV_W / 2 + 0.035));
+      turntableDeck.add(ch);
+
+      for (const end of [-1, 1]) {
+        const cg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.21, 0.09), mat.orange);
+        cg.position.set(end * (DECK_LEN / 2 - 0.06), TOR_Y - 0.11, side * (CONV_W / 2 + 0.04));
+        turntableDeck.add(cg);
+      }
     }
 
-    // Rotating rollers mounted on the turntable deck
-    const ttRollerCount = 9;
-    const ttRollerInst = new THREE.InstancedMesh(rollerGeo, matRoller, ttRollerCount);
-    ttRollerInst.castShadow = true;
-    ttRollerInst.frustumCulled = false;
-    for (let i = 0; i < ttRollerCount; i++) {
-      const rx = -0.64 + i * (1.28 / (ttRollerCount - 1));
-      dummy.position.set(rx, ROLLER_Y - 0.032, 0);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, CONV_W - 0.02);
-      dummy.updateMatrix();
-      ttRollerInst.setMatrixAt(i, dummy.matrix);
+    const deckRollers = new THREE.InstancedMesh(rollerGeo, mat.roller, 9);
+    for (let i = 0; i < 9; i++) {
+      tmp.position.set(-DECK_LEN / 2 + 0.08 + (i / 8) * (DECK_LEN - 0.16), TOR_Y - ROLLER_R, 0);
+      tmp.rotation.set(0, 0, 0);
+      tmp.scale.set(1, 1, 1);
+      tmp.updateMatrix();
+      deckRollers.setMatrixAt(i, tmp.matrix);
     }
-    ttRollerInst.instanceMatrix.needsUpdate = true;
-    turntablePivot.add(ttRollerInst);
+    turntableDeck.add(deckRollers);
 
-    // -------------------------------------------------------------------------
-    // 7. CHECK PORTAL ARCH, LIGHT CURTAINS, CAMERAS, BEACON & SCAN PLANE
-    // -------------------------------------------------------------------------
+    // =========================================================================
+    // 7. AMR PICKUP POINT FLOOR ZONE (X = +2.40, Z = +7.02 to +8.40)
+    // =========================================================================
+    const pickupZone = new THREE.Mesh(new THREE.PlaneGeometry(1.70, 1.38), mat.pickupFill);
+    pickupZone.rotation.x = -Math.PI / 2;
+    pickupZone.position.set(TURN_X, 0.004, 7.71);
+    world.add(pickupZone);
+
+    [
+      [TURN_X, 7.05, 1.76, 0.07],
+      [TURN_X, 8.37, 1.76, 0.07],
+      [TURN_X - 0.85, 7.71, 0.07, 1.38],
+      [TURN_X + 0.85, 7.71, 0.07, 1.38]
+    ].forEach(([px, pz, pw, pd]) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, pd), mat.tapeYellow);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(px, 0.006, pz);
+      world.add(m);
+    });
+
+    for (let i = -2; i <= 2; i++) {
+      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.10, 1.15), mat.tapeYellow);
+      stripe.rotation.x = -Math.PI / 2;
+      stripe.rotation.z = Math.PI / 4;
+      stripe.position.set(TURN_X + i * 0.28, 0.005, 7.71);
+      world.add(stripe);
+    }
+
+    // =========================================================================
+    // 8. CHECK PORTAL ARCH, LIGHT CURTAINS, CAMERAS, BEACON & SCANNER
+    // =========================================================================
     const portalGroup = new THREE.Group();
     portalGroup.position.set(PORTAL_X, 0, 0);
-    scene.add(portalGroup);
+    world.add(portalGroup);
 
-    const colThickZ = 0.14;
-    // Two side columns (2.0 m total width, 2.6 m high, 1.0 m deep)
     for (const side of [-1, 1]) {
-      const col = new THREE.Mesh(new THREE.BoxGeometry(PORTAL_D, PORTAL_H, colThickZ), matFrame);
-      col.position.set(0, PORTAL_H / 2, side * (PORTAL_W / 2 - colThickZ / 2));
-      col.castShadow = true;
-      col.receiveShadow = true;
-      portalGroup.add(col);
+      const col = new THREE.Mesh(new THREE.BoxGeometry(1.00, 2.52, 0.12), mat.portalCut);
+      col.position.set(0, 1.26, side * 0.94);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.04, 0.28), mat.steel);
+      foot.position.set(0, 0.02, side * 0.94);
+      portalGroup.add(col, foot);
 
-      // Orange safety bumper stripe at base of each portal column
-      const baseStripe = new THREE.Mesh(new THREE.BoxGeometry(PORTAL_D + 0.02, 0.14, colThickZ + 0.02), matOrange);
-      baseStripe.position.set(0, 0.07, side * (PORTAL_W / 2 - colThickZ / 2));
-      portalGroup.add(baseStripe);
-    }
+      for (const end of [-1, 1]) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.36, 0.16), mat.orange);
+        b.position.set(end * 0.50, 0.20, side * 0.94);
+        portalGroup.add(b);
+      }
 
-    // Overhead bridge beam (2.0 m wide, 0.22 m tall, 1.0 m deep)
-    const archTop = new THREE.Mesh(new THREE.BoxGeometry(PORTAL_D, 0.22, PORTAL_W), matFrame);
-    archTop.position.set(0, PORTAL_H - 0.11, 0);
-    archTop.castShadow = true;
-    archTop.receiveShadow = true;
-    portalGroup.add(archTop);
-
-    // Vertical light-curtain bars on both inside faces (Z = ±0.83 m)
-    const lcBarH = 1.92;
-    const emitterMat = new THREE.MeshStandardMaterial({
-      color: 0xE5484D,
-      roughness: 0.35,
-      emissive: 0xE5484D,
-      emissiveIntensity: 0.45,
-    });
-    const dotGeo = new THREE.SphereGeometry(0.014, 8, 8);
-    const DOTS_PER_BAR = 16;
-    const dotInst = new THREE.InstancedMesh(dotGeo, emitterMat, DOTS_PER_BAR * 2);
-    dotInst.frustumCulled = false;
-
-    let dIdx = 0;
-    for (const side of [-1, 1]) {
-      const lcBar = new THREE.Mesh(new THREE.BoxGeometry(0.07, lcBarH, 0.055), matDarkSteel);
-      lcBar.position.set(0, ROLLER_Y + lcBarH / 2 - 0.02, side * (PORTAL_W / 2 - colThickZ - 0.028));
+      const lcBar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.02, 0.05), mat.darkSteel);
+      lcBar.position.set(0, 1.41, side * 0.86);
       portalGroup.add(lcBar);
 
-      for (let i = 0; i < DOTS_PER_BAR; i++) {
-        const dy = ROLLER_Y + 0.06 + i * ((lcBarH - 0.16) / (DOTS_PER_BAR - 1));
-        dummy.position.set(0, dy, side * (PORTAL_W / 2 - colThickZ - 0.058));
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        dotInst.setMatrixAt(dIdx++, dummy.matrix);
+      for (let d = 0; d < 14; d++) {
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), mat.lcDot);
+        dot.position.set(0, 0.50 + d * 0.14, side * 0.83);
+        portalGroup.add(dot);
       }
     }
-    dotInst.instanceMatrix.needsUpdate = true;
-    portalGroup.add(dotInst);
 
-    // Horizontal top light-curtain bar across the inside ceiling
-    const topBarY = PORTAL_H - 0.25;
-    const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.055, PORTAL_W - colThickZ * 2), matDarkSteel);
-    topBar.position.set(0, topBarY, 0);
-    portalGroup.add(topBar);
+    const header = new THREE.Mesh(new THREE.BoxGeometry(1.00, 0.18, 2.00), mat.frame);
+    header.position.set(0, 2.51, 0);
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 1.66), mat.darkSteel);
+    topBar.position.set(0, 2.40, 0);
+    portalGroup.add(header, topBar);
 
-    // Two upper-corner cameras angled toward the load
+    // Two detailed industrial vision cameras at upper inside corners
     for (const side of [-1, 1]) {
-      const camGroup = new THREE.Group();
-      camGroup.position.set(0.32, PORTAL_H - 0.30, side * 0.74);
-      camGroup.lookAt(0, 1.20, 0);
-      portalGroup.add(camGroup);
-
-      const camBody = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.10, 0.18), matDarkSteel);
-      camBody.castShadow = true;
-      camGroup.add(camBody);
-
-      const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.04, 14).rotateX(Math.PI / 2), matSteel);
-      camLens.position.set(0, 0, 0.10);
-      camGroup.add(camLens);
+      const camG = new THREE.Group();
+      camG.position.set(0.22, 2.28, side * 0.78);
+      camG.lookAt(PORTAL_X, 1.10, 0);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.10, 0.16), mat.cameraBody);
+      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.124, 0.104, 0.026), mat.cameraBlue);
+      collar.position.z = 0.04;
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.034, 0.05, 16), mat.lens);
+      lens.rotation.x = Math.PI / 2;
+      lens.position.set(0, 0, 0.09);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.008, 10, 20), mat.camLed);
+      ring.position.set(0, 0, 0.085);
+      camG.add(body, collar, lens, ring);
+      portalGroup.add(camG);
     }
 
-    // Amber beacon on top center of the portal
-    const beaconBase = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.06, 16), matDarkSteel);
-    beaconBase.position.set(0, PORTAL_H + 0.03, 0);
-    portalGroup.add(beaconBase);
+    // Amber flashing beacon on top mast
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.16, 12), mat.steel);
+    mast.position.set(0, 2.66, 0);
+    const beaconDome = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.14, 18), mat.beacon);
+    beaconDome.position.set(0, 2.80, 0);
+    portalGroup.add(mast, beaconDome);
 
-    const beaconMat = new THREE.MeshStandardMaterial({
-      color: 0xFFB020,
-      roughness: 0.25,
-      metalness: 0.05,
-      emissive: 0xFFB020,
-      emissiveIntensity: 0.12,
-    });
-    const beaconDome = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.12, 16), beaconMat);
-    beaconDome.position.set(0, PORTAL_H + 0.12, 0);
-    portalGroup.add(beaconDome);
-
-    // Thin translucent scan plane that sweeps down from top horizontal bar during scan
-    const scanPlaneMat = new THREE.MeshStandardMaterial({
-      color: 0x3B82F6,
-      emissive: 0x3B82F6,
-      emissiveIntensity: 0.65,
-      transparent: true,
-      opacity: 0.26,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-    const scanPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.36, PORTAL_W - colThickZ * 2 - 0.08), scanPlaneMat);
+    // Sweeping translucent scan plane & wireframe bounding boxes
+    const scanPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 1.56), mat.scanPlane);
     scanPlane.rotation.x = -Math.PI / 2;
-    scanPlane.position.set(0, topBarY, 0);
+    scanPlane.position.set(PORTAL_X, 2.40, 0);
     scanPlane.visible = false;
-    portalGroup.add(scanPlane);
+    world.add(scanPlane);
 
-    // Contour outline wireframe boxes (main green/grey envelope + red overhang alert box)
-    function createWireframeBox(colorHex) {
-      const geo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
-      const mat = new THREE.LineBasicMaterial({ color: colorHex });
-      return new THREE.LineSegments(geo, mat);
-    }
-    const contourMainBox = createWireframeBox(0x1FB37A);
-    contourMainBox.visible = false;
-    portalGroup.add(contourMainBox);
-
-    const contourOverhangGroup = new THREE.Group();
-    contourOverhangGroup.visible = false;
-    portalGroup.add(contourOverhangGroup);
-
-    const contourOverhangWire = createWireframeBox(0xE5484D);
-    const contourOverhangFill = new THREE.Mesh(
-      new THREE.BoxGeometry(1, 1, 1),
-      new THREE.MeshStandardMaterial({
-        color: 0xE5484D,
-        emissive: 0xE5484D,
-        emissiveIntensity: 0.35,
-        transparent: true,
-        opacity: 0.25,
-        depthWrite: false,
-      })
+    const bboxNormal = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(1.24, 1.48, 1.04)),
+      new THREE.LineBasicMaterial({ color: '#1FB37A' })
     );
-    contourOverhangGroup.add(contourOverhangWire, contourOverhangFill);
+    bboxNormal.position.set(PORTAL_X, TOR_Y + 0.74, 0);
+    bboxNormal.visible = false;
+    world.add(bboxNormal);
 
-    // -------------------------------------------------------------------------
-    // 8. LABEL SCANNER ON SHORT ARM AT PORTAL EXIT
-    // -------------------------------------------------------------------------
-    const scannerX = 0.18;
-    const scannerZ = 0.96;
-    const scanArmPost = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.12, 12), matSteel);
-    scanArmPost.position.set(scannerX, 0.56, scannerZ);
-    scanArmPost.castShadow = true;
-    scene.add(scanArmPost);
+    const bboxOverhang = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(0.60, 0.44, 0.24)),
+      new THREE.LineBasicMaterial({ color: '#E5484D' })
+    );
+    bboxOverhang.position.set(PORTAL_X + 0.28, TOR_Y + 1.15, 0.56);
+    bboxOverhang.visible = false;
+    world.add(bboxOverhang);
 
-    const scanArmBar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.22), matSteel);
-    scanArmBar.position.set(scannerX, 1.08, scannerZ - 0.09);
-    scene.add(scanArmBar);
+    // Label Scanner on articulated arm at portal exit
+    const scanPost = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.22, 14), mat.steel);
+    scanPost.position.set(-0.15, 0.61, 1.02);
+    const scanArm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.18), mat.steel);
+    scanArm.position.set(-0.15, 1.15, 0.94);
+    const scanHead = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.10), mat.cameraBody);
+    scanHead.position.set(-0.15, 1.15, 0.86);
+    world.add(scanPost, scanArm, scanHead);
 
-    const scannerHead = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.10, 0.12), matDarkSteel);
-    scannerHead.position.set(scannerX, 1.08, scannerZ - 0.18);
-    scannerHead.castShadow = true;
-    scene.add(scannerHead);
+    const labelBeam = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.03), mat.labelBeam);
+    labelBeam.position.set(-0.15, 1.15, 0.66);
+    world.add(labelBeam);
 
-    const scannerLedMat = new THREE.MeshStandardMaterial({
-      color: 0x1FB37A,
-      emissive: 0x1FB37A,
-      emissiveIntensity: 0.25,
-      roughness: 0.35,
-    });
-    const scannerLed = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.02), scannerLedMat);
-    scannerLed.position.set(scannerX, 1.12, scannerZ - 0.12);
-    scene.add(scannerLed);
+    // =========================================================================
+    // 9. INDUSTRIAL HMI STATUS SCREEN (Dynamic CanvasTexture — Evergreen)
+    // =========================================================================
+    const hmiGroup = new THREE.Group();
+    hmiGroup.position.set(0.35, 0, 1.45);
+    hmiGroup.rotation.y = -0.45;
+    world.add(hmiGroup);
 
-    const scannerBeamMat = new THREE.MeshStandardMaterial({
-      color: 0x1FB37A,
-      emissive: 0x1FB37A,
-      emissiveIntensity: 0.9,
-      transparent: true,
-      opacity: 0.0,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-    const scannerBeam = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.34), scannerBeamMat);
-    scannerBeam.rotation.x = -Math.PI / 2;
-    scannerBeam.position.set(scannerX, 1.08, scannerZ - 0.36);
-    scene.add(scannerBeam);
-
-    // -------------------------------------------------------------------------
-    // 9. POST-MOUNTED STATUS SCREEN (WEIGHT, LABEL, CONTOUR)
-    // -------------------------------------------------------------------------
-    const screenX = 0.62;
-    const screenZ = 1.42;
-
-    const screenPost = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 1.72, 14), matDarkSteel);
-    screenPost.position.set(screenX, 0.86, screenZ);
-    screenPost.castShadow = true;
-    scene.add(screenPost);
-
-    const screenBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.03, 16), matSteel);
-    screenBase.position.set(screenX, 0.015, screenZ);
-    scene.add(screenBase);
-
-    const screenHead = new THREE.Group();
-    screenHead.position.set(screenX, 1.68, screenZ);
-    screenHead.rotation.y = -0.35;
-    scene.add(screenHead);
-
-    const screenBezel = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.50, 0.06), matDarkSteel);
-    screenBezel.castShadow = true;
-    screenHead.add(screenBezel);
+    const hmiPost = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 1.55, 16), mat.steel);
+    hmiPost.position.set(0, 0.775, 0);
+    const hmiBase = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.03, 0.30), mat.darkSteel);
+    hmiBase.position.set(0, 0.015, 0);
+    const hmiBezel = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.52, 0.05), mat.cameraBody);
+    hmiBezel.position.set(0, 1.55, 0);
+    hmiGroup.add(hmiPost, hmiBase, hmiBezel);
 
     const hmiCanvas = document.createElement('canvas');
     hmiCanvas.width = 512;
-    hmiCanvas.height = 340;
+    hmiCanvas.height = 350;
     const hmiCtx = hmiCanvas.getContext('2d');
     const hmiTex = new THREE.CanvasTexture(hmiCanvas);
     hmiTex.colorSpace = THREE.SRGBColorSpace;
 
-    const screenFace = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.70, 0.44),
-      new THREE.MeshStandardMaterial({ map: hmiTex, roughness: 0.45, metalness: 0.05 })
-    );
-    screenFace.position.set(0, 0, 0.032);
-    screenHead.add(screenFace);
+    const hmiScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.70, 0.46), new THREE.MeshBasicMaterial({ map: hmiTex }));
+    hmiScreen.position.set(0, 1.55, 0.028);
+    hmiGroup.add(hmiScreen);
 
-    // statusState: 'idle' | 'scanning' | 'pass' | 'fail'
-    function drawStatusScreen(statusState, weightKg = 640, palletId = 1) {
+    let lastHmiKey = '';
+    function updateHmiScreen(mode, palletNum, weightKg, isReject) {
+      const key = `${mode}_${palletNum}_${isReject}`;
+      if (key === lastHmiKey) return;
+      lastHmiKey = key;
+
       const ctx = hmiCtx;
-      ctx.fillStyle = '#1F2933';
-      ctx.fillRect(0, 0, 512, 340);
+      ctx.fillStyle = '#0F1C2A';
+      ctx.fillRect(0, 0, 512, 350);
 
-      // Header banner
-      let hdrBg = '#3E4C59';
-      let hdrText = 'READY · NEXT PALLET';
-      let hdrFg = '#FFFFFF';
-      if (statusState === 'scanning') {
-        hdrBg = '#3B82F6';
-        hdrText = `SCANNING PALLET #${palletId}`;
-      } else if (statusState === 'pass') {
-        hdrBg = '#1FB37A';
-        hdrText = `PASS · ${weightKg} kg`;
-      } else if (statusState === 'fail') {
-        hdrBg = '#E5484D';
-        hdrText = 'REJECT · OVERHANG +0.15 m';
-      }
+      ctx.fillStyle = '#182C40';
+      ctx.fillRect(0, 0, 512, 50);
+      ctx.fillStyle = '#22E3C4';
+      ctx.font = 'bold 18px Arial, sans-serif';
+      ctx.fillText('PALLET CHECK PORTAL · INBOUND', 20, 32);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#DCE6F0';
+      ctx.fillText(`PLT #${palletNum}`, 492, 32);
+      ctx.textAlign = 'left';
 
-      ctx.fillStyle = hdrBg;
-      ctx.fillRect(16, 16, 480, 58);
-      ctx.fillStyle = hdrFg;
-      ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
+      let bannerColor = '#008878';
+      let bannerText = 'SCANNING...';
+      if (mode === 'pass') { bannerColor = '#1FB37A'; bannerText = 'PASSED · STRAIGHT'; }
+      else if (mode === 'reject') { bannerColor = '#E5484D'; bannerText = 'REJECT · DIVERT'; }
+      else if (mode === 'idle') { bannerColor = '#334155'; bannerText = 'READY · INFEED'; }
+
+      ctx.fillStyle = bannerColor;
+      ctx.fillRect(20, 66, 472, 62);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 34px Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(hdrText, 256, 46);
+      ctx.fillText(bannerText, 256, 108);
+      ctx.textAlign = 'left';
 
       const rows = [
-        { label: 'WEIGHT',  ok: statusState === 'pass' || statusState === 'fail' ? true : null },
-        { label: 'LABEL',   ok: statusState === 'pass' || statusState === 'fail' ? true : null },
-        { label: 'CONTOUR', ok: statusState === 'pass' ? true : (statusState === 'fail' ? false : null) },
+        { name: 'WEIGHT',  val: `${weightKg} kg`, ok: mode === 'pass' || mode === 'reject', fail: false },
+        { name: 'LABEL',   val: 'SSCC OK',        ok: mode === 'pass' || mode === 'reject', fail: false },
+        { name: 'CONTOUR', val: isReject ? 'OVERHANG +0.15 m' : 'WITHIN ENVELOPE', ok: mode === 'pass', fail: mode === 'reject' }
       ];
 
-      rows.forEach((row, idx) => {
-        const y = 104 + idx * 74;
-        ctx.fillStyle = '#2A3642';
-        ctx.fillRect(20, y, 472, 60);
+      rows.forEach((r, idx) => {
+        const y = 152 + idx * 58;
+        ctx.fillStyle = '#162636';
+        ctx.fillRect(20, y, 472, 46);
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = 'bold 20px Arial, sans-serif';
+        ctx.fillText(r.name, 34, y + 30);
 
+        ctx.fillStyle = r.fail ? '#FCA5A5' : '#94A3B8';
+        ctx.font = '18px monospace';
+        ctx.fillText(r.val, 165, y + 30);
+
+        ctx.textAlign = 'right';
+        ctx.font = 'bold 28px Arial, sans-serif';
+        if (r.fail) { ctx.fillStyle = '#E5484D'; ctx.fillText('✕', 476, y + 32); }
+        else if (r.ok) { ctx.fillStyle = '#1FB37A'; ctx.fillText('✓', 476, y + 32); }
+        else { ctx.fillStyle = '#64748B'; ctx.fillText('—', 476, y + 32); }
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#E4E7EB';
-        ctx.font = 'bold 30px system-ui, -apple-system, sans-serif';
-        ctx.fillText(row.label, 38, y + 32);
-
-        // Status pill on right: green tick, red cross, or grey wait dash
-        const bx = 430;
-        const by = y + 30;
-        ctx.beginPath();
-        ctx.arc(bx, by, 21, 0, Math.PI * 2);
-        if (row.ok === true) {
-          ctx.fillStyle = '#1FB37A';
-          ctx.fill();
-          ctx.strokeStyle = '#FFFFFF';
-          ctx.lineWidth = 5;
-          ctx.beginPath();
-          ctx.moveTo(bx - 9, by + 1);
-          ctx.lineTo(bx - 2, by + 8);
-          ctx.lineTo(bx + 10, by - 7);
-          ctx.stroke();
-        } else if (row.ok === false) {
-          ctx.fillStyle = '#E5484D';
-          ctx.fill();
-          ctx.strokeStyle = '#FFFFFF';
-          ctx.lineWidth = 5;
-          ctx.beginPath();
-          ctx.moveTo(bx - 8, by - 8);
-          ctx.lineTo(bx + 8, by + 8);
-          ctx.moveTo(bx + 8, by - 8);
-          ctx.lineTo(bx - 8, by + 8);
-          ctx.stroke();
-        } else {
-          ctx.fillStyle = '#52606D';
-          ctx.fill();
-          ctx.strokeStyle = '#CBD2D9';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(bx - 8, by);
-          ctx.lineTo(bx + 8, by);
-          ctx.stroke();
-        }
       });
 
       hmiTex.needsUpdate = true;
     }
 
-    drawStatusScreen('idle', 640, 1);
+    // =========================================================================
+    // 10. COMPOSITE CAD-GRADE TIMBER PALLET + MULTI-CARTON LOAD BUILDER
+    // =========================================================================
+    function boxAt(w, h, d, x, y, z) {
+      const g = new THREE.BoxGeometry(w, h, d);
+      g.translate(x, y, z);
+      return g;
+    }
 
-    // -------------------------------------------------------------------------
-    // 10. PALLET LOAD BUILDER (1.2 × 1.0 M TIMBER + 1.2–1.5 M STRETCH-WRAPPED)
-    // -------------------------------------------------------------------------
-    function createPalletLoad(loadHeight, isReject, seed = 0) {
+    const timberPalletGeo = (() => {
+      const parts = [];
+      for (const sz of [-0.43, 0, +0.43]) parts.push(boxAt(1.20, 0.024, 0.14, 0, 0.012, sz));
+      for (const bx of [-0.52, 0, +0.52]) {
+        for (const bz of [-0.43, 0, +0.43]) parts.push(boxAt(0.14, 0.10, 0.14, bx, 0.074, bz));
+      }
+      for (let i = -2; i <= 2; i++) parts.push(boxAt(1.20, 0.026, 0.15, 0, 0.137, i * 0.21));
+      return mergeGeometries(parts);
+    })();
+
+    function createPalletLoad(withOverhang = false) {
       const g = new THREE.Group();
+      g.add(new THREE.Mesh(timberPalletGeo, mat.timber));
 
-      // Timber pallet: 1.20 m (X) × 1.00 m (Z) × 0.15 m (Y), bottom at Y = 0
-      for (const dz of [-0.42, 0.0, 0.42]) {
-        const bot = new THREE.Mesh(new THREE.BoxGeometry(1.20, 0.022, 0.14), matTimber);
-        bot.position.set(0, 0.011, dz);
-        bot.receiveShadow = true;
-        g.add(bot);
-      }
-      for (const dx of [-0.52, 0.0, 0.52]) {
-        for (const dz of [-0.42, 0.0, 0.42]) {
-          const blk = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.104, 0.14), matTimber);
-          blk.position.set(dx, 0.074, dz);
-          blk.castShadow = true;
-          g.add(blk);
-        }
-      }
-      for (let i = 0; i < 5; i++) {
-        const dz = -0.42 + i * 0.21;
-        const top = new THREE.Mesh(new THREE.BoxGeometry(1.20, 0.024, 0.15), matTimber);
-        top.position.set(0, 0.138, dz);
-        top.castShadow = true;
-        top.receiveShadow = true;
-        g.add(top);
-      }
-
-      // Kraft carton stack (4 or 5 layers -> 1.20 m to 1.50 m high)
-      const layers = loadHeight > 1.34 ? 5 : 4;
-      const layerH = loadHeight / layers;
-      const cL = 0.38;
-      const cW = 0.47;
-
-      // Overhang carton coordinates (layer 2, middle X, +Z side sticking out +0.15 m past Z = +0.50)
-      let overhangInfo = null;
-
-      for (let ly = 0; ly < layers; ly++) {
-        for (let ix = 0; ix < 3; ix++) {
+      const aParts = [], bParts = [], edgeParts = [], strapParts = [];
+      const cH = 0.42;
+      for (let lv = 0; lv < 3; lv++) {
+        const cy = 0.15 + (lv + 0.5) * cH;
+        for (let ix = 0; ix < 2; ix++) {
           for (let iz = 0; iz < 2; iz++) {
-            const isOverhangBox = isReject && ly === 2 && ix === 1 && iz === 1;
-            const mat = ((ly + ix + iz + seed) % 2 === 0) ? matCartonA : matCartonB;
-            const box = new THREE.Mesh(
-              new THREE.BoxGeometry(cL - 0.008, layerH - 0.006, cW - 0.008),
-              mat
-            );
-            const bx = (ix - 1) * cL;
-            const by = 0.15 + ly * layerH + layerH / 2;
-            const bz = (iz - 0.5) * cW + (isOverhangBox ? 0.175 : 0.0);
-            box.position.set(bx, by, bz);
-            box.castShadow = true;
-            box.receiveShadow = true;
-            g.add(box);
-
-            if (isOverhangBox) {
-              overhangInfo = {
-                x: bx,
-                y: by,
-                z: bz,
-                l: cL,
-                h: layerH,
-                w: cW,
-              };
-            }
+            const isOverhangBox = withOverhang && lv === 2 && ix === 1 && iz === 1;
+            const pz = (iz - 0.5) * 0.47 + (isOverhangBox ? 0.15 : 0);
+            const bx = boxAt(0.555, cH - 0.012, 0.455, (ix - 0.5) * 0.57, cy, pz);
+            ((lv + ix + iz) % 2 === 0 ? aParts : bParts).push(bx);
           }
         }
       }
 
-      // Slightly glossy translucent stretch wrap around main stack
-      const wrap = new THREE.Mesh(new THREE.BoxGeometry(1.16, loadHeight - 0.02, 0.96), matWrap);
-      wrap.position.set(0, 0.15 + loadHeight / 2, 0);
+      for (const sx of [-0.568, +0.568]) {
+        for (const sz of [-0.468, +0.468]) edgeParts.push(boxAt(0.024, 1.24, 0.024, sx, 0.15 + 0.62, sz));
+      }
+      for (const sx of [-0.28, +0.28]) {
+        strapParts.push(boxAt(0.018, 0.008, 0.96, sx, 0.15 + 1.255, 0));
+        strapParts.push(boxAt(0.018, 1.25, 0.008, sx, 0.15 + 0.625, -0.478));
+        strapParts.push(boxAt(0.018, 1.25, 0.008, sx, 0.15 + 0.625, +0.478));
+      }
+
+      g.add(
+        new THREE.Mesh(mergeGeometries(aParts), mat.cartonA),
+        new THREE.Mesh(mergeGeometries(bParts), mat.cartonB),
+        new THREE.Mesh(mergeGeometries(edgeParts), mat.edgeProtector),
+        new THREE.Mesh(mergeGeometries(strapParts), mat.strapBlack)
+      );
+
+      const wrapH = 3 * cH - 0.02;
+      const wrap = new THREE.Mesh(new THREE.BoxGeometry(1.16, wrapH, 0.96), mat.wrap);
+      wrap.position.set(0, 0.15 + wrapH / 2, 0);
       g.add(wrap);
 
-      // White side barcode label on the +Z face (aimed toward the portal exit label scanner)
-      const labelMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.18), matSideLabel);
-      labelMesh.position.set(-0.28, 0.15 + 0.42, 0.486);
-      g.add(labelMesh);
+      // White SSCC barcode shipping label on +Z side face
+      const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.14), mat.labelWhite);
+      lbl.position.set(-0.22, 0.15 + 0.52, 0.486);
+      g.add(lbl);
+      for (let b = -3; b <= 3; b++) {
+        const bar = new THREE.Mesh(new THREE.PlaneGeometry(b % 2 === 0 ? 0.010 : 0.006, 0.075), mat.barcodeDark);
+        bar.position.set(-0.22 + b * 0.018, 0.15 + 0.52, 0.488);
+        g.add(bar);
+      }
 
-      return { group: g, loadHeight, overhangInfo };
+      return g;
     }
 
-    // -------------------------------------------------------------------------
-    // 11. SIMULATION STATE & DETERMINISTIC 15-SECOND PALLET CYCLE
-    // -------------------------------------------------------------------------
+    const activeGoodPallet = createPalletLoad(false);
+    const activeRejectPallet = createPalletLoad(true);
+    const stagedRejectPallet = createPalletLoad(true);
+    activeGoodPallet.visible = false;
+    activeRejectPallet.visible = false;
+    stagedRejectPallet.position.set(TURN_X, TOR_Y, 6.15);
+    stagedRejectPallet.rotation.y = -Math.PI / 2;
+    stagedRejectPallet.visible = false;
+    scene.add(activeGoodPallet, activeRejectPallet, stagedRejectPallet);
+
+    // =========================================================================
+    // 11. DETERMINISTIC 60 s SIMULATION (4 pallets x 15 s)
+    // =========================================================================
     const state = {
+      simTime: 0.0,
       playing: true,
       speed: 1.0,
-      simTime: 2.2, // Start with Pallet #1 approaching the check portal
-      stepStopAt: null,
-      labelsOn: true,
-      rejectRatePct: 4, // Default 4% DC-2 assumption (1 in 4 demo cadence)
-      forceNextReject: false,
-      passedCount: 0,
-      rejectedCount: 0,
-      nextPalletNum: 1,
+      rejectRate: 4,
+      forcedSlots: new Set(),
+      cutaway: false,
+      labelsOn: false
     };
 
-    const activePallets = []; // pallets currently in the scene
-    let parkedRejectPallet = null;
-    let lastScreenKey = '';
+    const PALLET_WEIGHTS = [642, 588, 715, 664];
+
+    function isSlotReject(slotIdx) {
+      if (state.forcedSlots.has(slotIdx)) return true;
+      if (slotIdx === 3) return state.rejectRate > 0;
+      if (state.rejectRate >= 8 && slotIdx === 1) return true;
+      if (state.rejectRate === 10 && slotIdx === 2) return true;
+      return false;
+    }
 
     function smoothstep(a, b, x) {
-      const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-      return t * t * (3 - 2 * t);
+      const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return u * u * (3 - 2 * u);
     }
 
-    function shouldRejectPallet(palletNum) {
-      if (state.forceNextReject) {
-        state.forceNextReject = false;
-        syncUI();
-        return true;
-      }
-      if (state.rejectRatePct <= 0) return false;
-      // At default 4% (DC-2 assumption), every 4th load rejects as specified;
-      // scaling slider 1..10% adjusts cadence cleanly (e.g. 8% -> 1 in 2, 2% -> 1 in 8).
-      const interval = Math.max(2, Math.round(16 / state.rejectRatePct));
-      return (palletNum % interval === 0);
-    }
+    const elPass = document.getElementById('kpi-pass');
+    const elRej = document.getElementById('kpi-rej');
+    const elCard = document.getElementById('status-card');
+    const elCardTag = document.getElementById('card-tag');
+    const elPhase = document.getElementById('phase');
+    const elChecks = document.getElementById('card-checks');
+    const elCardSub = document.getElementById('card-sub');
+    const elSeek = document.getElementById('seek');
+    const elClock = document.getElementById('clock');
 
-    function spawnPallet(spawnTime) {
-      const id = state.nextPalletNum++;
-      const isReject = shouldRejectPallet(id);
-      // Vary load height between 1.20 m and 1.50 m
-      const heights = [1.20, 1.32, 1.44, 1.26, 1.50];
-      const loadH = heights[id % heights.length];
-      const weightKg = Math.round(520 + (loadH - 1.20) * 480 + (id % 4) * 28);
+    function updateSimulation(nowMs) {
+      const tMod = ((state.simTime % CYCLE_T) + CYCLE_T) % CYCLE_T;
+      const cycleNum = Math.floor(state.simTime / CYCLE_T);
+      const slotIdx = Math.floor(tMod / SLOT_T);
+      const u = tMod - slotIdx * SLOT_T;
 
-      const built = createPalletLoad(loadH, isReject, id);
-      built.group.position.set(MAIN_X_START + 0.5, ROLLER_Y, 0);
-      scene.add(built.group);
+      const isReject = isSlotReject(slotIdx);
+      const weightKg = PALLET_WEIGHTS[slotIdx];
+      const activePallet = isReject ? activeRejectPallet : activeGoodPallet;
+      const otherPallet = isReject ? activeGoodPallet : activeRejectPallet;
+      otherPallet.visible = false;
+      activePallet.visible = true;
 
-      activePallets.push({
-        id,
-        spawnTime,
-        isReject,
-        loadH,
-        weightKg,
-        counted: false,
-        mesh: built.group,
-        overhangInfo: built.overhangInfo,
-      });
-    }
+      let px = -5.4, pz = 0, pyaw = 0;
+      let turnAngle = 0;
+      let hmiMode = 'idle';
+      let phaseDesc = 'Rolling along infeed roller conveyor';
+      let beaconOn = false;
+      let showScan = false;
+      let showBBox = false;
+      let labelFlash = false;
 
-    // Spawn Pallet #1 at t = 0 so it's immediately visible rolling in
-    spawnPallet(0.0);
-    let nextSpawnTime = CYCLE_SEC;
-
-    function updateSimulation(t) {
-      // Spawn new pallet every 15.0 s
-      while (t >= nextSpawnTime) {
-        spawnPallet(nextSpawnTime);
-        nextSpawnTime += CYCLE_SEC;
-      }
-
-      let turntableAngle = 0.0;
-      let scanPlaneVisible = false;
-      let scanPlaneY = topBarY;
-      let lcFlashing = false;
-      let contourVisible = false;
-      let contourIsReject = false;
-      let contourLoadH = 1.25;
-      let contourOverhang = null;
-      let beaconFlash = false;
-      let labelBeamActive = false;
-
-      let screenState = 'idle';
-      let screenWeight = 640;
-      let screenId = 1;
-
-      for (let i = activePallets.length - 1; i >= 0; i--) {
-        const p = activePallets[i];
-        const age = t - p.spawnTime;
-
-        if (age < 0) continue;
-
-        // --- Phase 1: Roll into portal (0.0 .. 4.0 s) ---
-        if (age < 4.0) {
-          const u = smoothstep(0.0, 4.0, age);
-          p.mesh.position.set(THREE.MathUtils.lerp(MAIN_X_START + 0.55, PORTAL_X, u), ROLLER_Y, 0);
-          p.mesh.rotation.set(0, 0, 0);
+      if (u < 3.0) {
+        const k = smoothstep(0.0, 3.0, u);
+        px = -5.4 + (-1.2 - (-5.4)) * k;
+        pz = 0;
+        hmiMode = 'idle';
+        phaseDesc = 'Conveying timber pallet onto isolated weigh section';
+      } else if (u < 6.2) {
+        px = PORTAL_X;
+        pz = 0;
+        showScan = true;
+        const scanU = smoothstep(3.0, 5.0, u);
+        scanPlane.position.y = 2.40 - (2.40 - TOR_Y) * scanU;
+        if (u < 5.0) {
+          hmiMode = 'scanning';
+          phaseDesc = 'Sweeping contour light curtains, load cells & vision cameras';
+        } else {
+          showBBox = true;
+          hmiMode = isReject ? 'reject' : 'pass';
+          beaconOn = isReject;
+          phaseDesc = isReject
+            ? 'CONTOUR FAIL: +0.15 m carton overhang detected — routing to reject spur'
+            : 'All checks passed (weight, SSCC label, contour envelope)';
         }
-        // --- Phase 2: Stop & Scan under portal (4.0 .. 7.8 s) ---
-        else if (age < 7.8) {
-          p.mesh.position.set(PORTAL_X, ROLLER_Y, 0);
-          p.mesh.rotation.set(0, 0, 0);
-
-          if (age < 6.2) {
-            // Sweeping translucent scan plane from top horizontal bar down to roller top
-            const su = Math.max(0, Math.min(1, (age - 4.15) / 1.95));
-            scanPlaneVisible = true;
-            scanPlaneY = THREE.MathUtils.lerp(topBarY - 0.04, ROLLER_Y + 0.04, su);
-            lcFlashing = true;
-            screenState = 'scanning';
-            screenId = p.id;
-          }
-          if (age >= 5.7) {
-            // Draw clean contour outline box around load
-            contourVisible = true;
-            contourIsReject = p.isReject;
-            contourLoadH = p.loadH;
-            contourOverhang = p.overhangInfo;
-
-            if (!p.counted) {
-              p.counted = true;
-              if (p.isReject) state.rejectedCount++;
-              else state.passedCount++;
-              elCountPass.textContent = `${state.passedCount}`;
-              elCountRej.textContent = `${state.rejectedCount}`;
-            }
-
-            screenState = p.isReject ? 'fail' : 'pass';
-            screenWeight = p.weightKg;
-            screenId = p.id;
-            if (p.isReject) beaconFlash = true;
-          }
-        }
-        // --- Phase 3: Roll from portal to turntable (7.8 .. 10.6 s) ---
-        else if (age < 10.6) {
-          const u = smoothstep(7.8, 10.6, age);
-          const px = THREE.MathUtils.lerp(PORTAL_X, TURNTABLE_X, u);
-          p.mesh.position.set(px, ROLLER_Y, 0);
-          p.mesh.rotation.set(0, 0, 0);
-
-          if (Math.abs(px - scannerX) < 0.42) labelBeamActive = true;
-          screenState = p.isReject ? 'fail' : 'pass';
-          screenWeight = p.weightKg;
-          screenId = p.id;
-          if (p.isReject) beaconFlash = true;
-        }
-        // --- Phase 4A: Good pallet rolls straight on (10.6 .. 14.4 s) ---
-        else if (!p.isReject) {
-          if (age < 14.4) {
-            const u = (age - 10.6) / 3.8;
-            const px = THREE.MathUtils.lerp(TURNTABLE_X, MAIN_X_END + 0.55, u);
-            p.mesh.position.set(px, ROLLER_Y, 0);
-            p.mesh.rotation.set(0, 0, 0);
-          } else {
-            scene.remove(p.mesh);
-            activePallets.splice(i, 1);
-          }
-        }
-        // --- Phase 4B: Reject pallet turns 90° on turntable & rolls down 6 m reject spur ---
-        else {
-          if (age < 12.4) {
-            // Rotate turntable 0 -> -90 deg (-PI/2)
-            const u = smoothstep(10.6, 12.4, age);
-            const ang = -u * (Math.PI / 2);
-            turntableAngle = ang;
-            p.mesh.position.set(TURNTABLE_X, ROLLER_Y, 0);
-            p.mesh.rotation.set(0, ang, 0);
-            beaconFlash = true;
-            screenState = 'fail';
-            screenId = p.id;
-          } else if (age < 17.6) {
-            // Roll down 6 m reject spur along +Z from Z = 0.00 to Z = +6.25 m
-            const u = smoothstep(12.4, 17.6, age);
-            const pz = THREE.MathUtils.lerp(0.0, SPUR_Z1 - 0.65, u);
-            p.mesh.position.set(TURNTABLE_X, ROLLER_Y, pz);
-            p.mesh.rotation.set(0, -Math.PI / 2, 0);
-
-            // Once pallet clears turntable (Z > 1.55 m, age > 14.2 s), smoothly return turntable to 0°
-            if (age < 14.2) {
-              turntableAngle = -Math.PI / 2;
-            } else if (age < 15.8) {
-              const ru = smoothstep(14.2, 15.8, age);
-              turntableAngle = -(1.0 - ru) * (Math.PI / 2);
-            }
-            if (age < 14.2) beaconFlash = true;
-          } else {
-            // Park rejected pallet at the AMR pickup end of the spur (replace previous parked reject)
-            if (parkedRejectPallet && parkedRejectPallet !== p.mesh) {
-              scene.remove(parkedRejectPallet);
-            }
-            parkedRejectPallet = p.mesh;
-            parkedRejectPallet.position.set(TURNTABLE_X, ROLLER_Y, SPUR_Z1 - 0.65);
-            parkedRejectPallet.rotation.set(0, -Math.PI / 2, 0);
-            activePallets.splice(i, 1);
-          }
-        }
-      }
-
-      // Apply turntable rotation
-      turntablePivot.rotation.y = turntableAngle;
-
-      // Apply scan plane & flashing light-curtain red emitter dots
-      scanPlane.visible = scanPlaneVisible;
-      scanPlane.position.y = scanPlaneY;
-      if (lcFlashing) {
-        const flash = 0.5 + 0.5 * Math.sin(t * 28.0);
-        emitterMat.emissiveIntensity = 0.4 + 1.4 * flash;
+      } else if (u < 9.0) {
+        const k = smoothstep(6.2, 9.0, u);
+        px = PORTAL_X + (TURN_X - PORTAL_X) * k;
+        pz = 0;
+        hmiMode = isReject ? 'reject' : 'pass';
+        beaconOn = isReject;
+        if (Math.abs(px - (-0.15)) < 0.45) labelFlash = true;
+        phaseDesc = isReject
+          ? 'Advancing rejected load onto turntable for 90° divert'
+          : 'Scanning SSCC side label & advancing to turntable';
       } else {
-        emitterMat.emissiveIntensity = 0.35;
+        hmiMode = isReject ? 'reject' : 'pass';
+        if (!isReject) {
+          const k = smoothstep(9.0, 14.5, u);
+          px = TURN_X + (5.4 - TURN_X) * k;
+          pz = 0;
+          activePallet.visible = u < 14.6;
+          phaseDesc = 'Turntable aligned 0° — conveying straight to pallet exchange';
+        } else {
+          beaconOn = u < 13.8;
+          if (u < 11.0) {
+            const k = smoothstep(9.0, 11.0, u);
+            turnAngle = -Math.PI / 2 * k;
+            px = TURN_X;
+            pz = 0;
+            pyaw = turnAngle;
+            phaseDesc = 'Turntable rotating 90° toward reject spur';
+          } else {
+            const kRoll = smoothstep(11.0, 13.8, u);
+            px = TURN_X;
+            pz = 6.15 * kRoll;
+            pyaw = -Math.PI / 2;
+            if (u < 12.2) turnAngle = -Math.PI / 2;
+            else if (u < 14.2) turnAngle = -Math.PI / 2 * (1.0 - smoothstep(12.2, 14.2, u));
+            else turnAngle = 0;
+            phaseDesc = u < 13.8
+              ? 'Conveying rejected pallet down 6 m reject spur'
+              : 'Rejected pallet staged at AMR pickup point';
+          }
+        }
       }
 
-      // Apply contour outline wireframe boxes
-      contourMainBox.visible = contourVisible;
-      if (contourVisible) {
-        contourMainBox.scale.set(1.22, contourLoadH + 0.16, 1.02);
-        contourMainBox.position.set(0, ROLLER_Y + (contourLoadH + 0.16) / 2, 0);
+      activePallet.position.set(px, TOR_Y, pz);
+      activePallet.rotation.set(0, pyaw, 0);
+      turntableDeck.rotation.y = turnAngle;
+
+      const hasPriorReject = state.simTime >= 13.8 && (cycleNum > 0 || (slotIdx > 0 && Array.from({ length: slotIdx }, (_, i) => isSlotReject(i)).some(Boolean)));
+      stagedRejectPallet.visible = hasPriorReject && !(isReject && u >= 11.0);
+
+      scanPlane.visible = showScan && u < 5.0;
+      bboxNormal.visible = showBBox;
+      bboxNormal.material.color.set(isReject ? '#FFB020' : '#1FB37A');
+      bboxOverhang.visible = showBBox && isReject;
+
+      const flash = 0.5 + 0.5 * Math.sin(nowMs * 0.016);
+      mat.lcDot.emissiveIntensity = showScan ? (0.6 + 0.9 * flash) : 0.25;
+      mat.camLed.color.set(beaconOn ? '#FFB020' : '#1FB37A');
+      mat.camLed.emissive.set(beaconOn ? '#FFB020' : '#1FB37A');
+      mat.beacon.emissiveIntensity = beaconOn ? (0.4 + 1.4 * flash) : 0.0;
+      mat.labelBeam.opacity = labelFlash ? 0.65 : 0.0;
+
+      let passed = 0, rejected = 0;
+      let perCyclePass = 0, perCycleRej = 0;
+      for (let i = 0; i < 4; i++) {
+        if (isSlotReject(i)) perCycleRej++;
+        else perCyclePass++;
+      }
+      passed += cycleNum * perCyclePass;
+      rejected += cycleNum * perCycleRej;
+      for (let i = 0; i < slotIdx; i++) {
+        if (isSlotReject(i)) rejected++;
+        else passed++;
+      }
+      if (u >= 5.0) {
+        if (isReject) rejected++;
+        else passed++;
       }
 
-      contourOverhangGroup.visible = contourVisible && contourIsReject && contourOverhang !== null;
-      if (contourOverhangGroup.visible) {
-        contourOverhangGroup.scale.set(contourOverhang.l + 0.03, contourOverhang.h + 0.03, contourOverhang.w + 0.03);
-        contourOverhangGroup.position.set(contourOverhang.x, ROLLER_Y + contourOverhang.y, contourOverhang.z);
-      }
+      elPass.textContent = `${passed}`;
+      elRej.textContent = `${rejected}`;
 
-      // Apply amber beacon flash
-      if (beaconFlash) {
-        const pulse = 0.5 + 0.5 * Math.sin(t * 14.0);
-        beaconMat.emissiveIntensity = 0.25 + 1.75 * pulse;
+      updateHmiScreen(hmiMode, slotIdx + 1, weightKg, isReject);
+      elCard.classList.toggle('reject', hmiMode === 'reject');
+      elCardTag.textContent = `PALLET #${slotIdx + 1} · ${hmiMode === 'reject' ? 'CONTOUR REJECT' : hmiMode === 'pass' ? 'PASS' : 'INBOUND CHECK'}`;
+      elPhase.textContent = phaseDesc;
+      elCardSub.textContent = `Reject rate: ${state.rejectRate}% · 15 s/pallet`;
+
+      if (hmiMode === 'pass') {
+        elChecks.innerHTML = '<span class="chk-ok">WEIGHT ✓</span><span class="chk-ok">LABEL ✓</span><span class="chk-ok">CONTOUR ✓</span>';
+      } else if (hmiMode === 'reject') {
+        elChecks.innerHTML = '<span class="chk-ok">WEIGHT ✓</span><span class="chk-ok">LABEL ✓</span><span class="chk-fail">CONTOUR ✕</span>';
       } else {
-        beaconMat.emissiveIntensity = 0.10;
+        elChecks.innerHTML = '<span class="chk-wait">WEIGHT —</span><span class="chk-wait">LABEL —</span><span class="chk-wait">CONTOUR —</span>';
       }
 
-      // Apply label scanner green laser flash
-      scannerBeamMat.opacity = labelBeamActive ? 0.32 : 0.0;
-      scannerLedMat.emissiveIntensity = labelBeamActive ? 1.5 : 0.25;
-
-      // Update HMI screen only when status changes
-      const screenKey = `${screenState}-${screenId}-${screenWeight}`;
-      if (screenKey !== lastScreenKey) {
-        lastScreenKey = screenKey;
-        drawStatusScreen(screenState, screenWeight, screenId);
-      }
+      elSeek.value = tMod.toFixed(2);
+      elClock.textContent = `${tMod.toFixed(1).padStart(4, '0')}s / 60.0s`;
     }
 
-    // -------------------------------------------------------------------------
-    // 12. 3D LABELS (9 REQUIRED, NON-OVERLAPPING)
-    // -------------------------------------------------------------------------
-    const labelsSvg = document.getElementById('labels-svg');
-    const labelsContainer = document.getElementById('labels-container');
+    // =========================================================================
+    // 12. CAMERA PRESETS & NON-OVERLAPPING LABELS
+    // =========================================================================
+    const CAM_PRESETS = {
+      overview:  { pos: [-7.8, 6.2, 11.4], target: [0.6, 1.0, 1.6] },
+      portal:    { pos: [-3.4, 2.5, 4.4],  target: [-1.1, 1.35, 0.0] },
+      weigh:     { pos: [1.6, 1.7, 3.6],   target: [-0.8, 0.85, 0.2] },
+      turntable: { pos: [5.4, 3.2, 4.6],   target: [2.4, 0.90, 0.6] },
+      spur:      { pos: [7.2, 3.8, 8.8],   target: [2.4, 0.85, 4.4] }
+    };
+
+    let camAnim = null;
+    function setCameraPreset(key, instant = false) {
+      const p = CAM_PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.cam === key));
+      if (instant) {
+        camera.position.set(...p.pos);
+        controls.target.set(...p.target);
+        controls.update();
+        camAnim = null;
+      } else {
+        camAnim = {
+          sPos: camera.position.clone(),
+          ePos: new THREE.Vector3(...p.pos),
+          sTgt: controls.target.clone(),
+          eTgt: new THREE.Vector3(...p.target),
+          u: 0
+        };
+      }
+    }
 
     const labelDefs = [
-      { id: 'portal',  text: 'Check portal',     anchor: new THREE.Vector3(PORTAL_X, PORTAL_H + 0.08, 0.0), offsetY: -44 },
-      { id: 'curtain', text: 'Light curtains',   anchor: new THREE.Vector3(PORTAL_X, 1.50, 0.85),           offsetY: 36 },
-      { id: 'cameras', text: 'Cameras',          anchor: new THREE.Vector3(PORTAL_X + 0.32, 2.30, 0.74),    offsetY: -36 },
-      { id: 'weigh',   text: 'Weigh section',    anchor: new THREE.Vector3(PORTAL_X - 0.55, 0.36, 0.65),    offsetY: 46 },
-      { id: 'scanner', text: 'Label scanner',    anchor: new THREE.Vector3(scannerX, 1.15, scannerZ - 0.12), offsetY: 34 },
-      { id: 'screen',  text: 'Status screen',    anchor: new THREE.Vector3(screenX, 1.92, screenZ),         offsetY: -40 },
-      { id: 'tt',      text: 'Turntable',        anchor: new THREE.Vector3(TURNTABLE_X, 0.54, -0.75),       offsetY: -48 },
-      { id: 'spur',    text: 'Reject spur',      anchor: new THREE.Vector3(TURNTABLE_X, 0.54, 3.80),        offsetY: -42 },
-      { id: 'pickup',  text: 'AMR pickup point', anchor: new THREE.Vector3(TURNTABLE_X, 0.08, pickupCenterZ), offsetY: 42 },
+      { text: 'Check portal',     pos: new THREE.Vector3(PORTAL_X, 2.95, 0.0) },
+      { text: 'Light curtains',   pos: new THREE.Vector3(PORTAL_X, 1.55, 0.86) },
+      { text: 'Cameras',          pos: new THREE.Vector3(PORTAL_X + 0.25, 2.35, -0.78) },
+      { text: 'Weigh section',    pos: new THREE.Vector3(PORTAL_X, 0.35, 0.78) },
+      { text: 'Label scanner',    pos: new THREE.Vector3(-0.15, 1.35, 0.92) },
+      { text: 'Status screen',    pos: new THREE.Vector3(0.35, 1.92, 1.45) },
+      { text: 'Turntable',        pos: new THREE.Vector3(TURN_X, 0.85, -0.85) },
+      { text: 'Reject spur',      pos: new THREE.Vector3(TURN_X, 0.85, 4.00) },
+      { text: 'AMR pickup point', pos: new THREE.Vector3(TURN_X, 0.45, 7.75) }
     ];
 
-    const labelEls = labelDefs.map((def) => {
-      const el = document.createElement('div');
-      el.className = 'scene-label';
-      el.textContent = def.text;
-      labelsContainer.appendChild(el);
-
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('stroke', '#8A939C');
-      line.setAttribute('stroke-width', '1.2');
-      labelsSvg.appendChild(line);
-
-      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      dot.setAttribute('r', '3');
-      dot.setAttribute('fill', '#1F2933');
-      labelsSvg.appendChild(dot);
-
-      return { def, el, line, dot, sx: 0, sy: 0, lx: 0, ly: 0, w: 100, h: 24 };
+    const labelsEl = document.getElementById('labels');
+    const labelSpans = labelDefs.map((d) => {
+      const sp = document.createElement('span');
+      sp.textContent = d.text;
+      labelsEl.appendChild(sp);
+      return sp;
     });
 
-    const _proj = new THREE.Vector3();
+    const projV = new THREE.Vector3();
     function updateLabels() {
-      if (!state.labelsOn) {
-        labelsSvg.style.display = 'none';
-        labelsContainer.style.display = 'none';
-        return;
-      }
-      labelsSvg.style.display = 'block';
-      labelsContainer.style.display = 'block';
+      if (!state.labelsOn) return;
+      const w = container.clientWidth, h = container.clientHeight;
+      const placed = [];
 
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const panelRect = document.getElementById('control-panel').getBoundingClientRect();
-
-      const active = [];
-      for (const item of labelEls) {
-        _proj.copy(item.def.anchor).project(camera);
-        if (_proj.z > 1.0) {
-          item.el.style.transform = 'translate3d(-9999px, -9999px, 0)';
-          item.line.setAttribute('visibility', 'hidden');
-          item.dot.setAttribute('visibility', 'hidden');
-          continue;
+      labelDefs.forEach((d, idx) => {
+        projV.copy(d.pos).project(camera);
+        const sx = (projV.x * 0.5 + 0.5) * w;
+        const sy = (-projV.y * 0.5 + 0.5) * h;
+        const oob = projV.z > 1 || projV.z < 0 || sx < 48 || sx > w - 48 || sy < 72 || sy > h - 68;
+        const overlap = placed.some(([px, py]) => Math.abs(px - sx) < 118 && Math.abs(py - sy) < 28);
+        const sp = labelSpans[idx];
+        sp.hidden = oob || overlap;
+        if (!sp.hidden) {
+          placed.push([sx, sy]);
+          sp.style.left = `${sx}px`;
+          sp.style.top = `${sy}px`;
         }
-        item.sx = (_proj.x * 0.5 + 0.5) * w;
-        item.sy = (-_proj.y * 0.5 + 0.5) * h;
-        item.w = item.el.offsetWidth || 105;
-        item.h = item.el.offsetHeight || 24;
-        item.lx = Math.max(panelRect.right + 12, Math.min(w - item.w - 12, item.sx - item.w / 2));
-        item.ly = Math.max(12, Math.min(h - item.h - 44, item.sy + item.def.offsetY));
-        active.push(item);
-      }
-
-      // Iterative separation so labels never overlap each other
-      const pad = 6;
-      for (let pass = 0; pass < 10; pass++) {
-        for (let i = 0; i < active.length; i++) {
-          for (let j = i + 1; j < active.length; j++) {
-            const a = active[i];
-            const b = active[j];
-            const overlapX = a.lx < b.lx + b.w + pad && a.lx + a.w + pad > b.lx;
-            const overlapY = a.ly < b.ly + b.h + pad && a.ly + a.h + pad > b.ly;
-            if (overlapX && overlapY) {
-              const push = (a.h + pad - Math.abs(a.ly - b.ly)) * 0.55;
-              if (a.ly <= b.ly) {
-                a.ly = Math.max(12, a.ly - push);
-                b.ly = Math.min(h - b.h - 44, b.ly + push);
-              } else {
-                b.ly = Math.max(12, b.ly - push);
-                a.ly = Math.min(h - a.h - 44, a.ly + push);
-              }
-            }
-          }
-        }
-      }
-
-      for (const item of active) {
-        item.el.style.transform = `translate3d(${item.lx.toFixed(1)}px, ${item.ly.toFixed(1)}px, 0)`;
-        const cx = item.lx + item.w / 2;
-        const cy = item.ly + (item.sy > item.ly + item.h / 2 ? item.h : 0);
-        item.line.setAttribute('x1', item.sx.toFixed(1));
-        item.line.setAttribute('y1', item.sy.toFixed(1));
-        item.line.setAttribute('x2', cx.toFixed(1));
-        item.line.setAttribute('y2', cy.toFixed(1));
-        item.line.setAttribute('visibility', 'visible');
-
-        item.dot.setAttribute('cx', item.sx.toFixed(1));
-        item.dot.setAttribute('cy', item.sy.toFixed(1));
-        item.dot.setAttribute('visibility', 'visible');
-      }
+      });
     }
 
-    // -------------------------------------------------------------------------
-    // 13. UI CONTROLS
-    // -------------------------------------------------------------------------
-    const elReadout = document.getElementById('cycle-readout');
-    const btnPlay = document.getElementById('btn-play');
-    const btnStep = document.getElementById('btn-step');
-    const btnReset = document.getElementById('btn-reset');
-    const btnLabels = document.getElementById('btn-labels');
-    const sliderRate = document.getElementById('slider-rate');
-    const valRate = document.getElementById('val-rate');
-    const rateSub = document.getElementById('rate-sub');
-    const btnForce = document.getElementById('btn-force');
-    const elCountPass = document.getElementById('count-pass');
-    const elCountRej = document.getElementById('count-rej');
-    const speedBtns = document.querySelectorAll('.speed-btn');
+    // =========================================================================
+    // 13. UI EVENTS
+    // =========================================================================
+    document.querySelectorAll('nav button').forEach((b) => {
+      b.addEventListener('click', () => setCameraPreset(b.dataset.cam));
+    });
+    document.getElementById('reset').addEventListener('click', () => setCameraPreset('overview'));
 
-    function syncUI() {
-      btnPlay.textContent = state.playing ? 'Pause' : 'Play';
-      btnPlay.classList.toggle('active', state.playing);
-
-      btnLabels.textContent = state.labelsOn ? 'On' : 'Off';
-      btnLabels.classList.toggle('on', state.labelsOn);
-
-      speedBtns.forEach((b) => {
-        b.classList.toggle('active', parseFloat(b.dataset.speed) === state.speed);
-      });
-
-      valRate.textContent = `${state.rejectRatePct}%`;
-      if (state.rejectRatePct === 4) {
-        rateSub.textContent = 'DC-2 assumption (1 in 4 demo)';
-      } else if (state.rejectRatePct === 0) {
-        rateSub.textContent = 'DC-2 assumption (0% rejects)';
-      } else {
-        const inv = Math.max(2, Math.round(16 / state.rejectRatePct));
-        rateSub.textContent = `DC-2 assumption (1 in ${inv} demo)`;
-      }
-
-      btnForce.textContent = state.forceNextReject ? 'Reject queued (next pallet)' : 'Force a reject';
-      btnForce.classList.toggle('queued', state.forceNextReject);
-    }
-
-    btnPlay.addEventListener('click', () => {
-      state.playing = !state.playing;
-      state.stepStopAt = null;
-      syncUI();
+    const elRate = document.getElementById('rejectRate');
+    const elRateVal = document.getElementById('rateVal');
+    elRate.addEventListener('input', () => {
+      state.rejectRate = parseInt(elRate.value, 10);
+      elRateVal.textContent = `${state.rejectRate}%`;
+      updateSimulation(performance.now());
     });
 
-    btnStep.addEventListener('click', () => {
-      state.playing = true;
-      state.stepStopAt = state.simTime + CYCLE_SEC;
-      syncUI();
+    const elForce = document.getElementById('forceReject');
+    elForce.addEventListener('click', () => {
+      const tMod = ((state.simTime % CYCLE_T) + CYCLE_T) % CYCLE_T;
+      const slotIdx = Math.floor(tMod / SLOT_T);
+      const u = tMod - slotIdx * SLOT_T;
+      const targetSlot = u < 5.0 ? slotIdx : (slotIdx + 1) % 4;
+      state.forcedSlots.add(targetSlot);
+      elForce.classList.add('armed');
+      setTimeout(() => elForce.classList.remove('armed'), 900);
+      updateSimulation(performance.now());
     });
 
-    btnReset.addEventListener('click', () => {
-      camera.position.copy(DEFAULT_CAM_POS);
-      controls.target.copy(DEFAULT_CAM_TARGET);
-      controls.update();
+    const elCutaway = document.getElementById('cutaway');
+    elCutaway.addEventListener('click', () => {
+      state.cutaway = !state.cutaway;
+      elCutaway.classList.toggle('on', state.cutaway);
+      mat.portalCut.transparent = state.cutaway;
+      mat.portalCut.opacity = state.cutaway ? 0.24 : 1.0;
+      mat.portalCut.depthWrite = !state.cutaway;
+      mat.portalCut.needsUpdate = true;
     });
 
-    speedBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.speed = parseFloat(btn.dataset.speed);
-        syncUI();
-      });
-    });
-
-    btnLabels.addEventListener('click', () => {
+    const elTags = document.getElementById('tags');
+    elTags.addEventListener('click', () => {
       state.labelsOn = !state.labelsOn;
-      syncUI();
+      elTags.classList.toggle('on', state.labelsOn);
+      labelsEl.hidden = !state.labelsOn;
     });
 
-    sliderRate.addEventListener('input', () => {
-      state.rejectRatePct = parseInt(sliderRate.value, 10);
-      syncUI();
+    const elPlay = document.getElementById('play');
+    elPlay.addEventListener('click', () => {
+      state.playing = !state.playing;
+      elPlay.textContent = state.playing ? 'Ⅱ Pause' : '▶ Play';
     });
 
-    btnForce.addEventListener('click', () => {
-      state.forceNextReject = true;
-      syncUI();
+    document.getElementById('step').addEventListener('click', () => {
+      state.playing = false;
+      elPlay.textContent = '▶ Play';
+      const tMod = ((state.simTime % CYCLE_T) + CYCLE_T) % CYCLE_T;
+      const slotIdx = Math.floor(tMod / SLOT_T);
+      const u = tMod - slotIdx * SLOT_T;
+      const marks = [3.0, 5.2, 9.0, 11.2, 15.0];
+      const nextU = marks.find((m) => m > u + 0.25) ?? 15.0;
+      state.simTime += (nextU - u);
+      updateSimulation(performance.now());
     });
 
-    // -------------------------------------------------------------------------
-    // 14. RESIZE & MAIN ANIMATION LOOP
-    // -------------------------------------------------------------------------
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
+    document.getElementById('speed').addEventListener('change', (e) => {
+      state.speed = parseFloat(e.target.value);
+    });
+
+    elSeek.addEventListener('input', () => {
+      state.playing = false;
+      elPlay.textContent = '▶ Play';
+      const base = Math.floor(state.simTime / CYCLE_T) * CYCLE_T;
+      state.simTime = base + parseFloat(elSeek.value);
+      updateSimulation(performance.now());
+    });
+
+    document.getElementById('restart').addEventListener('click', () => {
+      state.simTime = 0.0;
+      state.forcedSlots.clear();
+      updateSimulation(performance.now());
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && e.target === document.body) {
+        e.preventDefault();
+        elPlay.click();
+      }
+    });
+
+    function onResize() {
+      const w = container.clientWidth, h = container.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / Math.max(1, h);
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+    }
+    window.addEventListener('resize', onResize);
 
-    let lastTime = performance.now();
+    // =========================================================================
+    // 14. MAIN ANIMATION LOOP
+    // =========================================================================
+    let lastNow = performance.now();
+
     function animate(now) {
       requestAnimationFrame(animate);
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
+      const dt = Math.min(0.05, (now - lastNow) / 1000);
+      lastNow = now;
 
       if (state.playing) {
         state.simTime += dt * state.speed;
-        if (state.stepStopAt !== null && state.simTime >= state.stepStopAt) {
-          state.simTime = state.stepStopAt;
-          state.playing = false;
-          state.stepStopAt = null;
-          syncUI();
-        }
-        updateSimulation(state.simTime);
-        const loopSec = ((state.simTime % CYCLE_SEC) + CYCLE_SEC) % CYCLE_SEC;
-        elReadout.textContent = `${loopSec.toFixed(1)} / ${CYCLE_SEC.toFixed(1)} s`;
       }
 
-      if (controls.target.y < 0.35) controls.target.y = 0.35;
-      if (camera.position.y < 0.45) camera.position.y = 0.45;
-      controls.update();
+      updateSimulation(now);
 
-      renderer.render(scene, camera);
+      if (camAnim) {
+        camAnim.u = Math.min(1, camAnim.u + dt * 2.8);
+        const k = camAnim.u * camAnim.u * (3 - 2 * camAnim.u);
+        camera.position.lerpVectors(camAnim.sPos, camAnim.ePos, k);
+        controls.target.lerpVectors(camAnim.sTgt, camAnim.eTgt, k);
+        if (camAnim.u >= 1) camAnim = null;
+      }
+
+      controls.update();
+      if (controls.target.y < 0.30) controls.target.y = 0.30;
+      if (camera.position.y < 0.30) camera.position.y = 0.30;
+
       updateLabels();
+      renderer.render(scene, camera);
     }
 
-    window.onload = function () {
-      syncUI();
-      updateSimulation(state.simTime);
-      elReadout.textContent = `${(state.simTime % CYCLE_SEC).toFixed(1)} / ${CYCLE_SEC.toFixed(1)} s`;
-      lastTime = performance.now();
+    window.onload = () => {
+      onResize();
+      setCameraPreset('overview', true);
+      updateSimulation(performance.now());
       requestAnimationFrame(animate);
     };
   </script>
