@@ -279,7 +279,7 @@
 </head>
 <body>
   <div id="canvas-container"></div>
-  <div id="labels-layer"></div>
+  
 
   <div id="control-panel">
     <div class="panel-header">
@@ -333,1299 +333,198 @@
   <div id="nav-tips">Left-drag: Orbit &middot; Right-drag: Pan &middot; Scroll: Zoom</div>
   <div id="footer">Ops, Worked Out &middot; S3E01 Automated warehouse overview &middot; Synthetic DC-2 data</div>
 
-  <script type="module">
-    /**
-     * OPS, WORKED OUT — S3E01: DC-2 Automated Distribution Centre Overview & Control Room (High-Density Revision)
-     * Scale: 1 unit = 1 metre, Y-up.
-     *
-     * KEY DIMENSIONS:
-     * - Building footprint: 250 m (West-to-East along X: -125 to +125) x 160 m (North-to-South along Z: -80 to +80)
-     * - Cut-away perimeter walls: 1.5 m high, 0.4 m thick (16 west dock doors, 12 east dock doors)
-     * - Usable clear height: 11.5 m
-     * - AS/RS: 6 parallel North-to-South aisles (~140 m long, Z: -70 to +70, 10 m cross aisles N/S), 10 m high, 12 levels
-     * - Case Buffer: 4 parallel shuttle aisles (~60 m long, 12 levels, height 9.8 m)
-     * - Control room mezzanine: floor at Y = 6.0 m, roof at Y = 9.5 m, above west end of AS/RS (X: -68 to -54, Z: -76 to -64)
-     * - Overhead control lines: Y = 12.0 m from control room to centre of all 8 zones
-     * - Zone X-spans:
-     *     1. Dock in:                  X = -125 to -102 (23 m)
-     *     2. Inbound:                  X = -102 to  -72 (30 m)
-     *     3. Unit-load AS/RS:          X =  -72 to  -12 (60 m)
-     *     4. Depalletising & buffer:   X =  -12 to  +24 (36 m)
-     *     5. Goods to person:          X =  +24 to  +50 (26 m)
-     *     6. Storage by fit:           X =  +50 to  +76 (26 m)
-     *     7. Sort and pack:            X =  +76 to +106 (30 m)
-     *     8. Dock out:                 X = +106 to +125 (19 m)
-     */
-
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-    // -------------------------------------------------------------------------
-    // 1. SCENE, RENDERER, CAMERA & LIGHTING
-    // -------------------------------------------------------------------------
-    const container = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xF4F5F7);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    container.appendChild(renderer.domElement);
-
-    const DEFAULT_CAM_POS = new THREE.Vector3(-165, 118, 185);
-    const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 0, 0);
-
-    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 1400);
-    camera.position.copy(DEFAULT_CAM_POS);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.07;
-    controls.maxPolarAngle = Math.PI * 0.47;
-    controls.minDistance = 18;
-    controls.maxDistance = 420;
-    controls.target.copy(DEFAULT_CAM_TARGET);
-    controls.update();
-
-    const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0xE6E8EB, 1.2);
-    hemiLight.position.set(0, 200, 0);
-    scene.add(hemiLight);
-
-    const dirLight = new THREE.DirectionalLight(0xFFFFFF, 2.0);
-    dirLight.position.set(-110, 165, 120);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 2048;
-    dirLight.shadow.mapSize.height = 2048;
-    dirLight.shadow.camera.near = 40;
-    dirLight.shadow.camera.far = 480;
-    dirLight.shadow.camera.left = -165;
-    dirLight.shadow.camera.right = 165;
-    dirLight.shadow.camera.top = 125;
-    dirLight.shadow.camera.bottom = -125;
-    dirLight.shadow.bias = -0.0005;
-    dirLight.shadow.normalBias = 0.06;
-    scene.add(dirLight);
-
-    // -------------------------------------------------------------------------
-    // 2. PALETTE & SHARED MATERIALS
-    // -------------------------------------------------------------------------
-    const MAT = {
-      wall: new THREE.MeshStandardMaterial({ color: 0xC9CED3, roughness: 0.72, metalness: 0.08 }),
-      frame: new THREE.MeshStandardMaterial({ color: 0xC9CED3, roughness: 0.65, metalness: 0.12 }),
-      steel: new THREE.MeshStandardMaterial({ color: 0x8A939C, roughness: 0.6, metalness: 0.25 }),
-      belt: new THREE.MeshStandardMaterial({ color: 0x3C4855, roughness: 0.8, metalness: 0.05 }),
-      roller: new THREE.MeshStandardMaterial({ color: 0xB8BEC5, roughness: 0.55, metalness: 0.25 }),
-      safetyOrange: new THREE.MeshStandardMaterial({ color: 0xF07C1B, roughness: 0.65, metalness: 0.08 }),
-      robotArm: new THREE.MeshStandardMaterial({ color: 0xD3D8DD, roughness: 0.6, metalness: 0.15 }),
-      rackBlue: new THREE.MeshStandardMaterial({ color: 0x3B82F6, roughness: 0.65, metalness: 0.15 }),
-      rackOrange: new THREE.MeshStandardMaterial({ color: 0xF59E0B, roughness: 0.65, metalness: 0.1 }),
-      cartonA: new THREE.MeshStandardMaterial({ color: 0xC9A27A, roughness: 0.8, metalness: 0.02 }),
-      cartonB: new THREE.MeshStandardMaterial({ color: 0xB58A5F, roughness: 0.8, metalness: 0.02 }),
-      tote: new THREE.MeshStandardMaterial({ color: 0x7D8894, roughness: 0.7, metalness: 0.05 }),
-      timberPallet: new THREE.MeshStandardMaterial({ color: 0xA0763E, roughness: 0.8, metalness: 0.02 }),
-      systemPallet: new THREE.MeshStandardMaterial({ color: 0x2F6FD6, roughness: 0.68, metalness: 0.06 }),
-      forkliftYellow: new THREE.MeshStandardMaterial({ color: 0xE8C400, roughness: 0.62, metalness: 0.1 }),
-      amrLane: new THREE.MeshStandardMaterial({ color: 0xDCEAF9, roughness: 0.8, metalness: 0.0 }),
-      stagingLane: new THREE.MeshStandardMaterial({ color: 0xE2E6EC, roughness: 0.82, metalness: 0.0 }),
-      walkway: new THREE.MeshStandardMaterial({ color: 0xEDF0F3, roughness: 0.85, metalness: 0.0 }),
-      glass: new THREE.MeshStandardMaterial({ color: 0xD8E6F2, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.38 }),
-      statusGreen: new THREE.MeshStandardMaterial({ color: 0x1FB37A, emissive: 0x1FB37A, emissiveIntensity: 0.45, roughness: 0.5 }),
-      statusAmber: new THREE.MeshStandardMaterial({ color: 0xFFB020, emissive: 0xFFB020, emissiveIntensity: 0.5, roughness: 0.5 }),
-      stopRed: new THREE.MeshStandardMaterial({ color: 0xE5484D, roughness: 0.6, metalness: 0.05 }),
-      mintOutline: new THREE.MeshBasicMaterial({ color: 0x1EE3C4 }),
-      container: new THREE.MeshStandardMaterial({ color: 0x6B7A8C, roughness: 0.72, metalness: 0.15 }),
-      trailer: new THREE.MeshStandardMaterial({ color: 0xDFE3E8, roughness: 0.68, metalness: 0.08 }),
-      van: new THREE.MeshStandardMaterial({ color: 0xE8ECEF, roughness: 0.65, metalness: 0.08 }),
-      tire: new THREE.MeshStandardMaterial({ color: 0x2C333A, roughness: 0.85, metalness: 0.05 }),
-    };
-
-    // -------------------------------------------------------------------------
-    // 3. FLOOR WITH 1m GRID TEXTURE
-    // -------------------------------------------------------------------------
-    function createGridFloor() {
-      const size = 128;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#E6E8EB';
-      ctx.fillRect(0, 0, size, size);
-      ctx.strokeStyle = '#D5D9DE';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(0, 0, size, size);
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(600, 600);
-      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-      tex.colorSpace = THREE.SRGBColorSpace;
-
-      const floorGeo = new THREE.PlaneGeometry(600, 600);
-      const floorMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0.0 });
-      const floor = new THREE.Mesh(floorGeo, floorMat);
-      floor.rotation.x = -Math.PI / 2;
-      floor.receiveShadow = true;
-      scene.add(floor);
-    }
-    createGridFloor();
-
-    // Helper for simple box meshes
-    function addBox(w, h, d, x, y, z, mat, cast = true, recv = true, parent = scene) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      m.position.set(x, y, z);
-      m.castShadow = cast;
-      m.receiveShadow = recv;
-      parent.add(m);
-      return m;
-    }
-
-    // -------------------------------------------------------------------------
-    // 4. BUILDING FOOTPRINT, CUT-AWAY WALLS, WALKWAYS & 8 ZONES
-    // -------------------------------------------------------------------------
-    const ZONES = [
-      { id: 0, name: 'Dock in', xMin: -125, xMax: -102, labelPos: [-113.5, 5.5, 0] },
-      { id: 1, name: 'Inbound', xMin: -102, xMax: -72, labelPos: [-87, 5.5, 0] },
-      { id: 2, name: 'AS/RS (6 aisles)', xMin: -72, xMax: -12, labelPos: [-42, 12.5, 0] },
-      { id: 3, name: 'Depalletising and buffer', xMin: -12, xMax: 24, labelPos: [6, 11.0, 0] },
-      { id: 4, name: 'Goods to person', xMin: 24, xMax: 50, labelPos: [37, 5.5, 0] },
-      { id: 5, name: 'Storage by fit', xMin: 50, xMax: 76, labelPos: [63, 12.5, 0] },
-      { id: 6, name: 'Sort and pack', xMin: 76, xMax: 106, labelPos: [91, 5.5, 0] },
-      { id: 7, name: 'Dock out', xMin: 106, xMax: 125, labelPos: [115.5, 5.5, 0] },
-    ];
-
-    // 16 evenly spaced west dock doors (Z: -70 to +70, step ~9.33 m)
-    const WEST_DOORS = Array.from({ length: 16 }, (_, i) => -70 + i * (140 / 15));
-    // 12 evenly spaced east dock doors (Z: -66 to +66, step 12 m)
-    const EAST_DOORS = Array.from({ length: 12 }, (_, i) => -66 + i * 12);
-
-    const zoneOverlays = [];
-    const zoneScreenMeshes = [];
-
-    function buildWallsAndZoneFloors() {
-      const wallH = 1.5;
-      const wallT = 0.4;
-
-      // North & South solid cut-away walls
-      addBox(250, wallH, wallT, 0, wallH / 2, -80, MAT.wall);
-      addBox(250, wallH, wallT, 0, wallH / 2, 80, MAT.wall);
-
-      // West & East walls with dock door openings
-      buildSegmentedWall(-125, WEST_DOORS, 3.4, wallH, wallT);
-      buildSegmentedWall(125, EAST_DOORS, 3.4, wallH, wallT);
-
-      // Painted floor outlines, 4 m cross walkways & amber stop overlays
-      const lineMat = new THREE.LineBasicMaterial({ color: 0x9AA5B1 });
-      ZONES.forEach((z) => {
-        const w = z.xMax - z.xMin;
-        const cx = (z.xMin + z.xMax) / 2;
-
-        const pts = [
-          new THREE.Vector3(z.xMin + 0.25, 0.03, -79.5),
-          new THREE.Vector3(z.xMax - 0.25, 0.03, -79.5),
-          new THREE.Vector3(z.xMax - 0.25, 0.03, 79.5),
-          new THREE.Vector3(z.xMin + 0.25, 0.03, 79.5),
-          new THREE.Vector3(z.xMin + 0.25, 0.03, -79.5),
-        ];
-        scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
-
-        const ovGeo = new THREE.PlaneGeometry(w - 0.6, 158.8);
-        const ovMat = new THREE.MeshBasicMaterial({
-          color: 0xFFB020,
-          transparent: true,
-          opacity: 0.0,
-          depthWrite: false,
-        });
-        const ov = new THREE.Mesh(ovGeo, ovMat);
-        ov.rotation.x = -Math.PI / 2;
-        ov.position.set(cx, 0.025, 0);
-        scene.add(ov);
-        zoneOverlays.push(ov);
-      });
-
-      // 4 m painted pale walkways (North/South cross-aisles & key zone dividers)
-      addBox(246, 0.015, 4.0, 0, 0.01, -74, MAT.walkway, false, true);
-      addBox(246, 0.015, 4.0, 0, 0.01, 74, MAT.walkway, false, true);
-      [-102, -72, -12, 24, 50, 76, 106].forEach((wx) => {
-        addBox(3.6, 0.015, 152, wx, 0.01, 0, MAT.walkway, false, true);
-      });
-    }
-
-    function buildSegmentedWall(xPos, doorCenters, doorWidth, wallH, wallT) {
-      const sorted = [...doorCenters].sort((a, b) => a - b);
-      let cursor = -80;
-      sorted.forEach((dc) => {
-        const segEnd = dc - doorWidth / 2;
-        if (segEnd > cursor) {
-          const len = segEnd - cursor;
-          addBox(wallT, wallH, len, xPos, wallH / 2, cursor + len / 2, MAT.wall);
-        }
-        cursor = dc + doorWidth / 2;
-      });
-      if (80 > cursor) {
-        const len = 80 - cursor;
-        addBox(wallT, wallH, len, xPos, wallH / 2, cursor + len / 2, MAT.wall);
-      }
-    }
-    buildWallsAndZoneFloors();
-
-    // -------------------------------------------------------------------------
-    // 5. ZONE 1: DOCK IN (X: -125 to -102) — 16 DOORS, STAGING LANES, 4 FORKLIFTS
-    // -------------------------------------------------------------------------
-    function buildDockIn() {
-      // 8 x 40ft containers at northern 8 doors (indices 0..7)
-      for (let i = 0; i < 8; i++) {
-        const z = WEST_DOORS[i];
-        addBox(12.2, 2.59, 2.44, -131.5, 2.59 / 2 + 0.9, z, MAT.container);
-        addBox(11.8, 0.3, 2.2, -131.5, 0.75, z, MAT.steel);
-        addBox(1.8, 0.75, 2.3, -135.5, 0.375, z, MAT.tire);
-        addBox(1.8, 0.75, 2.3, -127.5, 0.375, z, MAT.tire);
-      }
-
-      // 8 x pallet trailers at southern 8 doors (indices 8..15) + painted staging lanes
-      const timberPositions = [];
-      for (let i = 8; i < 16; i++) {
-        const z = WEST_DOORS[i];
-        addBox(13.6, 2.7, 2.5, -132.2, 2.7 / 2 + 0.9, z, MAT.trailer);
-        addBox(13.2, 0.3, 2.3, -132.2, 0.75, z, MAT.steel);
-        addBox(2.0, 0.75, 2.4, -136.5, 0.375, z, MAT.tire);
-        addBox(2.0, 0.75, 2.4, -128.0, 0.375, z, MAT.tire);
-
-        // Painted staging lane inside dock in front of every pallet-trailer door
-        addBox(16, 0.02, 3.6, -114, 0.015, z, MAT.stagingLane, false, true);
-        // 2 or 3 timber pallets waiting on each staging lane
-        const count = (i % 2 === 0) ? 3 : 2;
-        for (let k = 0; k < count; k++) {
-          // Leave door 11 (Z ~ +32.67) clear in front for hero pallet exit
-          if (i === 11 && k === 2) continue;
-          timberPositions.push({ x: -118 + k * 2.6, z: z - 0.8 });
-        }
-      }
-
-      // Instanced timber pallets + kraft cartons on staging lanes
-      const tpMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 0.16, 1.0), MAT.timberPallet, timberPositions.length);
-      const tcMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.05, 0.9, 0.88), MAT.cartonB, timberPositions.length);
-      tpMesh.castShadow = true;
-      tcMesh.castShadow = true;
-      const dummy = new THREE.Object3D();
-      timberPositions.forEach((p, idx) => {
-        dummy.position.set(p.x, 0.08, p.z);
-        dummy.updateMatrix();
-        tpMesh.setMatrixAt(idx, dummy.matrix);
-        dummy.position.set(p.x, 0.61, p.z);
-        dummy.updateMatrix();
-        tcMesh.setMatrixAt(idx, dummy.matrix);
-      });
-      scene.add(tpMesh, tcMesh);
-
-      // 4 yellow forklift blocks at four of the trailer doors
-      [WEST_DOORS[8], WEST_DOORS[10], WEST_DOORS[13], WEST_DOORS[15]].forEach((z) => {
-        const g = new THREE.Group();
-        addBox(2.2, 1.1, 1.2, 0, 0.65, 0, MAT.forkliftYellow, true, true, g);
-        addBox(0.3, 2.1, 1.1, 1.15, 1.1, 0, MAT.steel, true, true, g);
-        addBox(1.1, 0.08, 0.15, 1.75, 0.12, -0.32, MAT.steel, true, true, g);
-        addBox(1.1, 0.08, 0.15, 1.75, 0.12, 0.32, MAT.steel, true, true, g);
-        g.position.set(-108.5, 0, z + 0.9);
-        scene.add(g);
-      });
-    }
-    buildDockIn();
-
-    // -------------------------------------------------------------------------
-    // 6. ZONE 2: INBOUND (X: -102 to -72) — 6 BOOMS, 2 TUNNELS, 4 AMR LANES, CHARGERS, WRAPPER
-    // -------------------------------------------------------------------------
-    const amrUnits = [];
-    const AMR_LANE_Z = [14, 32.67, 51.33, 66];
-
-    function buildInbound() {
-      // 6 telescopic booms from container doors (indices 1..6) feeding 2 collector conveyors
-      const boomDoors = WEST_DOORS.slice(1, 7);
-      boomDoors.forEach((z) => {
-        addBox(20, 0.55, 1.0, -112, 0.8, z, MAT.frame);
-        addBox(20, 0.1, 0.78, -112, 1.1, z, MAT.belt);
-      });
-
-      // 2 collector merge conveyors (North group Z: -61..-42, Mid group Z: -33..-14)
-      const colZ = [-51.3, -23.3];
-      colZ.forEach((cz) => {
-        // Cross merge
-        addBox(1.2, 0.55, 22, -101, 0.8, cz, MAT.frame);
-        addBox(0.95, 0.1, 22, -101, 1.1, cz, MAT.belt);
-        // Main collector feeding East to AS/RS infeed (X: -101 to -72)
-        addBox(29, 0.55, 1.2, -86.5, 0.8, cz, MAT.frame);
-        addBox(29, 0.1, 0.95, -86.5, 1.1, cz, MAT.belt);
-        // Scan tunnel box
-        addBox(3.8, 2.4, 2.3, -86, 1.6, cz, MAT.frame);
-        addBox(0.3, 0.3, 0.3, -86, 2.95, cz, MAT.statusGreen);
-      });
-
-      // Row of 8 AMR charging posts along North wall of Inbound (Z = -77.5)
-      for (let i = 0; i < 8; i++) {
-        const cx = -99 + i * 3.4;
-        addBox(0.7, 1.5, 0.6, cx, 0.75, -77.5, MAT.frame);
-        addBox(0.74, 0.2, 0.64, cx, 1.35, -77.5, MAT.safetyOrange);
-        addBox(0.22, 0.22, 0.22, cx, 1.62, -77.5, MAT.statusGreen);
-      }
-
-      // Pallet wrapping station in leftover floor (X: -88, Z: -4)
-      addBox(5.5, 0.25, 5.5, -88, 0.125, -4, MAT.steel);
-      addBox(0.45, 3.2, 0.45, -85.6, 1.6, -6.2, MAT.frame);
-      addBox(0.5, 0.4, 0.5, -85.6, 2.4, -6.2, MAT.safetyOrange);
-      addBox(1.2, 0.16, 1.0, -88, 0.33, -4, MAT.systemPallet);
-      addBox(1.05, 1.0, 0.9, -88, 0.91, -4, MAT.cartonA);
-
-      // 4 pale blue AMR lanes from staging lanes to 2 pallet check arches
-      AMR_LANE_Z.forEach((z) => {
-        addBox(30, 0.03, 3.4, -87, 0.018, z, MAT.amrLane, false, true);
-      });
-
-      // 2 Pallet Check Arches at X = -78 (one spanning lanes 0-1, one spanning lanes 2-3)
-      [23.33, 58.67].forEach((az) => {
-        addBox(1.4, 3.6, 0.8, -78, 1.8, az - 11.5, MAT.frame);
-        addBox(1.4, 3.6, 0.8, -78, 1.8, az, MAT.frame);
-        addBox(1.4, 3.6, 0.8, -78, 1.8, az + 11.5, MAT.frame);
-        addBox(1.4, 0.7, 23.8, -78, 3.7, az, MAT.frame);
-        addBox(1.5, 0.25, 23.8, -78, 3.3, az, MAT.safetyOrange);
-      });
-
-      // 8 staggered AMR blocks (2 per lane, never touching)
-      AMR_LANE_Z.forEach((z, lIdx) => {
-        for (let k = 0; k < 2; k++) {
-          const g = new THREE.Group();
-          addBox(1.7, 0.32, 1.3, 0, 0.16, 0, MAT.frame, true, true, g);
-          addBox(1.74, 0.08, 1.34, 0, 0.2, 0, MAT.safetyOrange, false, false, g);
-          addBox(1.2, 0.15, 1.0, 0, 0.4, 0, MAT.systemPallet, true, true, g);
-          addBox(1.05, 0.85, 0.88, 0, 0.9, 0, (lIdx + k) % 2 === 0 ? MAT.cartonA : MAT.cartonB, true, true, g);
-          g.position.set(-98 + k * 14, 0, z);
-          scene.add(g);
-          amrUnits.push({ mesh: g, lane: lIdx, z, offset: (k * 0.5 + lIdx * 0.13) % 1 });
-        }
-      });
-    }
-    buildInbound();
-
-    // -------------------------------------------------------------------------
-    // 7. ZONE 3: UNIT-LOAD AS/RS (6 N-S AISLES, 140m LONG, 12 LEVELS) — INSTANCED
-    // -------------------------------------------------------------------------
-    // 6 aisles running North-to-South along Z (-70 to +70), spaced evenly across X (-67 to -17)
-    const AISLE_X = [-65, -55.8, -46.6, -37.4, -28.2, -19.0];
-    const asrsCranes = [];
-
-    function buildASRS() {
-      const rackZStart = -68;
-      const rackZEnd = 68;
-      const bays = 34; // 136 m / 34 = 4.0 m per bay
-      const bayLen = (rackZEnd - rackZStart) / bays;
-      const levels = 12;
-      const levelH = 0.8; // 12 * 0.8 = 9.6 m, uprights 10.0 m
-      const rackDepth = 1.25;
-      const halfAisle = 1.15;
-
-      const uprightCount = AISLE_X.length * 2 * (bays + 1) * 2;
-      const beamCount = AISLE_X.length * 2 * bays * levels;
-      const maxSlots = AISLE_X.length * 2 * bays * levels;
-
-      const uprightMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 10.0, 0.14), MAT.rackBlue, uprightCount);
-      const beamMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.09, bayLen - 0.12), MAT.rackOrange, beamCount);
-      const palletMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 0.13, 1.15), MAT.systemPallet, maxSlots);
-      const cartonAMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.98, 0.52, 1.02), MAT.cartonA, maxSlots);
-      const cartonBMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.98, 0.52, 1.02), MAT.cartonB, maxSlots);
-
-      uprightMesh.castShadow = true;
-      palletMesh.castShadow = true;
-
-      const dummy = new THREE.Object3D();
-      let uIdx = 0, bIdx = 0, pIdx = 0, caIdx = 0, cbIdx = 0;
-
-      let seed = 2026;
-      const rand = () => {
-        seed = (seed * 16807) % 2147483647;
-        return (seed - 1) / 2147483646;
-      };
-
-      AISLE_X.forEach((ax, aIdx) => {
-        // Floor & top guide rails running N-S
-        addBox(0.25, 0.12, 140, ax, 0.06, 0, MAT.steel, false, true);
-        addBox(0.25, 0.18, 140, ax, 10.3, 0, MAT.steel, false, false);
-
-        // Two rack rows per aisle (west side -1, east side +1)
-        [-1, 1].forEach((side) => {
-          const rx = ax + side * (halfAisle + rackDepth / 2);
-
-          // Uprights
-          for (let i = 0; i <= bays; i++) {
-            const z = rackZStart + i * bayLen;
-            [-rackDepth / 2 + 0.08, rackDepth / 2 - 0.08].forEach((dx) => {
-              dummy.position.set(rx + dx, 5.0, z);
-              dummy.updateMatrix();
-              uprightMesh.setMatrixAt(uIdx++, dummy.matrix);
-            });
-          }
-
-          // Beams & Stored Pallets (~70% fill)
-          for (let b = 0; b < bays; b++) {
-            const bz = rackZStart + (b + 0.5) * bayLen;
-            for (let lv = 0; lv < levels; lv++) {
-              const by = 0.35 + lv * levelH;
-              // Front beam facing aisle
-              dummy.position.set(rx - side * (rackDepth / 2 - 0.08), by, bz);
-              dummy.updateMatrix();
-              beamMesh.setMatrixAt(bIdx++, dummy.matrix);
-
-              // Reserve hero slot in Aisle 0 (ax = -65), east side (+1), bay 16 (bz = -2.0), level 5
-              const isHeroSlot = (aIdx === 0 && side === 1 && b === 16 && lv === 5);
-              if (!isHeroSlot && rand() < 0.70) {
-                dummy.position.set(rx, by + 0.1, bz);
-                dummy.updateMatrix();
-                palletMesh.setMatrixAt(pIdx++, dummy.matrix);
-
-                dummy.position.set(rx, by + 0.42, bz);
-                dummy.updateMatrix();
-                if ((b + lv + aIdx) % 2 === 0) {
-                  cartonAMesh.setMatrixAt(caIdx++, dummy.matrix);
-                } else {
-                  cartonBMesh.setMatrixAt(cbIdx++, dummy.matrix);
-                }
-              }
-            }
-          }
-        });
-
-        // Infeed & outfeed roller stubs at the South cross-aisle (Z = +71.5) & North (Z = -71.5)
-        addBox(1.4, 0.5, 3.6, ax - 0.8, 0.25, 71.5, MAT.frame);
-        addBox(1.15, 0.08, 3.6, ax - 0.8, 0.54, 71.5, MAT.roller);
-        addBox(1.4, 0.5, 3.6, ax + 0.8, 0.25, 71.5, MAT.frame);
-        addBox(1.15, 0.08, 3.6, ax + 0.8, 0.54, 71.5, MAT.roller);
-
-        // Crane mast + carriage moving North-to-South
-        const craneGroup = new THREE.Group();
-        addBox(1.3, 0.35, 2.0, 0, 0.25, 0, MAT.steel, true, true, craneGroup);
-        addBox(0.35, 10.1, 0.35, 0, 5.15, 0, MAT.safetyOrange, true, true, craneGroup);
-        const carriage = new THREE.Group();
-        addBox(1.2, 0.22, 1.4, 0, 0, 0, MAT.frame, true, true, carriage);
-        carriage.position.set(0, 2.0, 0);
-        craneGroup.add(carriage);
-        craneGroup.position.set(ax, 0, 0);
-        scene.add(craneGroup);
-        asrsCranes.push({
-          group: craneGroup,
-          carriage,
-          aisleIdx: aIdx,
-          x: ax,
-          phase: aIdx * 1.1,
-        });
-      });
-
-      // Continuous cross-conveyor along South cross-aisle (Z = +73.5) connecting Inbound -> AS/RS -> Robot Cells
-      addBox(64, 0.5, 1.5, -42, 0.25, 73.5, MAT.frame);
-      addBox(64, 0.08, 1.25, -42, 0.54, 73.5, MAT.roller);
-
-      // Small maintenance workshop block (closed box with roller door) at SE corner of AS/RS
-      addBox(7.5, 4.2, 6.0, -16.5, 2.1, 76.2, MAT.frame);
-      addBox(0.18, 3.0, 3.2, -20.3, 1.5, 76.2, MAT.steel); // roller door
-
-      palletMesh.count = pIdx;
-      cartonAMesh.count = caIdx;
-      cartonBMesh.count = cbIdx;
-
-      scene.add(uprightMesh, beamMesh, palletMesh, cartonAMesh, cartonBMesh);
-    }
-    buildASRS();
-
-    // -------------------------------------------------------------------------
-    // 8. ZONE 4: DEPALLETISING (4 ROBOT CELLS) & CASE BUFFER (4 AISLES x 60m x 12 LEVELS)
-    // -------------------------------------------------------------------------
-    const robotArms = [];
-    const bufferShuttles = [];
-    let shuttleInstancedMesh;
-
-    function buildDepalletAndBuffer() {
-      // 4 Fenced Robot Cells (two pairs) at X = -5.5, Z = -46, -24, +24, +46
-      const cellZ = [-46, -24, 24, 46];
-      cellZ.forEach((cz, idx) => {
-        const cx = -5.5;
-        const fW = 9.0, fD = 9.0;
-        [
-          [cx - fW / 2, cz - fD / 2], [cx + fW / 2, cz - fD / 2],
-          [cx - fW / 2, cz + fD / 2], [cx + fW / 2, cz + fD / 2],
-        ].forEach(([px, pz]) => addBox(0.18, 2.2, 0.18, px, 1.1, pz, MAT.safetyOrange));
-        addBox(fW, 0.12, 0.12, cx, 2.1, cz - fD / 2, MAT.safetyOrange);
-        addBox(fW, 0.12, 0.12, cx, 2.1, cz + fD / 2, MAT.safetyOrange);
-
-        // Conveyor bed through cell
-        addBox(11, 0.6, 1.25, cx, 0.42, cz, MAT.frame);
-        addBox(11, 0.1, 1.0, cx, 0.77, cz, MAT.belt);
-
-        // Articulated robot arm
-        const base = new THREE.Group();
-        base.position.set(cx, 0, cz - 2.3);
-        addBox(1.1, 0.85, 1.1, 0, 0.425, 0, MAT.steel, true, true, base);
-
-        const turret = new THREE.Group();
-        turret.position.set(0, 0.85, 0);
-        addBox(0.75, 0.65, 0.75, 0, 0.325, 0, MAT.robotArm, true, true, turret);
-        addBox(0.79, 0.14, 0.79, 0, 0.5, 0, MAT.safetyOrange, false, false, turret);
-
-        const upperArm = new THREE.Group();
-        upperArm.position.set(0, 0.6, 0);
-        addBox(0.32, 2.0, 0.32, 0, 1.0, 0, MAT.robotArm, true, true, upperArm);
-
-        const foreArm = new THREE.Group();
-        foreArm.position.set(0, 1.9, 0);
-        addBox(0.26, 0.26, 2.1, 0, 0, 0.95, MAT.robotArm, true, true, foreArm);
-        addBox(0.3, 0.3, 0.22, 0, 0, 1.35, MAT.safetyOrange, false, false, foreArm);
-        addBox(0.45, 0.32, 0.45, 0, -0.22, 1.95, MAT.steel, true, true, foreArm);
-
-        upperArm.add(foreArm);
-        turret.add(upperArm);
-        base.add(turret);
-        scene.add(base);
-        robotArms.push({ turret, upperArm, foreArm, idx });
-      });
-
-      // Stacks of empty blue system pallets beside the robot cells
-      [-60, 0, 60].forEach((pz) => {
-        for (let st = 0; st < 2; st++) {
-          for (let lv = 0; lv < 6; lv++) {
-            addBox(1.2, 0.15, 1.0, -7.5 + st * 2.2, 0.08 + lv * 0.16, pz, MAT.systemPallet);
-          }
-        }
-      });
-
-      // Case Buffer: 4 shuttle aisles side by side (X = 5.5, 10.5, 15.5, 20.5), 60 m long (Z: -30 to +30), 12 levels
-      const bufAisleX = [5.5, 10.5, 15.5, 20.5];
-      const levels = 12;
-      const levelH = 0.78; // 9.36 m tall
-
-      // Shelving banks flanking the 4 aisles
-      [3.2, 8.0, 13.0, 18.0, 22.8].forEach((sx) => {
-        addBox(1.4, 9.8, 60, sx, 4.9, 0, MAT.frame);
-      });
-
-      // Instanced grey plastic totes on buffer shelves
-      const toteCount = 5 * levels * 14;
-      const toteMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.72, 0.42, 0.62), MAT.tote, toteCount);
-      const dummy = new THREE.Object3D();
-      let tIdx = 0;
-      [3.2, 8.0, 13.0, 18.0, 22.8].forEach((sx) => {
-        for (let lv = 0; lv < levels; lv++) {
-          const ly = 0.55 + lv * levelH;
-          for (let i = 0; i < 14; i++) {
-            dummy.position.set(sx, ly, -27 + i * 4.1);
-            dummy.updateMatrix();
-            toteMesh.setMatrixAt(tIdx++, dummy.matrix);
-          }
-        }
-      });
-      scene.add(toteMesh);
-
-      // 48 Instanced shuttles (4 aisles x 12 levels)
-      shuttleInstancedMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.3, 0.22, 1.25), MAT.safetyOrange, 48);
-      bufAisleX.forEach((ax, aIdx) => {
-        for (let lv = 0; lv < levels; lv++) {
-          bufferShuttles.push({
-            x: ax,
-            y: 0.45 + lv * levelH,
-            phase: aIdx * 1.3 + lv * 0.55,
-          });
-        }
-      });
-      scene.add(shuttleInstancedMesh);
-    }
-    buildDepalletAndBuffer();
-
-    // -------------------------------------------------------------------------
-    // 9. ZONE 5: GOODS TO PERSON (8 WORKSTATIONS ON 2 CONVEYOR LOOPS)
-    // -------------------------------------------------------------------------
-    function buildGoodsToPerson() {
-      // Two conveyor loops: North loop (Z: -56 to -8) & South loop (Z: +8 to +56)
-      const loops = [
-        { zMin: -56, zMax: -8, zMid: -32 },
-        { zMin: 8, zMax: 56, zMid: 32 },
-      ];
-
-      loops.forEach((lp) => {
-        const len = lp.zMax - lp.zMin;
-        // West & East legs (X = 28 and X = 46)
-        addBox(1.15, 0.6, len, 28, 0.5, lp.zMid, MAT.frame);
-        addBox(0.9, 0.1, len, 28, 0.85, lp.zMid, MAT.belt);
-        addBox(1.15, 0.6, len, 46, 0.5, lp.zMid, MAT.frame);
-        addBox(0.9, 0.1, len, 46, 0.85, lp.zMid, MAT.belt);
-        // North & South legs
-        addBox(19.1, 0.6, 1.15, 37, 0.5, lp.zMin, MAT.frame);
-        addBox(19.1, 0.1, 0.9, 37, 0.85, lp.zMin, MAT.belt);
-        addBox(19.1, 0.6, 1.15, 37, 0.5, lp.zMax, MAT.frame);
-        addBox(19.1, 0.1, 0.9, 37, 0.85, lp.zMax, MAT.belt);
-
-        // Feed conveyor from buffer (X: 23 to 28) & Takeaway conveyor to Sort & Pack (X: 46 to 78)
-        addBox(5.5, 0.6, 1.15, 25.5, 0.5, lp.zMid, MAT.frame);
-        addBox(5.5, 0.1, 0.9, 25.5, 0.85, lp.zMid, MAT.belt);
-        addBox(32.5, 0.6, 1.15, 62.25, 0.5, lp.zMid, MAT.frame);
-        addBox(32.5, 0.1, 0.9, 62.25, 0.85, lp.zMid, MAT.belt);
-
-        // 4 Workstations per loop (8 total)
-        [-16, -5.5, 5.5, 16].forEach((dz) => {
-          const wz = lp.zMid + dz;
-          addBox(3.4, 0.95, 3.8, 37, 0.475, wz, MAT.frame);
-          addBox(3.2, 0.1, 3.6, 37, 1.0, wz, MAT.steel);
-          addBox(0.2, 2.2, 0.2, 35.4, 1.1, wz - 1.6, MAT.steel);
-          addBox(0.2, 2.2, 0.2, 35.4, 1.1, wz + 1.6, MAT.steel);
-          addBox(0.2, 0.2, 3.4, 35.4, 2.2, wz, MAT.steel);
-          addBox(0.28, 0.24, 0.28, 35.4, 2.4, wz, MAT.statusGreen);
-        });
-      });
-    }
-    buildGoodsToPerson();
-
-    // -------------------------------------------------------------------------
-    // 10. ZONE 6: STORAGE BY FIT (6 ENCLOSED CABINETS IN 2 ROWS)
-    // -------------------------------------------------------------------------
-    function buildStorageByFit() {
-      // 2 rows (X = 57.5 and X = 68.5), clear of the Z = -32 and Z = +32 takeaway conveyors
-      [57.5, 68.5].forEach((cx) => {
-        // 2 Vertical Lift Modules (~11.0 m high) at North
-        addBox(8.5, 11.0, 22, cx, 5.5, -54, MAT.frame);
-        // 2 Carousels (~7.5 m high) at Centre
-        addBox(8.5, 7.5, 34, cx, 3.75, 0, MAT.frame);
-        // 2 Cube Storage Grids (~5.5 m high) at South
-        addBox(8.5, 5.5, 22, cx, 2.75, 54, MAT.frame);
-      });
-    }
-    buildStorageByFit();
-
-    // -------------------------------------------------------------------------
-    // 11. ZONE 7: SORT AND PACK (12 BENCHES, SORTER, 16 OUTBOUND LANES + CAGES)
-    // -------------------------------------------------------------------------
-    const SORTER_LANE_Z = Array.from({ length: 16 }, (_, i) => -64 + i * (128 / 15));
-
-    function buildSortAndPack() {
-      // 12 Packing benches in 2 rows (X = 79 and X = 84.5, 6 per row)
-      const benchZ = [-55, -33, -11, 11, 33, 55];
-      [79, 84.5].forEach((bx) => {
-        benchZ.forEach((bz) => {
-          addBox(2.8, 0.92, 5.4, bx, 0.46, bz, MAT.frame);
-          addBox(2.6, 0.08, 5.2, bx, 0.96, bz, MAT.steel);
-        });
-      });
-      // Feed belts from packing rows to main sorter
-      benchZ.forEach((bz) => {
-        addBox(5.0, 0.55, 0.95, 88, 0.48, bz, MAT.frame);
-        addBox(5.0, 0.1, 0.78, 88, 0.8, bz, MAT.belt);
-      });
-
-      // Main sorter line running North-South at X = 91
-      addBox(1.8, 0.65, 136, 91, 0.52, 0, MAT.frame);
-      addBox(1.4, 0.12, 136, 91, 0.9, 0, MAT.belt);
-
-      // 16 Outbound lanes heading East (X: 92 to 104) each ending at a parcel cage
-      const cageMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.35, 1.75, 1.05), MAT.steel, 16);
-      cageMesh.castShadow = true;
-      const dummy = new THREE.Object3D();
-      SORTER_LANE_Z.forEach((lz, i) => {
-        addBox(12, 0.55, 1.1, 98, 0.45, lz, MAT.frame);
-        addBox(12, 0.08, 0.88, 98, 0.76, lz, MAT.roller);
-        dummy.position.set(105.0, 0.88, lz);
-        dummy.updateMatrix();
-        cageMesh.setMatrixAt(i, dummy.matrix);
-      });
-      scene.add(cageMesh);
-    }
-    buildSortAndPack();
-
-    // -------------------------------------------------------------------------
-    // 12. ZONE 8: DOCK OUT (12 DOORS, 24 STAGED CAGES, SOUTH-WALL EMPTY CAGES)
-    // -------------------------------------------------------------------------
-    function buildDockOut() {
-      // 2 parcel cages beside each of 12 doors + 12 empty cages along south wall = 36 cages
-      const dockCages = new THREE.InstancedMesh(new THREE.BoxGeometry(1.35, 1.75, 1.05), MAT.steel, 36);
-      dockCages.castShadow = true;
-      const dummy = new THREE.Object3D();
-      let cIdx = 0;
-
-      EAST_DOORS.forEach((dz, i) => {
-        // 2 staged cages beside each door
-        dummy.position.set(115, 0.88, dz - 2.2);
-        dummy.updateMatrix();
-        dockCages.setMatrixAt(cIdx++, dummy.matrix);
-        dummy.position.set(115, 0.88, dz + 2.2);
-        dummy.updateMatrix();
-        dockCages.setMatrixAt(cIdx++, dummy.matrix);
-
-        // Parked delivery vans (even) and trailers (odd) outside east wall
-        if (i % 2 === 0) {
-          addBox(6.8, 2.6, 2.3, 130.5, 1.8, dz, MAT.van);
-          addBox(1.6, 0.7, 2.2, 128.5, 0.35, dz, MAT.tire);
-          addBox(1.6, 0.7, 2.2, 132.5, 0.35, dz, MAT.tire);
-        } else {
-          addBox(13.0, 2.7, 2.5, 133.5, 2.25, dz, MAT.trailer);
-          addBox(2.0, 0.75, 2.4, 129.0, 0.375, dz, MAT.tire);
-          addBox(2.0, 0.75, 2.4, 137.5, 0.375, dz, MAT.tire);
-        }
-      });
-
-      // Row of 12 empty cages parked along south wall of Dock out (Z = +77.2)
-      for (let k = 0; k < 12; k++) {
-        dummy.position.set(108 + k * 1.45, 0.88, 77.2);
-        dummy.updateMatrix();
-        dockCages.setMatrixAt(cIdx++, dummy.matrix);
-      }
-      scene.add(dockCages);
-    }
-    buildDockOut();
-
-    // -------------------------------------------------------------------------
-    // 13. CONTROL ROOM MEZZANINE & OVERHEAD CONTROL LINES (Y = 12m)
-    // -------------------------------------------------------------------------
-    const controlPulses = [];
-    const CONTROL_ORIGIN = new THREE.Vector3(-61, 12.0, -70);
-
-    function buildControlRoom() {
-      const cx = -61, cz = -70, floorY = 6.0;
-      const roomW = 14, roomD = 10, roomH = 3.5;
-
-      [
-        [cx - 6.5, cz - 4.5], [cx + 6.5, cz - 4.5],
-        [cx - 6.5, cz + 4.5], [cx + 6.5, cz + 4.5],
-      ].forEach(([px, pz]) => addBox(0.42, floorY, 0.42, px, floorY / 2, pz, MAT.steel));
-
-      addBox(roomW, 0.35, roomD, cx, floorY, cz, MAT.frame);
-      addBox(roomW + 0.4, 0.3, roomD + 0.4, cx, floorY + roomH, cz, MAT.frame);
-
-      addBox(roomW, roomH, 0.3, cx, floorY + roomH / 2, cz - roomD / 2, MAT.wall);
-      addBox(0.3, roomH, roomD, cx - roomW / 2, floorY + roomH / 2, cz, MAT.wall);
-
-      addBox(roomW, roomH - 0.3, 0.15, cx, floorY + roomH / 2, cz + roomD / 2, MAT.glass, false, false);
-      addBox(0.15, roomH - 0.3, roomD, cx + roomW / 2, floorY + roomH / 2, cz, MAT.glass, false, false);
-
-      // Exterior steel staircase on West side
-      for (let s = 0; s < 16; s++) {
-        const t = s / 16;
-        addBox(0.5, 0.12, 1.3, cx - 14.5 + t * 7.2, 0.3 + t * (floorY - 0.3), cz, MAT.steel);
-      }
-
-      // Control desk & curved row of 8 zone monitor panels
-      addBox(8.4, 0.9, 1.3, cx, floorY + 0.65, cz + 1.4, MAT.steel);
-      for (let i = 0; i < 8; i++) {
-        const angle = -0.55 + (i / 7) * 1.1;
-        const mx = cx + Math.sin(angle) * 4.8;
-        const mz = cz + 2.8 - Math.cos(angle) * 1.1;
-        const scrMat = MAT.statusGreen.clone();
-        const scr = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.8, 0.12), scrMat);
-        scr.position.set(mx, floorY + 1.55, mz);
-        scr.rotation.y = -angle;
-        scene.add(scr);
-        zoneScreenMeshes.push(scr);
-      }
-
-      // 8 Thin dashed control lines at Y = 12 m ending at the centre of each zone
-      const pulseGeo = new THREE.SphereGeometry(0.6, 12, 12);
-      ZONES.forEach((z, i) => {
-        const target = new THREE.Vector3((z.xMin + z.xMax) / 2, 12.0, 0);
-        const lineGeo = new THREE.BufferGeometry().setFromPoints([CONTROL_ORIGIN, target]);
-        const lineMat = new THREE.LineDashedMaterial({ color: 0x8A939C, dashSize: 1.8, gapSize: 1.2 });
-        const line = new THREE.Line(lineGeo, lineMat);
-        line.computeLineDistances();
-        scene.add(line);
-
-        const pulse = new THREE.Mesh(pulseGeo, MAT.statusGreen.clone());
-        pulse.position.copy(CONTROL_ORIGIN);
-        scene.add(pulse);
-        controlPulses.push({
-          mesh: pulse,
-          start: CONTROL_ORIGIN.clone(),
-          end: target,
-          zoneIdx: i,
-          period: 3.5 + (i % 3) * 0.9,
-          offset: i * 0.7,
-        });
-      });
-    }
-    buildControlRoom();
-
-    // -------------------------------------------------------------------------
-    // 14. BACKGROUND CONVEYOR CARTONS (INSTANCED, GAPPED)
-    // -------------------------------------------------------------------------
-    const bgCartons = [];
-    function initBackgroundCartons() {
-      // 2 Inbound collectors (Zone 1): 10 cartons each
-      [-51.3, -23.3].forEach((cz) => {
-        for (let i = 0; i < 10; i++) bgCartons.push({ zone: 1, type: 'inbound', z: cz, t: i / 10 });
-      });
-      // 2 GTP loops (Zone 4): 16 cartons each
-      [-32, 32].forEach((zMid) => {
-        for (let i = 0; i < 16; i++) bgCartons.push({ zone: 4, type: 'gtp', zMid, t: i / 16 });
-      });
-      // Main sorter (Zone 6): 24 cartons
-      for (let i = 0; i < 24; i++) bgCartons.push({ zone: 6, type: 'sorter', t: i / 24 });
-      // 16 Outbound lanes (Zone 6): 2 cartons per lane
-      SORTER_LANE_Z.forEach((lz, l) => {
-        for (let k = 0; k < 2; k++) bgCartons.push({ zone: 6, type: 'chute', z: lz, t: (k * 0.5 + l * 0.09) % 1 });
-      });
-    }
-    initBackgroundCartons();
-
-    const bgCartonMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.42, 0.52), MAT.cartonA, bgCartons.length);
-    bgCartonMesh.castShadow = true;
-    scene.add(bgCartonMesh);
-
-    // -------------------------------------------------------------------------
-    // 15. HERO PALLET / CASE / PARCEL / CAGE + MINT #1EE3C4 OUTLINE
-    // -------------------------------------------------------------------------
-    const heroGroup = new THREE.Group();
-    scene.add(heroGroup);
-
-    const heroPalletVisual = new THREE.Group();
-    addBox(1.2, 0.16, 1.0, 0, 0.08, 0, MAT.systemPallet, true, true, heroPalletVisual);
-    addBox(1.08, 0.9, 0.9, 0, 0.61, 0, MAT.cartonA, true, true, heroPalletVisual);
-    heroGroup.add(heroPalletVisual);
-
-    const heroCaseVisual = addBox(0.75, 0.5, 0.65, 0, 0.25, 0, MAT.cartonB, true, true, heroGroup);
-    const heroParcelVisual = addBox(0.55, 0.35, 0.45, 0, 0.175, 0, MAT.cartonA, true, true, heroGroup);
-
-    const heroCageVisual = new THREE.Group();
-    addBox(1.35, 1.75, 1.05, 0, 0.88, 0, MAT.steel, true, true, heroCageVisual);
-    addBox(1.25, 0.12, 0.95, 0, 0.1, 0, MAT.safetyOrange, false, false, heroCageVisual);
-    heroGroup.add(heroCageVisual);
-
-    const heroOutline = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), MAT.mintOutline);
-    heroGroup.add(heroOutline);
-
-    function setHeroForm(form) {
-      heroPalletVisual.visible = (form === 'pallet');
-      heroCaseVisual.visible = (form === 'case');
-      heroParcelVisual.visible = (form === 'parcel');
-      heroCageVisual.visible = (form === 'cage');
-
-      if (form === 'pallet') {
-        heroOutline.scale.set(1.45, 1.3, 1.25);
-        heroOutline.position.set(0, 0.6, 0);
-      } else if (form === 'case') {
-        heroOutline.scale.set(1.05, 0.8, 0.95);
-        heroOutline.position.set(0, 0.28, 0);
-      } else if (form === 'parcel') {
-        heroOutline.scale.set(0.85, 0.65, 0.75);
-        heroOutline.position.set(0, 0.2, 0);
-      } else {
-        heroOutline.scale.set(1.6, 2.0, 1.3);
-        heroOutline.position.set(0, 0.92, 0);
-      }
-    }
-    setHeroForm('pallet');
-
-    // -------------------------------------------------------------------------
-    // 16. 3D PROJECTED HTML LABELS WITH OVERLAP AVOIDANCE
-    // -------------------------------------------------------------------------
-    const labelsLayer = document.getElementById('labels-layer');
-    const labelItems = [
-      ...ZONES.map((z) => ({ text: z.name, pos: new THREE.Vector3(...z.labelPos), zoneIdx: z.id })),
-      { text: 'Control room', pos: new THREE.Vector3(-61, 11.2, -70), zoneIdx: -1 },
-    ];
-
-    labelItems.forEach((item) => {
-      const el = document.createElement('div');
-      el.className = 'zone-label';
-      el.textContent = item.text;
-      labelsLayer.appendChild(el);
-      item.el = el;
-      item.x = 0;
-      item.y = 0;
-      item.visible = true;
-    });
-
-    function updateLabels() {
-      if (!state.showLabels) {
-        labelsLayer.style.display = 'none';
-        return;
-      }
-      labelsLayer.style.display = 'block';
-
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const proj = new THREE.Vector3();
-
-      labelItems.forEach((item) => {
-        proj.copy(item.pos).project(camera);
-        if (proj.z > 1) {
-          item.visible = false;
-          item.el.style.display = 'none';
-        } else {
-          item.visible = true;
-          item.el.style.display = 'block';
-          item.x = (proj.x * 0.5 + 0.5) * w;
-          item.y = (-proj.y * 0.5 + 0.5) * h;
-        }
-        if (item.zoneIdx >= 0) {
-          item.el.classList.toggle('stopped', state.stoppedZone === item.zoneIdx);
-        }
-      });
-
-      const padX = 6, padY = 5;
-      for (let iter = 0; iter < 5; iter++) {
-        for (let i = 0; i < labelItems.length; i++) {
-          const a = labelItems[i];
-          if (!a.visible) continue;
-          const aw = a.el.offsetWidth + padX;
-          const ah = a.el.offsetHeight + padY;
-          for (let j = i + 1; j < labelItems.length; j++) {
-            const b = labelItems[j];
-            if (!b.visible) continue;
-            const bw = b.el.offsetWidth + padX;
-            const bh = b.el.offsetHeight + padY;
-
-            const dx = b.x - a.x;
-            const dy = b.y - a.y;
-            const minX = (aw + bw) * 0.5;
-            const minY = (ah + bh) * 0.5;
-
-            if (Math.abs(dx) < minX && Math.abs(dy) < minY) {
-              const overlapX = minX - Math.abs(dx);
-              const overlapY = minY - Math.abs(dy);
-              if (overlapY < overlapX) {
-                const shift = (dy >= 0 ? 1 : -1) * overlapY * 0.52;
-                a.y -= shift;
-                b.y += shift;
-              } else {
-                const shift = (dx >= 0 ? 1 : -1) * overlapX * 0.52;
-                a.x -= shift;
-                b.x += shift;
-              }
-            }
-          }
-        }
-      }
-
-      labelItems.forEach((item) => {
-        if (item.visible) {
-          item.el.style.left = `${item.x}px`;
-          item.el.style.top = `${item.y}px`;
-        }
-      });
-    }
-
-    // -------------------------------------------------------------------------
-    // 17. SIMULATION STATE & UI CONTROLS
-    // -------------------------------------------------------------------------
-    const CYCLE_DURATION = 60.0;
-    const state = {
-      playing: true,
-      speed: 1.0,
-      simTime: 0.0,
-      zoneTimes: new Array(8).fill(0),
-      stoppedZone: -1,
-      followPallet: false,
-      showLabels: true,
-    };
-
-    const btnPlay = document.getElementById('btn-play');
-    const btnStep = document.getElementById('btn-step');
-    const btnReset = document.getElementById('btn-reset');
-    const btnFollow = document.getElementById('btn-follow');
-    const btnLabels = document.getElementById('btn-labels');
-    const selStop = document.getElementById('stop-zone');
-    const timeBadge = document.getElementById('time-badge');
-    const humanCounter = document.getElementById('human-counter');
-
-    btnPlay.addEventListener('click', () => {
-      state.playing = !state.playing;
-      btnPlay.textContent = state.playing ? 'Pause' : 'Play';
-      btnPlay.classList.toggle('active', state.playing);
-    });
-
-    btnStep.addEventListener('click', () => {
-      advanceSimulation(6.0);
-    });
-
-    btnReset.addEventListener('click', () => {
-      state.followPallet = false;
-      btnFollow.classList.remove('mint-active');
-      camera.position.copy(DEFAULT_CAM_POS);
-      controls.target.copy(DEFAULT_CAM_TARGET);
-      controls.update();
-    });
-
-    document.querySelectorAll('.btn-speed').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.speed = parseFloat(btn.dataset.speed);
-        document.querySelectorAll('.btn-speed').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-      });
-    });
-
-    btnFollow.addEventListener('click', () => {
-      state.followPallet = !state.followPallet;
-      btnFollow.classList.toggle('mint-active', state.followPallet);
-    });
-
-    btnLabels.addEventListener('click', () => {
-      state.showLabels = !state.showLabels;
-      btnLabels.classList.toggle('active', state.showLabels);
-    });
-
-    selStop.addEventListener('change', () => {
-      state.stoppedZone = parseInt(selStop.value, 10);
-      zoneOverlays.forEach((ov, i) => {
-        ov.material.opacity = (i === state.stoppedZone) ? 0.26 : 0.0;
-      });
-      zoneScreenMeshes.forEach((scr, i) => {
-        const isStopped = (i === state.stoppedZone);
-        scr.material.color.setHex(isStopped ? 0xFFB020 : 0x1FB37A);
-        scr.material.emissive.setHex(isStopped ? 0xFFB020 : 0x1FB37A);
-      });
-    });
-
-    // -------------------------------------------------------------------------
-    // 18. HERO JOURNEY & MACHINE ANIMATION
-    // -------------------------------------------------------------------------
-    function lerp(a, b, t) {
-      return a + (b - a) * Math.max(0, Math.min(1, t));
-    }
-
-    function getHeroZone(t) {
-      if (t < 6) return 0;
-      if (t < 13) return 1;
-      if (t < 27) return 2;
-      if (t < 37) return 3;
-      if (t < 44) return 4;
-      if (t < 53) return 6;
-      return 7;
-    }
-
-    function advanceSimulation(dt) {
-      for (let i = 0; i < 8; i++) {
-        if (i !== state.stoppedZone) {
-          state.zoneTimes[i] += dt;
-        }
-      }
-      if (getHeroZone(state.simTime) !== state.stoppedZone) {
-        state.simTime = (state.simTime + dt) % CYCLE_DURATION;
-      }
-    }
-
-    const dummyObj = new THREE.Object3D();
-
-    function updateScene() {
-      const t = state.simTime;
-      timeBadge.textContent = `${t.toFixed(1).padStart(4, '0')}s / 60s`;
-
-      // 1. Hero Pallet -> Case -> Parcel -> Cage journey (60s)
-      let touches = 1;
-      if (t < 6) {
-        // Zone 0: Dock in — exits trailer at Z = +32.67
-        setHeroForm('pallet');
-        heroGroup.position.set(lerp(-126, -102, t / 6), 0.15, 32.67);
-        touches = 1;
-      } else if (t < 13) {
-        // Zone 1: Inbound — AMR lane at Z = +32.67 through check arch to AS/RS south cross-aisle
-        setHeroForm('pallet');
-        const u = (t - 6) / 7;
-        heroGroup.position.set(lerp(-102, -65, u), 0.32, lerp(32.67, 73.5, Math.max(0, (u - 0.65) / 0.35)));
-        touches = 1;
-      } else if (t < 27) {
-        // Zone 2: AS/RS Aisle 0 (X = -65) — crane carries N to Z = -2, stores, retrieves, exits to cross-conveyor -> robot cell
-        setHeroForm('pallet');
-        const crane = asrsCranes[0];
-        if (t < 18) {
-          const u = (t - 13) / 5;
-          const z = lerp(70, -2, u);
-          const y = lerp(0.6, 4.45, u);
-          heroGroup.position.set(-65, y, z);
-          crane.group.position.z = z;
-          crane.carriage.position.y = y - 0.12;
-        } else if (t < 20) {
-          const u = (t - 18) / 2;
-          heroGroup.position.set(lerp(-65, -63.2, u), 4.45, -2);
-          crane.group.position.z = -2;
-          crane.carriage.position.y = 4.33;
-        } else if (t < 22) {
-          const u = (t - 20) / 2;
-          heroGroup.position.set(lerp(-63.2, -65, u), 4.45, -2);
-          crane.group.position.z = -2;
-          crane.carriage.position.y = 4.33;
-        } else if (t < 25) {
-          const u = (t - 22) / 3;
-          const z = lerp(-2, 73.5, u);
-          const y = lerp(4.45, 0.6, u);
-          heroGroup.position.set(-65, y, z);
-          crane.group.position.z = z;
-          crane.carriage.position.y = y - 0.12;
-        } else {
-          const u = (t - 25) / 2;
-          heroGroup.position.set(lerp(-65, -12, u), 0.6, 73.5);
-        }
-        touches = 1;
-      } else if (t < 37) {
-        // Zone 3: Depalletising robot cell (Z = +24) & Case Buffer
-        if (t < 30) {
-          setHeroForm('pallet');
-          const u = (t - 27) / 3;
-          heroGroup.position.set(lerp(-12, -5.5, u), 0.82, lerp(73.5, 24, u));
-        } else if (t < 33.5) {
-          setHeroForm('case');
-          const u = (t - 30) / 3.5;
-          heroGroup.position.set(lerp(-5.5, 15.5, u), lerp(0.82, 2.8, u), 24);
-        } else {
-          setHeroForm('case');
-          const u = (t - 33.5) / 3.5;
-          heroGroup.position.set(lerp(15.5, 24, u), lerp(2.8, 0.92, u), lerp(24, 32, u));
-        }
-        touches = 1;
-      } else if (t < 44) {
-        // Zone 4: Goods to person (South loop Z = +32)
-        setHeroForm('case');
-        heroGroup.position.set(lerp(24, 46, (t - 37) / 7), 0.92, 32);
-        touches = 2;
-      } else if (t < 53) {
-        // Zone 6: Sort and pack (along Z = +32 takeaway -> packing bench -> sorter -> lane)
-        setHeroForm('parcel');
-        if (t < 47.5) {
-          heroGroup.position.set(lerp(46, 84.5, (t - 44) / 3.5), 0.92, 32);
-        } else if (t < 50) {
-          const u = (t - 47.5) / 2.5;
-          heroGroup.position.set(lerp(84.5, 91, u), 0.92, lerp(32, 18, u));
-        } else {
-          heroGroup.position.set(lerp(91, 105, (t - 50) / 3), 0.85, 18);
-        }
-        touches = 3;
-      } else {
-        // Zone 7: Dock out — parcel into cage, cage onto parked trailer at Z = +18
-        setHeroForm('cage');
-        heroGroup.position.set(lerp(112, 129, (t - 53) / 7), 0.05, 18);
-        touches = 4;
-      }
-      humanCounter.textContent = touches;
-
-      // 2. Background AMRs (Zone 1)
-      const z1t = state.zoneTimes[1];
-      amrUnits.forEach((amr) => {
-        const u = (z1t * 0.08 + amr.offset) % 1;
-        const maxU = (state.stoppedZone === 2) ? (0.86 - amr.offset * 0.2) : 1.0;
-        amr.mesh.position.x = lerp(-100, -74, Math.min(u, maxU));
-      });
-
-      // 3. AS/RS Cranes (Zone 2, North-to-South, excluding Aisle 0 during hero visit)
-      const z2t = state.zoneTimes[2];
-      asrsCranes.forEach((crane) => {
-        if (crane.aisleIdx === 0 && t >= 13 && t < 25) return;
-        crane.group.position.z = Math.sin(z2t * 0.28 + crane.phase) * 62;
-        crane.carriage.position.y = 4.8 + Math.sin(z2t * 0.6 + crane.phase) * 3.8;
-      });
-
-      // 4. Robot Arms & 48 Buffer Shuttles (Zone 3)
-      const z3t = state.zoneTimes[3];
-      robotArms.forEach((r) => {
-        r.turret.rotation.y = Math.sin(z3t * 1.4 + r.idx) * 0.7;
-        r.upperArm.rotation.x = 0.25 + Math.sin(z3t * 2.8 + r.idx) * 0.22;
-        r.foreArm.rotation.x = -0.35 - Math.sin(z3t * 2.8 + r.idx) * 0.25;
-      });
-      for (let i = 0; i < bufferShuttles.length; i++) {
-        const s = bufferShuttles[i];
-        dummyObj.position.set(s.x, s.y, Math.sin(z3t * 0.55 + s.phase) * 26);
-        dummyObj.updateMatrix();
-        shuttleInstancedMesh.setMatrixAt(i, dummyObj.matrix);
-      }
-      shuttleInstancedMesh.instanceMatrix.needsUpdate = true;
-
-      // 5. Background Conveyor Cartons (Instanced, gapped)
-      for (let i = 0; i < bgCartons.length; i++) {
-        const c = bgCartons[i];
-        const zt = state.zoneTimes[c.zone];
-        let x = 0, y = 1.1, z = 0;
-
-        if (c.type === 'inbound') {
-          const u = (c.t + zt * 0.06) % 1;
-          x = lerp(-101, -73, u);
-          y = 1.36;
-          z = c.z;
-        } else if (c.type === 'gtp') {
-          const u = (c.t + zt * 0.05) % 1;
-          const zMin = c.zMid - 24, zMax = c.zMid + 24;
-          if (u < 0.35) {
-            x = 28; z = lerp(zMin, zMax, u / 0.35);
-          } else if (u < 0.5) {
-            x = lerp(28, 46, (u - 0.35) / 0.15); z = zMax;
-          } else if (u < 0.85) {
-            x = 46; z = lerp(zMax, zMin, (u - 0.5) / 0.35);
-          } else {
-            x = lerp(46, 28, (u - 0.85) / 0.15); z = zMin;
-          }
-          y = 1.11;
-        } else if (c.type === 'sorter') {
-          const u = (c.t + zt * 0.065) % 1;
-          x = 91;
-          y = 1.18;
-          z = lerp(-66, 66, u);
-        } else if (c.type === 'chute') {
-          const u = (c.t + zt * 0.12) % 1;
-          const maxU = (state.stoppedZone === 7) ? 0.72 : 1.0;
-          x = lerp(92.5, 103.5, Math.min(u, maxU));
-          y = 1.02;
-          z = c.z;
-        }
-
-        dummyObj.position.set(x, y, z);
-        dummyObj.updateMatrix();
-        bgCartonMesh.setMatrixAt(i, dummyObj.matrix);
-      }
-      bgCartonMesh.instanceMatrix.needsUpdate = true;
-
-      // 6. Overhead Control Pulses
-      controlPulses.forEach((p) => {
-        if (p.zoneIdx === state.stoppedZone) {
-          p.mesh.visible = false;
-        } else {
-          p.mesh.visible = true;
-          const u = ((state.zoneTimes[p.zoneIdx] + p.offset) % p.period) / p.period;
-          p.mesh.position.lerpVectors(p.start, p.end, u);
-        }
-      });
-
-      // 7. Follow the Pallet Camera Mode
-      if (state.followPallet) {
-        const desiredTarget = heroGroup.position.clone().add(new THREE.Vector3(0, 1.0, 0));
-        const desiredPos = heroGroup.position.clone().add(new THREE.Vector3(-24, 18, 22));
-        controls.target.lerp(desiredTarget, 0.08);
-        camera.position.lerp(desiredPos, 0.06);
-      }
-
-      if (camera.position.y < 3.0) camera.position.y = 3.0;
-      if (controls.target.y < 0.0) controls.target.y = 0.0;
-    }
-
-    // -------------------------------------------------------------------------
-    // 19. MAIN ANIMATION LOOP & RESIZE
-    // -------------------------------------------------------------------------
-    let lastTime = performance.now();
-
-    function animate(now) {
-      requestAnimationFrame(animate);
-      const rawDt = Math.min((now - lastTime) / 1000, 0.1);
-      lastTime = now;
-
-      if (state.playing) {
-        advanceSimulation(rawDt * state.speed);
-      }
-
-      updateScene();
-      controls.update();
-      renderer.render(scene, camera);
-      updateLabels();
-    }
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    window.onload = () => {
-      lastTime = performance.now();
-      requestAnimationFrame(animate);
-    };
-  </script>
+  <!-- ow3d --><script type="module">
+// S3E01 DC-2 overview and control room. Eight zones, west dock to east dock. Synthetic DC-2 data.
+// Each zone runs on its own clock, so stopping a zone freezes its machines and the followed pallet waits there.
+import { THREE, setup, setAniso, materials, box, cyl, bake, boxes, rollerConveyor, beltConveyor, fenceRun, cartonMats, palletGeometry, shellGeometry,
+  person, labeller, floor, floorHatch, lamp, ctex, path, V, lerp, ease, mod, isMobile, TAG_CSS } from '../assets/ow3d.js';
+
+const { renderer, scene, cam, sun, labelR, orbit, aniso } = setup({ background: 0xf4f5f7, shadowBox: 80, sunPos: [40, 70, 50] });
+setAniso(aniso); document.getElementById('canvas-container').appendChild(renderer.domElement); document.body.appendChild(labelR.domElement);
+document.head.insertAdjacentHTML('beforeend', `<style>${TAG_CSS}.lbls{position:fixed;z-index:10}.lbls .zone{background:#14252cee;color:#fff;border-color:#14252c}.lbls .stop{background:#bc302c;color:#fff;border-color:#a12422}</style>`);
+sun.target.position.set(65, 0, 0); sun.shadow.camera.far = 200; sun.shadow.camera.updateProjectionMatrix();
+const M = materials();
+const S = new THREE.Group(), DYN = new THREE.Group(); scene.add(S, DYN); const RL = [];
+
+// ---------------------------------------------------------------- zones
+const ZONES = [
+  { name: '1. Dock in', x0: 0, x1: 8 }, { name: '2. Inbound', x0: 8, x1: 30 }, { name: '3. AS/RS (6 aisles)', x0: 30, x1: 56 }, { name: '4. Depalletising & buffer', x0: 56, x1: 82 },
+  { name: '5. Goods to person', x0: 82, x1: 94 }, { name: '6. Storage by fit', x0: 94, x1: 104 }, { name: '7. Sort and pack', x0: 104, x1: 122 }, { name: '8. Dock out', x0: 122, x1: 130 },
+];
+const ZW = 30, BAND = ['#e3ecf5', '#e6efe8', '#e9e7f2', '#f2ece3', '#e4eef0', '#efe9ef', '#f1efe2', '#e7ebef'];
+floor(scene, -24, 152, -40, 40, (g, X, Y, ppm, w, h) => {
+  ZONES.forEach((z, i) => { g.fillStyle = BAND[i]; g.fillRect(X(z.x0), Y(-ZW), (z.x1 - z.x0) * ppm, 2 * ZW * ppm); g.fillStyle = 'rgba(31,41,51,.18)'; g.fillRect(X(z.x0), Y(-ZW), 2, 2 * ZW * ppm); });
+  g.fillStyle = 'rgba(31,41,51,.5)'; g.font = `bold ${2.2 * ppm}px Inter, Arial`; g.textAlign = 'center';
+  ZONES.forEach((z, i) => g.fillText(String(i + 1), X((z.x0 + z.x1) / 2), Y(27)));
+  g.fillStyle = '#ffc323'; for (const x of [0, 130]) g.fillRect(X(x) - 3, Y(-ZW), 6, 2 * ZW * ppm);
+}, { base: '#dfe3e7', ppm: isMobile ? 5 : 7 });
+// building: low cut walls so the zones read from above, corner posts, dock doors
+const WH = 1.6;
+for (const z of [-ZW, ZW]) box(130, WH, 0.3, M.white, 65, WH / 2, z, S);
+for (const x of [0, 130]) { for (let z = -ZW; z < ZW; z += 4) box(0.3, WH, 3.0, M.white, x, WH / 2, z + 2, S); }
+for (const [x, z] of [[0, -ZW], [0, ZW], [130, -ZW], [130, ZW]]) box(0.6, 12, 0.6, M.grey, x, 6, z, S);
+for (let x = 12; x < 130; x += 12) for (const z of [-ZW, ZW]) box(0.4, 12, 0.4, M.grey, x, 6, z, S);
+// zone 1: west dock, trailers and a container
+const DOCK_IN = [-22, -14, -6, 18];
+DOCK_IN.forEach((z, i) => { box(0.5, 3.4, 3.4, M.dark, 0, 1.7, z, S); box(2.4, 0.2, 2.6, M.steel, 1.2, 1.2, z, S);
+  const isCont = i === 3; box(13.6, 2.7, 2.5, isCont ? M.blueD : M.white, -7.1, 2.75, z, S); box(13.6, 0.4, 2.5, M.dark, -7.1, 1.25, z, S); for (const x of [-11, -12.5]) cyl(0.5, 0.5, 2.4, M.black, x, 0.5, z, S, 'z', 14); });
+// zone 2: staging lanes, check portal, AMR forklifts; container road: boom, collector, scan tunnel
+for (let i = 0; i < 5; i++) box(10, 0.01, 1.4, M.yellow, 15, 0.006, -24 + i * 3, S, { cast: false });
+{ const x = 24, z = -10; for (const zz of [z - 1.1, z + 1.1]) box(0.2, 3, 0.2, M.grey, x, 1.5, zz, S); box(0.3, 0.25, 2.5, M.ink, x, 3, z, S); box(0.1, 2.4, 0.05, M.red, x - 0.12, 1.3, z - 1.0, S); }
+rollerConveyor(S, M, RL, 24.6, -10, 31.5, -10, 1.15, 0.6, { pitch: 0.25, r: 0.04, legs: 2 });
+{ // telescopic boom into the container at the west dock, two people placing cases
+  box(6, 0.4, 0.9, M.white, 3, 1.0, 18, S); box(3, 0.3, 0.8, M.white, -1.5, 1.1, 18, S); box(2, 1.2, 1.2, M.ink, 6.5, 0.6, 18, S);
+  beltConveyor(S, DYN, M, 7.5, 18, 14, 18, 0.6, 0.85); box(3, 2.4, 1.6, M.white, 15.5, 1.2, 18, S);
+  beltConveyor(S, DYN, M, 17, 18, 66, 18, 0.6, 0.85);
+}
+// zone 3: AS/RS, 6 aisles of pallet racking with a crane each
+const rackTex = ctex(256, 512, (g, w, h) => { g.fillStyle = '#e9edf1'; g.fillRect(0, 0, w, h); const lv = 10, lh = h / lv; for (let L = 0; L < lv; L++) for (let s = 0; s < 4; s++) { if ((L * 5 + s * 3) % 7 === 0) continue; const x = s * w / 4, y = h - (L + 1) * lh; g.fillStyle = '#2f6fd6'; g.fillRect(x + 4, y + lh - 10, w / 4 - 8, 6); g.fillStyle = ['#c49a6c', '#b58a5f', '#cfa676'][(L + s) % 3]; g.fillRect(x + 6, y + lh * 0.3, w / 4 - 12, lh * 0.6); } g.fillStyle = '#e07b1c'; for (let L = 0; L <= lv; L++) g.fillRect(0, h - L * lh - 3, w, 5); g.fillStyle = '#2458ad'; for (let s = 0; s <= 4; s++) g.fillRect(s * w / 4 - 3, 0, 6, h); }, { rep: true });
+rackTex.repeat.set(24 / 5.6, 1);
+const rackMat = new THREE.MeshStandardMaterial({ map: rackTex, roughness: 0.7 }), rackTop = new THREE.MeshStandardMaterial({ color: 0x9aa6b2 });
+const ASRS_Z = (a) => -26 + a * 3.6, ASRS_H = 18, ASRS_X0 = 32, ASRS_X1 = 54;
+for (let a = 0; a < 6; a++) for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(ASRS_X1 - ASRS_X0, ASRS_H, 1.3), [rackMat, rackMat, rackTop, rackTop, rackMat, rackMat]); m.position.set((ASRS_X0 + ASRS_X1) / 2, ASRS_H / 2, ASRS_Z(a) + sd * 1.0); m.castShadow = m.receiveShadow = true; S.add(m); }
+for (let a = 0; a < 6; a++) { box(ASRS_X1 - ASRS_X0 + 2, 0.15, 0.3, M.steel, (ASRS_X0 + ASRS_X1) / 2, 0.08, ASRS_Z(a), S); box(ASRS_X1 - ASRS_X0 + 2, 0.15, 0.2, M.steel, (ASRS_X0 + ASRS_X1) / 2, ASRS_H + 0.3, ASRS_Z(a), S); }
+rollerConveyor(S, M, RL, ASRS_X1 + 0.5, -10, 58, -10, 1.15, 0.6, { pitch: 0.25, r: 0.04, legs: 2 });
+// zone 4: three robot cells, the case buffer (13 aisles, drawn as one block)
+const CELLS = [-24, -17, -10];
+for (const cz of CELLS) { fenceRun(S, M, 57, cz - 2.8, 64, cz - 2.8, { max: 2.4, h: 2.2 }); fenceRun(S, M, 57, cz + 2.8, 64, cz + 2.8, { max: 2.4, h: 2.2 }); fenceRun(S, M, 64, cz - 2.8, 64, cz + 2.8, { h: 2.2 }); cyl(0.45, 0.5, 0.35, M.dark, 61, 0.17, cz, S, 'y', 20); }
+beltConveyor(S, DYN, M, 64, -17, 66.2, -17, 0.6, 0.85);
+const bufTex = ctex(512, 512, (g, w, h) => { g.fillStyle = '#e9edf1'; g.fillRect(0, 0, w, h); const lv = 17, lh = h / lv; for (let L = 0; L < lv; L++) for (let s = 0; s < 10; s++) { if ((L * 31 + s * 17) % 10 === 0) continue; g.fillStyle = ['#c49a6c', '#b58a5f', '#cfa676'][(L + s) % 3]; g.fillRect(s * w / 10 + 6, h - (L + 1) * lh + lh * 0.35, w / 10 - 12, lh * 0.5); } g.fillStyle = '#e07b1c'; for (let L = 0; L <= lv; L++) g.fillRect(0, h - L * lh - 2, w, 3); }, { rep: true });
+bufTex.repeat.set(3, 1); const bufMat = new THREE.MeshStandardMaterial({ map: bufTex, roughness: 0.7 });
+{ const m = new THREE.Mesh(new THREE.BoxGeometry(14, 10.5, 38), [bufMat, bufMat, rackTop, rackTop, bufMat, bufMat]); m.position.set(74, 5.25, -9); m.castShadow = m.receiveShadow = true; S.add(m); for (let a = 0; a < 13; a++) for (const dz of [-0.9, 0.9]) box(0.8, 11, 0.8, M.grey, 66.6, 5.5, -27 + a * 2.9 + 1.2 + dz * 0.6, S); }
+rollerConveyor(S, M, RL, 81.2, -4, 84, -4, 0.5, 0.85, { pitch: 0.15 });
+// zone 5: nine goods-to-person stations on a loop
+const GTPZ = (s) => -24 + s * 3.2;
+rollerConveyor(S, M, RL, 84, -26, 84, 4, 0.5, 0.85, { pitch: 0.15, legs: 2 });
+for (let s = 0; s < 9; s++) { const z = GTPZ(s); rollerConveyor(S, M, RL, 84.3, z, 86.6, z, 0.6, 0.85, { pitch: 0.12 }); box(0.06, 1.9, 0.06, M.frame, 87, 0.95, z - 0.8, S); box(0.06, 1.9, 0.06, M.frame, 87, 0.95, z + 0.8, S); box(0.06, 0.06, 1.66, M.frame, 87, 1.9, z, S); box(0.5, 0.35, 0.65, M.blue, 87.2, 0.95, z + 0.95, S); box(0.6, 0.78, 0.7, M.ink, 87.2, 0.39, z + 0.95, S); }
+// zone 6: storage by fit: two VLMs, cube storage, a carousel
+for (const z of [-24, -20]) { box(2.8, 10.5, 2.5, M.white, 99, 5.25, z, S); box(2.82, 0.3, 2.52, M.blue, 99, 1.75, z, S); }
+{ const cx = 99, cz = -8; box(6, 5.5, 6.5, new THREE.MeshStandardMaterial({ color: 0x6d8296, roughness: 0.6 }), cx, 2.75, cz, S); for (let i = 0; i <= 10; i++) { box(0.04, 0.08, 6.5, M.alu, cx - 3 + i * 0.6, 5.55, cz, S); box(6, 0.08, 0.04, M.alu, cx, 5.55, cz - 3.25 + i * 0.65, S); } }
+{ const cx = 99, cz = 6; box(8.4, 2.5, 3.6, new THREE.MeshStandardMaterial({ color: 0x2f6fd6, roughness: 0.6, transparent: true, opacity: 0.85 }), cx, 1.25, cz, S); box(8.6, 0.15, 3.8, M.grey, cx, 2.6, cz, S); }
+// zone 7: packing benches (manual) and the sorter with lanes and cages
+for (let i = 0; i < 6; i++) { const z = -24 + i * 3.2; box(2.2, 0.9, 1.0, M.galv, 107, 0.45, z, S); box(2.0, 0.6, 0.05, M.steel, 107, 1.2, z - 0.48, S); box(0.5, 0.35, 0.65, M.blue, 106.4, 1.08, z, S); }
+rollerConveyor(S, M, RL, 108.6, -26, 108.6, 3, 0.6, 0.85, { pitch: 0.15, legs: 2 });
+{ const sx0 = 108.6, sx1 = 121; box(sx1 - sx0, 0.4, 1.1, M.dark, (sx0 + sx1) / 2, 0.65, 4, S); for (let l = 0; l < 6; l++) { const x = 110.5 + l * 1.9; rollerConveyor(S, M, RL, x, 4.6, x, 10.5, 0.8, 0.65, { pitch: 0.12 }); box(0.8, 1.7, 0.7, M.galv, x, 0.85, 11.4, S); } }
+// zone 8: east dock with vans
+const DOCK_OUT = [-20, -10, 0, 10, 20];
+DOCK_OUT.forEach((z) => { box(0.5, 3.4, 3.4, M.dark, 130, 1.7, z, S); box(6.5, 2.6, 2.3, M.white, 133.6, 1.6, z, S); box(1.6, 1.8, 2.3, M.white, 137.7, 1.2, z, S); box(0.05, 0.6, 1.8, M.glass, 138.5, 1.6, z, S); for (const x of [132, 136.6]) cyl(0.4, 0.4, 2.2, M.black, x, 0.4, z, S, 'z', 14); });
+// control room on a mezzanine above the storage hall
+const CR = { x: 56, z: -27.2, y: 7.5 };
+{ for (const x of [CR.x - 5, CR.x + 5]) for (const z of [CR.z - 2, CR.z + 2]) box(0.3, CR.y, 0.3, M.grey, x, CR.y / 2, z, S); box(10.6, 0.3, 4.6, M.dark, CR.x, CR.y, CR.z, S); box(10.4, 2.6, 4.4, new THREE.MeshStandardMaterial({ color: 0x9ec6dc, transparent: true, opacity: 0.35, roughness: 0.05, depthWrite: false }), CR.x, CR.y + 1.45, CR.z, S); box(10.6, 0.2, 4.6, M.white, CR.x, CR.y + 2.85, CR.z, S); box(6, 0.8, 0.7, M.ink, CR.x, CR.y + 0.55, CR.z + 0.7, S); }
+const crScreens = []; for (let i = 0; i < 4; i++) { const tx = ctex(256, 160, () => {}), m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.9), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); m.position.set(CR.x - 2.4 + i * 1.6, CR.y + 1.6, CR.z - 1.9); DYN.add(m); crScreens.push(tx); }
+for (const x of [CR.x - 1.5, CR.x + 1.5]) { const p = person(M); p.position.set(x, CR.y + 0.15, CR.z + 1.4); p.rotation.y = Math.PI / 2; DYN.add(p); }
+// people where the script keeps them: boom crew, pickers, packers, loaders
+const PEOPLE = [[2.5, 17], [4.5, 19], [8, -10]].concat(Array.from({ length: 9 }, (_, s) => [88.2, GTPZ(s)])).concat(Array.from({ length: 6 }, (_, i) => [107, -24 + i * 3.2 + 0.9])).concat([[127, -10], [127, 10]]);
+PEOPLE.forEach(([x, z], i) => { const p = person(M); p.position.set(x, 0.015, z); p.rotation.y = i >= 3 && i < 12 ? Math.PI : i >= 12 && i < 18 ? -Math.PI / 2 : 0; DYN.add(p); });
+bake(S);
+
+// ---------------------------------------------------------------- machines on zone clocks
+const cranes = Array.from({ length: 6 }, () => { const g = new THREE.Group(); box(0.4, ASRS_H, 0.4, M.yellow, 0, ASRS_H / 2, 0, g); box(1.2, 0.5, 1.0, M.orange, 0, 0.25, 0, g); const car = box(1.4, 0.4, 1.3, M.orangeD, 0.7, 2, 0, g); g.userData.car = car; DYN.add(g); return g; });
+const amrs = [0, 1].map(() => { const g = new THREE.Group(); box(1.8, 0.6, 1.1, M.white, 0, 0.35, 0, g, { round: 0.08 }); box(0.15, 2.0, 0.9, M.dark, 0.95, 1.0, 0, g); box(0.4, 0.3, 0.6, M.orange, -0.6, 0.8, 0, g); DYN.add(g); return g; });
+const forklift = (() => { const g = new THREE.Group(); box(2.2, 1.1, 1.2, M.orange, 0, 0.75, 0, g, { round: 0.1 }); box(0.1, 2.4, 1.0, M.dark, 1.15, 1.2, 0, g); box(1.1, 0.06, 0.12, M.steel, 1.7, 0.25, -0.3, g); box(1.1, 0.06, 0.12, M.steel, 1.7, 0.25, 0.3, g); box(0.9, 0.1, 1.0, M.dark, -0.2, 2.2, 0, g); const p = person(M); p.scale.setScalar(0.85); p.position.set(-0.2, 0.4, 0); g.add(p); DYN.add(g); return g; })();
+const robots = CELLS.map((cz) => { const g = new THREE.Group(); g.position.set(61, 0.35, cz); const arm = new THREE.Group(); g.add(arm); cyl(0.32, 0.34, 0.5, M.orange, 0, 0.25, 0, arm, 'y', 18); box(0.25, 1.4, 0.25, M.orange, 0.1, 1.15, 0, arm); box(1.6, 0.2, 0.22, M.orange, 0.8, 1.85, 0, arm); box(0.4, 0.5, 0.5, M.dark, 1.6, 1.55, 0, arm); DYN.add(g); return { g, arm }; });
+const cubeBots = [0, 1, 2].map(() => box(0.45, 0.4, 0.62, M.white, 0, 0, 0, DYN, { round: 0.04 }));
+const parcels = boxes(80, cartonMats('#c49a6c', 91), DYN), trays = boxes(60, M.tray, DYN, shellGeometry(0.6, 0.4, 0.08, 0.01, { ribs: false }));
+const pallets = boxes(40, M.blue, DYN, palletGeometry()), palCases = boxes(40, cartonMats('#c9a070', 93), DYN);
+const beacons = ZONES.map((z, i) => { box(0.15, 4.2, 0.15, M.grey, (z.x0 + z.x1) / 2, 2.1, -ZW + 0.6, S); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.4, 18), lamp(0x1fb37a)); l.position.set((z.x0 + z.x1) / 2, 4.4, -ZW + 0.6); DYN.add(l); const r = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.4, 18), lamp(0xe5484d)); r.position.set((z.x0 + z.x1) / 2, 4.85, -ZW + 0.6); DYN.add(r); return { l, r }; });
+bake(S);
+const stopFloor = new THREE.Mesh(new THREE.PlaneGeometry(1, 2 * ZW), new THREE.MeshBasicMaterial({ color: 0xe5484d, transparent: true, opacity: 0.18, depthWrite: false })); stopFloor.rotation.x = -Math.PI / 2; stopFloor.position.y = 0.03; stopFloor.visible = false; DYN.add(stopFloor);
+const zt = ZONES.map(() => 0);
+function machines() {
+  for (let a = 0; a < 6; a++) { const c = cranes[a], u = zt[2] * 0.11 + a * 1.1; c.position.set(43 + 10 * Math.sin(u), 0.2, ASRS_Z(a)); c.userData.car.position.y = 1.5 + 7.5 * (1 + Math.sin(u * 1.7 + a)); }
+  amrs.forEach((g, i) => { const u = mod(zt[1] / 14 + i * 0.5, 1), P = path([[11, 0, -18 + i * 6], [22, 0, -18 + i * 6], [22, 0, -12], [11, 0, -12], [11, 0, -18 + i * 6]]), q = P.at(u * P.len); g.position.set(q.x, 0, q.z); g.rotation.y = -Math.atan2(q.dz, q.dx); });
+  robots.forEach((r, i) => { r.arm.rotation.y = Math.sin(zt[3] * 1.0 + i * 1.3) * 1.3; });
+  cubeBots.forEach((b, i) => { b.position.set(96.4 + mod(zt[5] * 0.6 + i * 2, 5.2), 5.82, -10.6 + i * 1.95); });
+  parcels.begin(); trays.begin();
+  for (let i = 0; i < 12; i++) { const x = 108.6 + mod(zt[6] * 2 + i * 1.1, 12.4); parcels.put(x, 1.0, 4, 0, 0.4, 0.25, 0.35); }
+  for (let i = 0; i < 14; i++) { const z = -26 + mod(zt[4] * 0.8 + i * 2.2, 30); trays.put(84, 0.89, z, Math.PI / 2); parcels.put(84, 1.05, z, 0, 0.35, 0.22, 0.45); }
+  for (let i = 0; i < 16; i++) { const x = 17 + mod(zt[1] * 0.9 + i * 3.1, 49); parcels.put(x, 1.0, 18, 0, 0.4, 0.28, 0.32); }
+  parcels.end(); trays.end();
+}
+
+// ---------------------------------------------------------------- follow the pallet: 60 s, four handlings by people
+const STAGES = [
+  { t: 0, zone: 0, what: 'Forklift unloads the pallet at the west dock', people: 1 },
+  { t: 6, zone: 1, what: 'AMR forklift to the check: weight, label, shape', people: 1 },
+  { t: 14, zone: 2, what: 'Crane stores it in the AS/RS', people: 1 },
+  { t: 26, zone: 3, what: 'Robot lifts the cases off; shuttles buffer them', people: 1 },
+  { t: 40, zone: 4, what: 'Goods to person: the picker picks the order line', people: 2 },
+  { t: 45, zone: 6, what: 'Packed by hand', people: 3 },
+  { t: 49, zone: 6, what: 'Sorter sends the parcel to its lane', people: 3 },
+  { t: 54, zone: 7, what: 'Loaded onto the van at the east dock', people: 4 },
+];
+const stageAt = (ft) => { let s = STAGES[0]; for (const q of STAGES) if (q.t <= ft) s = q; return s; };
+const followG = new THREE.Group(); DYN.add(followG);
+const fPal = new THREE.Mesh(palletGeometry(), M.blue), fLoad = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.2, 0.95), new THREE.MeshStandardMaterial({ color: 0x1ee3c4, emissive: 0x1ee3c4, emissiveIntensity: 0.35 }));
+fLoad.position.y = 0.75; followG.add(fPal, fLoad);
+const fCase = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.45, 0.5), fLoad.material); DYN.add(fCase);
+const ring = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.08, 8, 40), M.mint); ring.rotation.x = Math.PI / 2; DYN.add(ring);
+function followPose(ft) {
+  const K = [[0, -6, 1.3, -14], [2, 1.5, 0.15, -14], [5, 9, 0.15, -14], [6, 11, 0.3, -12], [11, 23, 0.3, -10], [13, 25, 0.6, -10], [15, 31.5, 0.6, -10], [17, 34, 9, -11], [22, 46, 14, -11], [26, 54, 2, -10], [28, 57.5, 0.6, -10],
+    [33, 61, 0.6, -10], [35, 64, 0.85, -17], [37, 67, 6, -12], [40, 84, 0.9, -11], [42, 87.2, 1.2, -11], [45, 106.4, 1.1, -14.4], [47, 108.6, 1.0, 0], [49, 108.6, 1.0, 4], [51, 114.3, 1.0, 4], [53, 114.3, 0.75, 10.5], [54, 114.3, 0.9, 11.4], [58, 128.5, 0.9, 10], [60, 133.6, 1.2, 10]];
+  let i = 0; while (i < K.length - 2 && K[i + 1][0] <= ft) i++; const a = K[i], b = K[i + 1], e = ease(Math.min(1, (ft - a[0]) / (b[0] - a[0])));
+  return [lerp(a[1], b[1], e), lerp(a[2], b[2], e), lerp(a[3], b[3], e)];
+}
+
+// ---------------------------------------------------------------- labels, camera, UI
+const lab = labeller(scene);
+const zoneTags = ZONES.map((z) => { const tg = lab.add(z.name, V((z.x0 + z.x1) / 2, z.x0 === 30 ? ASRS_H + 2 : z.x0 === 56 ? 12.5 : 5, -ZW + 2), 0); tg.el.classList.add('zone'); return tg; });
+const crTag = lab.add('Control room', V(CR.x, CR.y + 3.6, CR.z), 0); crTag.el.classList.add('zone');
+const followTag = lab.add('Followed pallet', V(0, 0, 0), 0);
+const panel = document.getElementById('control-panel');
+function reset() {
+  const w = innerWidth, h = innerHeight, a = w / h, por = a < 1; renderer.setSize(w, h); labelR.setSize(w, h);
+  cam.aspect = a; cam.fov = por ? 55 : 36; cam.updateProjectionMatrix();
+  if (por) { cam.position.set(40, 120, 130); orbit.target.set(65, 0, 0); } else { cam.position.set(52, 86, 106); orbit.target.set(66, 0, -3); }
+  cam.setViewOffset(w, h, por ? 0 : -100, por ? -60 : 0, w, h); orbit.update();
+}
+orbit.minDistance = 5; orbit.maxDistance = 260; orbit.maxPolarAngle = 1.45;
+const $ = (id) => document.getElementById(id);
+const setActive = (b, on) => b.classList.toggle('active', on);
+let ft = 0, play = true, speed = 1, following = false, zoneNames = true, stopped = -1, last = performance.now();
+$('btn-play').onclick = () => { play = !play; $('btn-play').textContent = play ? 'Pause' : 'Play'; setActive($('btn-play'), play); };
+$('btn-step').onclick = () => { play = false; $('btn-play').textContent = 'Play'; setActive($('btn-play'), false); const nx = STAGES.find((q) => q.t > ft + 0.01); const dt = (nx ? nx.t : 60) - ft; ft = nx ? nx.t : 0; ZONES.forEach((_, i) => { if (i !== stopped) zt[i] += dt; }); };
+$('btn-reset').onclick = reset;
+document.querySelectorAll('.btn-speed').forEach((b) => { b.onclick = () => { speed = +b.dataset.speed; document.querySelectorAll('.btn-speed').forEach((x) => setActive(x, x === b)); }; });
+$('btn-follow').onclick = () => { following = !following; setActive($('btn-follow'), following); if (following) ft = 0; };
+$('btn-labels').onclick = () => { zoneNames = !zoneNames; setActive($('btn-labels'), zoneNames); };
+$('stop-zone').onchange = () => { stopped = +$('stop-zone').value; };
+function drawScreens() {
+  crScreens.forEach((tx, i) => {
+    const g = tx.userData.ctx; g.fillStyle = '#0f1820'; g.fillRect(0, 0, 256, 160); g.fillStyle = '#e6edf3'; g.font = 'bold 15px Arial'; g.fillText(i === 0 ? 'DC-2 · ZONES' : i === 1 ? 'LOAD LOCATIONS' : i === 2 ? 'MACHINE JOBS' : 'ALARMS', 10, 20);
+    if (i === 0 || i === 3) ZONES.forEach((z, k) => { const y = 34 + k * 15; g.fillStyle = k === stopped ? '#e5484d' : '#1fb37a'; g.fillRect(12, y - 9, 10, 10); g.fillStyle = '#9fb2c3'; g.font = '11px Arial'; g.fillText(i === 3 && k === stopped ? `${z.name} STOPPED` : z.name, 28, y); });
+    else for (let k = 0; k < 8; k++) { g.fillStyle = '#1d2b38'; g.fillRect(12, 32 + k * 15, 232, 11); g.fillStyle = '#1ee3c4'; g.fillRect(12, 32 + k * 15, 40 + ((k * 37 + Math.floor(zt[2] * 2)) % 190), 11); }
+    tx.needsUpdate = true;
+  });
+}
+let lastScreen = -1;
+function render(dt = 0) {
+  ZONES.forEach((_, i) => { if (i !== stopped) zt[i] += dt; });
+  const st = stageAt(ft);
+  if (following && !(stopped >= 0 && st.zone === stopped)) ft += dt; if (ft >= 60) ft -= 60;
+  machines();
+  ZONES.forEach((z, i) => { const s = i === stopped; beacons[i].l.material.emissiveIntensity = s ? 0 : 2; beacons[i].r.material.emissiveIntensity = s ? 2.6 : 0; zoneTags[i].el.classList.toggle('stop', s); zoneTags[i].on = zoneNames || s; });
+  stopFloor.visible = stopped >= 0; if (stopped >= 0) { const z = ZONES[stopped]; stopFloor.scale.x = z.x1 - z.x0; stopFloor.position.x = (z.x0 + z.x1) / 2; }
+  followG.visible = fCase.visible = ring.visible = followTag.on = following;
+  if (following) {
+    const [x, y, z] = followPose(ft), asCase = ft >= 33;
+    followG.visible = !asCase; fCase.visible = asCase; (asCase ? fCase : followG).position.set(x, asCase ? y + 0.25 : y, z); ring.position.set(x, 0.08, z);
+    followTag.o.position.set(x, y + 2.2, z); followTag.el.textContent = st.what;
+    if (ft < 6) { forklift.position.set(Math.max(2, x - 1.8), 0, -14); } else forklift.position.set(6, 0, -18);
+  } else forklift.position.set(6, 0, -18);
+  if (Math.floor(zt[2] * 2) !== lastScreen) { drawScreens(); lastScreen = Math.floor(zt[2] * 2); }
+  orbit.update(); cam.updateMatrixWorld();
+  lab.layout(cam, innerWidth, innerHeight, panel.getBoundingClientRect(), true, 400);
+  $('human-counter').textContent = following ? st.people : 1;
+  $('time-badge').textContent = `${ft.toFixed(1).padStart(4, '0')}s / 60s`;
+  renderer.render(scene, cam); labelR.render(scene, cam);
+}
+function frame(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now; render(play && !document.hidden ? dt * speed : 0); requestAnimationFrame(frame); }
+addEventListener('resize', reset); document.addEventListener('visibilitychange', () => { last = performance.now(); });
+reset(); drawScreens();
+window.__m = { setT: (x) => { ft = x; }, pause: () => { play = false; }, render: () => render(0), cam, orbit, follow: (on) => { following = on; }, stop: (z) => { stopped = z; }, advance: (dt) => render(dt), info: () => renderer.info.render };
+requestAnimationFrame(frame);
+
+</script>
 </body>
 </html>
