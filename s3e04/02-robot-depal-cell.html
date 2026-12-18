@@ -1,6 +1,8 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Robot depalletising cell: case by case</title>
+<meta name="description" content="Interactive 3D model from Ops, Worked Out S3E04: a DC-2 robot depalletising cell that picks case by case or a whole layer at a time, swaps grippers on a tool stand, and isolates through an interlocked gate. Synthetic DC-2 data.">
 <style>
+
 *{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#203348;font:14px system-ui;overflow:hidden}canvas{display:block}
 aside,footer{position:fixed;background:#fffffff0;z-index:1}aside{left:16px;top:16px;width:278px;padding:14px;border:1px solid #ced6df;border-radius:14px;box-shadow:0 5px 20px #263f5614}
 h1{font-size:19px;line-height:1.18;margin:0;letter-spacing:-.5px}p{white-space:nowrap;font-size:11.3px;color:#536479;margin:8px 0 13px}
@@ -12,8 +14,15 @@ header{display:flex;align-items:center;gap:11px}header img{border-radius:10px;wi
 header{margin-bottom:12px}button{font-size:11.7px}div span{width:50px}#isolate{background:#fff3dd;color:#88360f;border-color:#e8c388;width:100%;margin-top:7px}#isolate[aria-pressed=true]{background:#bc302c;color:white;border-color:#a12422}#views{display:grid;grid-template-columns:1fr 1fr}#visionLabel{width:108px}aside{max-height:calc(100dvh - 78px);overflow:auto}button:disabled{opacity:.56}
 @media(max-width:720px),(max-height:520px){aside{padding:8px;top:5px;left:5px;width:255px}header{margin-bottom:4px}div,section{margin-top:3px}button{height:28px;font-size:11px}#isolate{margin-top:4px}hr{margin:4px 0}#views{display:flex}#views button{padding:0 3px}}
 @media(max-width:530px) and (orientation:portrait){aside{width:calc(100% - 10px);max-width:280px}}
+
+canvas{position:fixed;inset:0;z-index:0}
+aside,footer{z-index:2!important}
+.lbls{position:fixed!important;inset:0;margin:0!important;pointer-events:none;z-index:1}
+.lbls div.tag{display:block;margin:0;font:600 11.5px system-ui;color:#193653;background:#ffffffef;border:1px solid #acbac7;border-radius:8px;padding:3px 8px;white-space:nowrap;box-shadow:0 2px 6px #263f5614;transform:translateY(-14px)}
+#status{white-space:normal;min-height:2.5em;margin:0 0 8px;font-size:11.5px;color:#36506a}
+@media(max-width:720px),(max-height:520px){.lbls div.tag{font-size:10px;padding:2px 6px}#status{min-height:2.4em;margin:0 0 4px;font-size:10.5px}}
 </style>
-<aside><header><img alt="" src="data:image/webp;base64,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"><h1>Robot depalletising cell: case by case</h1></header><section><button id="play">Pause</button><button id="restart">Restart</button></section>
+<aside><header><img alt="" src="data:image/webp;base64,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"><h1>Robot depalletising cell: case by case</h1></header><p id="status" aria-live="polite"></p><section><button id="play">Pause</button><button id="restart">Restart</button></section>
 <section><button id="labels">Labels on</button><button id="reset">Reset view</button></section><hr>
 <div><span>Mode</span><button id="one">Case by case</button><button id="layer">Layer tool</button></div>
 <button id="isolate">Isolate</button>
@@ -24,459 +33,866 @@ header{margin-bottom:12px}button{font-size:11.7px}div span{width:50px}#isolate{b
 <footer>Ops, Worked Out · S3E04 · Synthetic DC-2 data</footer>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
-import * as T from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-const V=T.Vector3,scene=new T.Scene(),cam=new T.PerspectiveCamera(34,1,.045,650),r=new T.WebGLRenderer({antialias:true});
-document.body.append(r.domElement);r.setClearColor(0xf4f5f7);
-const orbit=new OrbitControls(cam,r.domElement);orbit.maxPolarAngle=1.545;orbit.minDistance=.65;orbit.maxDistance=45;
-const sun=new T.DirectionalLight(0xffffff,2);sun.position.set(-14,22,16);scene.add(sun,new T.HemisphereLight(0xffffff,0xe6e8eb,1.2));
-const frame=0xc9ced3,steel=0x8a939c,belt=0x3c4855,roller=0xb8bec5,orange=0xf07c1b,arm=0xd3d8dd,blue=0x2f6fd6,A=0xc9a27a,B=0xb58a5f,yellow=0xffc323,dark=0x2c343d,green=0x1fb37a,red=0xe5484d,tray=0x465360;
-const cube=new T.BoxGeometry(),cyl=new T.CylinderGeometry(.5,.5,1,15),d=new T.Object3D(),Y=new V(0,1,0),mats={},groups=new Map(),moving=new Map(),rack=[],meshMat=new T.MeshBasicMaterial({color:0x9caab3,transparent:true,opacity:.82,side:T.DoubleSide});
-const mat=c=>typeof c==='object'?c:mats[c]??=new T.MeshStandardMaterial({color:c,roughness:c===A||c===B?.8:.65,metalness:c===A||c===B?.02:.12});
-let dyn=false,bank=0,chunk=0;
-function box(c,x,y,z,w,h,l,g=cube,q=null){
- const key=[c.uuid||c,g.id,bank,bank===3?chunk:0].join('/'),map=dyn?moving:groups;
- let a=map.get(key);if(!a){a={c,g,chunk,b:bank,n:0,list:[]};map.set(key,a)}
- d.position.set(x,y,z);d.scale.set(w,h,l);d.quaternion.identity();if(q)d.quaternion.copy(q);d.updateMatrix();
- if(a.o)a.o.setMatrixAt(a.n++,d.matrix);else a.list.push(d.matrix.clone())
-}
-function flush(map){
- for(const a of map.values()){
- if(!a.o){let material=mat(a.c);if(a.b)material=material.clone();
- let o=a.o=new T.InstancedMesh(a.g,material,map===moving?a.list.length+1200:a.list.length);
- a.list.forEach((v,i)=>o.setMatrixAt(i,v));a.n=a.list.length;a.list=null;scene.add(o);
- if(a.b)rack.push(o);
- if(map===moving){o.frustumCulled=false;o.instanceMatrix.setUsage(T.DynamicDrawUsage)}else o.computeBoundingSphere()}
- a.o.count=a.n;a.o.instanceMatrix.needsUpdate=true;a.n=0
- }}
-const rot=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z)),rz=rot(Math.PI/2,0,0),rx=rot(0,0,Math.PI/2);
-const rod=(c,a,b,w,h=w,g=cube)=>{let v=b.clone().sub(a),p=a.clone().lerp(b,.5);box(c,p.x,p.y,p.z,w,v.length(),h,g,new T.Quaternion().setFromUnitVectors(Y,v.normalize()))};
-const sides=[-1,1],cl=u=>Math.min(1,Math.max(0,u)),ease=u=>(u=cl(u),u*u*(3-2*u)),mod=(a,b=44)=>((a%b)+b)%b,mix=(a,b,t)=>a+(b-a)*t;
-box(0xe6e8eb,28,-.09,-19,380,.18,380);
-const grid=new T.GridHelper(220,220,0xd5d9de,0xd5d9de);grid.material.transparent=true;grid.material.opacity=.45;grid.position.y=.002;scene.add(grid);
-const cloth=document.createElement('canvas');cloth.width=cloth.height=64;let pen=cloth.getContext('2d');pen.fillStyle='#fff';pen.fillRect(0,0,4,64);pen.fillRect(0,0,64,3);
-const net=new T.CanvasTexture(cloth);net.wrapS=net.wrapT=T.RepeatWrapping;
-const fabrics=new Map();
-function pallet(x,y,z){
- for(let v of [-.44,0,.44]){box(blue,x,y+.015,z+v,1.2,.03,.12);for(let u of [-.52,0,.52])box(blue,x+u,y+.075,z+v,.14,.09,.12)}
- for(let v of [-.43,-.215,0,.215,.43])box(blue,x,y+.135,z+v,1.2,.03,.14)
-}
-const X=-.85,Z=-.4,AX=-.22,AZ=1.03,TX=.84,TZ=.125,OZ=-.25,SZ=-2.04;
-const P=(x,y,z)=>new V(x,y,z),J=0x627283,light=0xf7fafb,ink=0x223143;
-const mint=new T.MeshBasicMaterial({color:0x1ee3c4}),glow=c=>new T.MeshBasicMaterial({color:c}),lit=[glow(0x19ec87),glow(0xffbc25),glow(0xff3029)];
-function post(x,z,h=2.2){
- box(yellow,x,h/2,z,.073,h,.073);box(dark,x,h+.009,z,.078,.018,.078);box(steel,x,.04,z,.16,.08,.16)
-}
-function mesh(x,z,L,along,base=.09,top=2.15,gate=false){
- let h=top-base,n=Math.ceil(L/1.57),w=L/n;
- function part(c,u,y,b,k,l){box(c,x+(along?u:0),y,z+(along?0:u),along?b:l,k,along?l:b)}
- for(let i=0;i<n;i++){
- let u=w*(i+.5);
- if(i)post(x+(along?i*w:0),z+(along?0:i*w));
- let key=w+' '+h,f=fabrics.get(key);
- if(!f){f=meshMat.clone();f.depthWrite=false;f.map=net.clone();f.map.repeat.set(w*17,h*14);f.map.needsUpdate=true;fabrics.set(key,f)}
- part(f,u,base+h/2,w-.05,h-.035,.004);
- for(let y of [base,top])part(gate?yellow:steel,u,y,w-.05,.036,.04);
- for(let j of sides)part(gate?yellow:steel,u+j*(w/2-.054),base+h/2,.036,h,.038)
- }}
-for(let j of sides)for(let k of sides)post(j*3,k*3);
-mesh(-3,-3,6,true);mesh(-3,3,2.38,true);mesh(-.62,3,1.18,true,.09,2.10,true);mesh(.56,3,2.44,true);
-post(-.62,3);post(.56,3);
-for(let y of [.34,1.76])box(dark,-.58,y,3.043,.135,.18,.054);
-box(dark,.41,1.04,3.094,.036,.32,.045);
-for(let y of [.9,1.18])box(steel,.41,y,3.052,.04,.04,.096);
-box(ink,.596,1.49,3.059,.145,.26,.115);box(yellow,.607,1.49,3.12,.102,.207,.012);
-box(steel,.449,1.49,3.063,.113,.129,.064);box(red,.487,1.49,3.10,.152,.049,.039);
-box(frame,.94,1.255,3.093,.48,.63,.19);box(steel,.94,1.255,3.197,.448,.602,.025);
-box(yellow,.94,1.29,3.222,.363,.374,.042);box(dark,.94,1.29,3.258,.241,.034,.241,cyl,rz);
-box(steel,1.285,1.081,3.057,.033,.04,.108);box(steel,1.32,2.14,3,.044,.79,.044,cyl);box(dark,1.32,2.43,3,.142,.08,.142,cyl);
-for(let k=0;k<4;k++)box(dark,1.32,2.47+k*.143,3,.149,.028,.149,cyl);
-for(let [x,z,w,h] of [[-3,Z,.795,1.97],[3,OZ,.507,1.32]]){
- mesh(x,-3,z-w+3,false);mesh(x,z+w,3-z-w,false);mesh(x,z-w,w*2,false,h,2.15);
- box(yellow,x,h,z,.089,.068,2*w);
- for(let j of sides){
- post(x,z+j*w);let v=z+j*(w-.055);
- box(ink,x,h/2,v,.085,h,.045);
- box(0x99413b,x-Math.sign(x)*.044,h/2,v,.012,h-.13,.018);
- for(let y=.17;y<h-.08;y+=.095)box(red,x,y,v-j*.024,.018,.018,.009);
- box(green,x+Math.sign(x)*.046,h-.105,v,.019,.034,.017)
- }}
-function deck(x,X2,z,w,y,kind){
- let l=X2-x,c=x+l/2;
- for(let j of sides){
- let v=z+j*(w/2-.024);
- box(steel,c,y-.084,v,l,.148,.048);box(frame,c,y-.025,v,l,.017,.051);
- for(let u=x+.135;u<X2;u+=1.17){
- box(steel,u,(y-.115)/2,v,.055,y-.115,.055);box(ink,u,.018,v,.122,.036,.112);
- box(frame,u,.184,z,.044,.055,w-.06)
- }}
- if(kind){let n=Math.ceil(l/.104);for(let i=0;i<n;i++){
- let u=x+l*(i+.5)/n;
- if(Math.abs(Math.abs(u-X)-.343)>.068)box(roller,u,y-.044,z,.088,w-.085,.088,cyl,rz)
- }}
- else box(belt,c,y-.047,z,l,.094,w-.09)
-}
-deck(-9.5,-.18,Z,1.4,.5,true);
-deck(1.50,7.52,OZ,.8,.9,false);
-for(let j of sides){
- box(frame,-7.46,1.08,Z+j*.779,4.06,2.16,.065);box(frame,6.75,.78,OZ+j*.451,1.59,1.56,.063);
- box(steel,1.97,1.014,OZ+j*.364,.088,.267,.041);box(ink,1.97,1.107,OZ+j*.357,.107,.089,.054)
-}
-box(frame,-7.46,2.16,Z,4.06,.065,1.61);box(steel,-9.49,1.08,Z,.06,2.16,1.55);
-box(frame,6.75,1.56,OZ,1.59,.064,.94);box(steel,7.51,.78,OZ,.064,1.56,.94);
-// The cross transfer lifts the runners just clear of the infeed rollers.
-for(let j of sides){
- box(steel,X+j*.62,.325,-1.841,.053,.27,1.468);
- for(let k of sides){
- let x=X+j*.717,z=SZ+k*.565;
- box(steel,x,1.128,z,.086,2.256,.092);box(frame,x,.049,z,.168,.098,.17);
- box(orange,x-j*.057,1.13,z,.032,2.16,.065)
- }
- box(frame,X+j*.74,2.083,SZ,.062,.702,1.239);box(frame,X,2.083,SZ+j*.59,1.5,.702,.06)
-}
-box(steel,X,2.479,SZ,1.553,.091,1.273);
-for(let k=0;k<15;k++){
- let v=-1.155-k*.097;
- box(roller,X,.456,v,.088,.625,.088,cyl,rx);
- for(let j of sides)box(roller,X+j*.485,.456,v,.088,.212,.088,cyl,rx)
-}
-// Wide table with separate powered rows and transverse indexing tracks.
-box(steel,TX,.786,TZ,1.316,.086,1.12);
-for(let j of sides)for(let k of sides){
- let x=TX+j*.584,z=TZ+k*.475;
- box(steel,x,.372,z,.068,.744,.068);box(dark,x,.024,z,.134,.048,.121)
-}
-for(let n=0;n<4;n++){
- let z=OZ+.25*n;
- for(let i=0;i<18;i++)box(roller,.219+i*.073,.867,z,.066,.222,.066,cyl,rz);
- box(J,TX,.85,z+.12,1.3,.037,.014)
-}
-for(let x of [.365,.657,1.022,1.314])box(belt,x,.879,TZ,.009,.042,.986);
-box(steel,TX,.79,.687,1.34,.17,.05);
-// Cantilevered depth camera and light bars.
-box(steel,-1.99,1.66,-1.26,.115,3.32,.115);box(dark,-1.99,.055,-1.26,.26,.11,.26);
-box(frame,-1.42,3.315,-1.26,1.26,.128,.128);box(frame,X,3.315,-.773,.124,.124,1.089);
-box(ink,X,3.177,Z,.47,.148,.248);
-for(let j of sides){
- box(frame,X,3.167,Z+j*.177,.618,.07,.075);box(light,X,3.129,Z+j*.177,.595,.017,.07);
- box(steel,X+j*.156,3.081,Z,.107,.063,.107,cyl);box(dark,X+j*.156,3.041,Z,.093,.035,.093,cyl);box(0x46758a,X+j*.156,3.019,Z,.07,.012,.07,cyl)
-}
-box(green,X,3.18,Z+.126,.062,.026,.009);
-const stands=[P(-1.87,.91,1.63),P(1.56,.91,1.78)],park=P(AX,2.105,.61);
-for(let i=0;i<2;i++){
- let p=stands[i],w=i?1.39:.75,l=i?1.16:.51;
- for(let j of sides)for(let k of sides){
- let x=p.x+j*(w/2-.07),z=p.z+k*(l/2-.065);
- box(steel,x,.38,z,.057,.76,.057);box(dark,x,.023,z,.12,.046,.115)}
- box(frame,p.x,.765,p.z,w,.082,l);box(ink,p.x,.858,p.z,i?1.12:.49,.104,i?.914:.205);
- box(orange,p.x,.761,p.z+l/2,.243,.045,.009)
-}
-box(ink,AX,.063,AZ,.806,.126,.806);box(arm,AX,.343,AZ,.655,.476,.655,cyl);box(orange,AX,.59,AZ,.704,.063,.704,cyl);
-for(let j of sides)for(let k of sides)box(steel,AX+j*.334,.139,AZ+k*.334,.059,.032,.059,cyl);
-box(steel,AX,.651,AZ,.548,.069,.548,cyl);box(arm,AX,.926,AZ,.457,.51,.457,cyl);
-flush(groups);dyn=true;
-function armAt(b){
- let a=P(AX,1.19,AZ),v=b.clone().sub(a),dy=v.y;v.y=0;
- let R=v.length(),D=Math.hypot(dy,R),ang=Math.atan2(dy,R)+Math.acos(cl((1.47**2+D*D-1.36**2)/(2.94*D)));
- v.normalize();let e=a.clone().addScaledVector(v,1.47*Math.cos(ang));e.y+=1.47*Math.sin(ang);
- let axis=v.clone().cross(Y);
- function joint(p,w){
- let at=k=>p.clone().addScaledVector(axis,k*w);
- rod(arm,at(-.49),at(.49),w,w,cyl);
- for(let j of sides){
- rod(orange,at(j*.49),at(j*.55),w*.77,w*.77,cyl);
- rod(J,at(j*.55),at(j*.58),w*.51,w*.51,cyl);
- rod(frame,at(j*.58),at(j*.6),w*.32,w*.32,cyl)
- }}
- joint(a,.428);joint(e,.366);joint(b,.246);
- for(let [u,w,k] of [[a,e,.269],[e,b,.201]]){
- rod(arm,u,w,k,k);
- let p=u.clone().addScaledVector(axis,k*.69),q=w.clone().addScaledVector(axis,k*.69);
- rod(belt,p,q,.029,.029,cyl);
- for(let f of [.19,.78])rod(steel,u.clone().lerp(w,f),p.clone().lerp(q,f).addScaledVector(axis,.021),.044,.045);
- rod(steel,u.clone().lerp(w,.41),u.clone().lerp(w,.64),k+.006,k+.006)
- }
- box(steel,b.x,b.y-.112,b.z,.137,.09,.137,cyl);box(ink,b.x,b.y-.169,b.z,.175,.028,.175,cyl);
- box(orange,b.x,b.y-.19,b.z,.166,.014,.166,cyl)
-}
-const rise=.425;
-function toolAt(i,p,clamp=0,baseIndex=0){
- let {x,y,z}=p;
- box(steel,x,y+.204,z,.192,.048,.192,cyl);
- if(!i){
- box(arm,x,y+.146,z,.556,.067,.338);
- for(let j of sides){
- box(J,x+j*.177,y+.189,z,.105,.022,.252);
- box(orange,x+j*.177,y+.208,z,.072,.017,.103);
- for(let k of sides)for(let m of [-1,0,1]){
- let u=x+j*(.125+m*.072),v=z+k*.057;
- box(steel,u,y+.08,v,.029,.069,.029,cyl);
- box(belt,u,y+.033,v,.046,.042,.046,cyl);box(dark,u,y+.008,v,.059,.016,.059,cyl)
- }}
- box(steel,x-.26,y+.086,z,.022,.061,.178);box(dark,x-.26,y+.049,z,.024,.014,.172)
- }else{
- box(arm,x,y+.111,z,1.217,.131,1.015);box(ink,x,y+.032,z,1.165,.064,.958);
- for(let j of sides){
- box(steel,x+j*.34,y+.192,z,.064,.038,1.002);
- box(J,x,y+.092,z+j*.508,1.069,.055,.021);
- box(orange,x+j*.549,y+.191,z,.129,.049,.652);
- for(let m=0;m<4;m++){
- let q=z-.375+.25*m,u=x+j*mix(.643,.311+width(baseIndex+m*2+(j===1?1:0))/2,clamp);
- box(steel,u,y+.023,q,.022,.244,.183);
- box(orange,u,y-.034,q,.024,.046,.189);
- box(J,(u+x+j*.534)/2,y+.134,q,Math.abs(u-x)-.534,.033,.078)
- }}
- }}
-const width=n=>.505+.019*(n%5),depth=n=>.211+.01*(n%3),CH=.24;
-function carton(n,x,y,z,edge=false){
- let w=width(n),l=depth(n);box(n%2?B:A,x,y+.119,z,w,.238,l);
- box(0xd8bc98,x,y+.239,z,w-.003,.002,.029);
- for(let j of sides)box(0xd8bc98,x+j*w/2,y+.21,z,.001,.055,.029);
- if(edge){
- for(let j of sides){
- box(mint,x,y+.244,z+j*l/2,w+.009,.008,.01);
- box(mint,x+j*w/2,y+.244,z,.01,.008,l+.009);
- for(let k of sides)box(mint,x+j*w/2,y+.122,z+k*l/2,.007,.24,.007)
- }}
-}
-const beam=new T.MeshBasicMaterial({color:0x1ee3c4,transparent:true,opacity:.23,depthWrite:false});
-function scanAt(y){
- box(beam,X,y,Z,1.207,.006,1.007);
- for(let j of sides){box(mint,X,y,Z+j*.5,1.21,.005,.005);box(mint,X+j*.6,y,Z,.005,.005,1.01)}
-}
-function station(lock,stopping){
- for(let k=0;k<3;k++)box(k===(lock>0?2:stopping?1:0)?lit[k]:[0x1b7048,0x945d11,0x872325][k],1.32,2.54+.143*k,3,.136,.126,.136,cyl);
- let a=-Math.PI*.5*ease(lock/.4);
- box(red,.94,1.29,3.295,.061,.243,.072,cube,rot(0,0,a));
- box(steel,1.063,1.286,3.273,.035,.046,.089);
- // Lock rotates about the keeper and seats below the handle.
- let reach=ease((lock-.42)/.58);
- let pivot=P(mix(1.285,1.065,reach),mix(1.08,1.294,reach)+.084*Math.sin(reach*Math.PI),mix(3.084,3.344,reach)+.072*Math.sin(reach*Math.PI)),q=rot(0,0,-.81*Math.sin(reach*Math.PI));
- function piece(c,x,y,z,w,h,l){let v=P(x,y,z).applyQuaternion(q).add(pivot);box(c,v.x,v.y,v.z,w,h,l,cube,q)}
- for(let j of sides)piece(steel,j*.034,-.038,0,.015,.088,.018);
- piece(steel,0,.002,0,.079,.017,.019);piece(red,0,-.13,0,.122,.117,.055);piece(ink,0,-.139,.03,.018,.031,.008);
-}
-let W,Ht,left,top,avail,high,view='outside',labelsOn=true,vision=true,faded=false,slow=false,playing=true,requested=0;
-let phase,elapsed,mode,removed,sim,departures,stop,lock,rewinding;
-const times={feed:2.85,scan:.82,one:1.24,layer:4.18,exchange:3.25,swap:3.92};
-const isPick=()=>phase==='one'||phase==='layer';
-const origin=(n,x=X,z=Z)=>P(x+(n%2?.30:-.30),.65+(4-Math.floor(n/8))*CH,z-.375+Math.floor(n%8/2)*.25);
-function resetRun(){
- phase='feed';elapsed=0;removed=0;sim=0;mode=0;departures=[];stop='run';lock=0;rewinding=false
-}
-function begin(s){phase=s;elapsed=0}
-function next(){
- let last=phase;
- if(isPick()){
- departures.push({first:removed,count:mode?8:1,at:sim-.25*times[last]});
- removed+=mode?8:1
- }
- if(last==='exchange'){removed=0;begin('feed');return}
- if(last==='swap')mode=1-mode;
- if(removed===40){begin('exchange');return}
- if(removed%8===0&&requested!==mode){begin('swap');return}
- if(last==='scan'||removed%8!==0)begin(mode?'layer':'one');
- else begin('scan')
-}
-function isolate(){
- if(stop==='locked'){stop='unlock';playing=true}
- else if(stop==='run'){
- playing=true;stop='parking';
- rewinding=isPick()&&elapsed/times[phase]<.29;
- if(!isPick()&&phase!=='swap')stop='locking'
- }
- sync()
-}
-function advance(dt){
- while(dt>1e-8){
- if(stop==='locked')return;
- if(stop==='locking'||stop==='unlock'){
- let dir=stop==='locking'?1:-1,step=Math.min(dt,(dir>0?1-lock:lock)*1.12);
- lock=cl(lock+dir*step/1.12);dt-=step;
- if(lock>=.999999&&dir>0){stop='locked';lock=1;sync();return}
- if(lock<.000001&&dir<0){stop='run';lock=0;sync()}continue
- }
- let n=times[phase],span=rewinding?elapsed:n-elapsed,part=Math.min(span,dt);
- elapsed+=part*(rewinding?-1:1);dt-=part;sim+=part;
- if(part>=span-1e-9){
- if(!rewinding)next();else{elapsed=0;rewinding=false}
- if(stop==='parking')stop='locking';
- sync()
- }
- }
- departures=departures.filter(d=>sim-d.at<6)
-}
-const interp=(p,q,u)=>p.clone().lerp(q,ease(u));
-function pose(u){
- let p=park.clone(),wrist,rest=stands.map(v=>v.clone()),clamp=0,held=null;
- if(phase==='swap'){
- let from=stands[mode],to=stands[1-mode],up=from.clone(),up2=to.clone();up.y=up2.y=park.y;
- if(u<.184)p=interp(park,up,u/.184);
- else if(u<.292)p=interp(up,from,(u-.184)/.108);
- else if(u<.4)p=interp(from,up,(u-.292)/.108);
- else if(u<.5)p=interp(up,park,(u-.4)/.1);
- else if(u<.6)p=interp(park,up2,(u-.5)/.1);
- else if(u<.708)p=interp(up2,to,(u-.6)/.108);
- else if(u<.816)p=interp(to,up2,(u-.708)/.108);
- else p=interp(up2,park,(u-.816)/.184);
- if(u<.292)rest[mode]=p;
- if(u>.708)rest[1-mode]=p
- }else{
- if(isPick()){
- let src=origin(removed);src.y+=CH;if(mode){src.x=X;src.z=Z}
- let dst=mode?P(TX,.9+CH,TZ):P(1.81,.9+CH,OZ);
- let a=src.clone(),b=dst.clone();a.y=b.y=2.208;
- if(u<.148)p=interp(park,a,u/.148);
- else if(u<.29)p=interp(a,src,(u-.148)/.142);
- else if(u<.33)p=src;
- else if(u<.447)p=interp(src,a,(u-.33)/.117);
- else if(u<.627)p=interp(a,b,(u-.447)/.18);
- else if(u<.723)p=interp(b,dst,(u-.627)/.096);
- else if(u<.75)p=dst;
- else if(u<.865)p=interp(dst,b,(u-.75)/.115);
- else p=interp(b,park,(u-.865)/.135);
- clamp=ease((u-.29)/.04)-ease((u-.723)/.027);
- if(u>=.33&&u<.75)held=p
- }
- rest[mode]=p
- }
- wrist=p.clone();wrist.y+=rise;
- return {wrist,rest,held,clamp}
-}
-function convey(first,count,age){
- // Independent roller zones release the leading carton first.
- const run=t=>t<=0?0:t<.14?2.64*t*t/.28:2.64*(t-.07);
- for(let k=0;k<count;k++){
- let row=Math.floor(k/2),v=age-row*.992;
- let x=count===1?1.81:TX+(k%2?.3:-.3),z=OZ;
- if(count===8)for(let i=1;i<=row;i++)z+=.25*(1-ease((age-i*.992+.22)/.22));
- x+=run(count===1?age:v-(k%2?0:.198));
- if(x<7.04)carton(first+k,x,.9,z)
- }}
-function draw(){
- let u=elapsed/times[phase],{wrist,rest,held,clamp}=pose(u),feeding=phase==='feed',swapping=phase==='exchange';
- let x=feeding?mix(-4.28,X,ease(u)):X,z=swapping?mix(Z,SZ,ease((u-.095)/.51)):Z;
- const cycle=(a,b)=>swapping?ease((u-a)/(b-a)):0;
- let up=.15*cycle(.732,.88),cross=.022*(cycle(0,.095)-cycle(.605,.635));
- let lift=.05*cycle(.642,.732)+up;
- pallet(x,.5+lift+cross,z);
- for(let j of sides)box(dark,X+j*.343,.474+cross,-1.244,.041,.052,2.604);
- for(let k=0;k<10;k++)pallet(X,.7+.15*k+up,SZ);
- for(let j of sides){
- let extend=cycle(.717,.73)-cycle(.885,.906);
- let stroke=lift-.20*cycle(.91,1);
- for(let k of sides){
- box(orange,X+j*(.605+.065*extend),.689,SZ+k*.427,.096,.022,.10);
- let zz=-1.155-(k>0?4.5:13.5)*.097;
- box(steel,X+j*.196,.478+stroke,zz,.218,.044,.008);
- box(J,X+j*.196,.313+stroke/2,zz,.14,.29+stroke,.008)
- }
-}
- let inlet=feeding?mix(-6.17,-4.28,ease(u)):-4.28;
- let queue=[inlet];if(feeding)queue.push(mix(-8.51,-6.17,ease(u)));else queue.push(-6.17);
- for(let q of queue){pallet(q,.5,Z);for(let n=0;n<40;n++){let v=origin(n,q);carton(n,v.x,v.y,v.z)}}
- let pickCount=mode?8:1,after=isPick()&&u>=.75;
- for(let n=removed;n<40;n++){
- let v=origin(n,x);
- if(n<removed+pickCount){
- if(after)continue;
- if(held){v.x+=held.x-(mode?X:origin(n).x);v.z+=held.z-(mode?Z:origin(n).z);v.y=held.y-CH}
- }
- let edge=vision&&!feeding&&phase!=='swap'&&Math.floor(n/8)===Math.floor(removed/8)&&
- (phase!=='scan'||u>.39+(n%8)*.072)&&!(held&&n<removed+pickCount);
- carton(n,v.x,v.y,v.z,edge)
- }
- if(phase==='scan'&&stop==='run')scanAt(mix(2.992,origin(removed).y+CH+.01,ease(u/.39)));
- if(after)convey(removed,pickCount,elapsed-times[phase]*.75);
- for(let o of departures)convey(o.first,o.count,sim-o.at);
- armAt(wrist);toolAt(0,rest[0]);toolAt(1,rest[1],clamp,removed);station(lock,stop!=='run');
- tags[2].a.copy(rest[0]);tags[3].a.copy(rest[1]);tags[4].a.set(feeding?x:-4.28,1.52,Z);
- flush(moving)
-}
-const tags=[],gLabels=new T.Group();scene.add(gLabels);
-function tag(name,x,y,z,dx=0,dy=-30){
- let c=document.createElement('canvas'),p=c.getContext('2d');p.font='600 28px system-ui';let w=c.width=Math.ceil(p.measureText(name).width)+40;c.height=54;p.font='600 28px system-ui';p.fillStyle='#ffffffef';p.beginPath();p.roundRect(1,1,w-2,52,12);p.fill();p.strokeStyle='#acbac7';p.lineWidth=2;p.stroke();p.fillStyle='#193653';p.fillText(name,20,37);
- let map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
- let s=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false}));s.renderOrder=102;
- let a=new V(x,y,z),l=new T.Line(new T.BufferGeometry().setFromPoints([a,a]),new T.LineBasicMaterial({color:0x57718a,transparent:true,depthTest:false,depthWrite:false}));l.frustumCulled=false;l.renderOrder=101;gLabels.add(s,l);tags.push({s,l,a,w:w/2,dx,dy})
-}
-const $=id=>document.getElementById(id),press=(id,v)=>$(id).setAttribute('aria-pressed',String(v));
-function labelLayout(){
- if(!labelsOn)return;
- const used=[],factor=W<750?.74:.91;
- for(let {s,l,a,w,dx,dy} of tags){
- let p=a.clone().project(cam),x=(1+p.x)*W/2,y=(1-p.y)*Ht/2,h=14*factor,b=w*factor/2;s.visible=l.visible=false;
- if(view==='camera'||view==='pick'&&s!==tags[2].s&&s!==tags[3].s||closeView()&&a.distanceTo(cam.position)>6||x<0||y<0||x>W||y>Ht-60||p.z>1||p.z<0)continue;
- for(let n of [0,-1,1,-2,2,-3,3,-4,4,-5,5,-6,6]){
- let u=Math.max(b+4,Math.min(W-b-4,x+dx*factor)),v=y+dy*factor+n*(2*h+4);
- if(v<h+2||v>Ht-64-h||u-b<panel.right+4&&v-h<panel.bottom+4||used.some(q=>Math.abs(q.u-u)<q.b+b+4&&Math.abs(q.v-v)<h*2+3))continue;
- used.push({u,v,b});s.visible=l.visible=true;
- s.position.set(u*2/W-1,1-v*2/Ht,p.z).unproject(cam);
- let scale=s.position.clone().applyMatrix4(cam.matrixWorldInverse).z*(-2)/(Ht*cam.projectionMatrix.elements[5]);s.scale.set(2*b*scale,2*h*scale,1);
- let pos=l.geometry.attributes.position;pos.setXYZ(1,...s.position.toArray());pos.needsUpdate=true;break
- }}
-}
-let panel;
-tag('Interlocked gate',.495,1.5,3.07,-75,36);tag('Isolator',.94,1.29,3.3,68,38);
-tag('Vacuum gripper',0,0,0,-72,-36);tag('Layer tool',0,0,0,62,-34);
-tag('Pallet from AS/RS',X,1.52,Z,-106,25);tag('Camera',X,3.2,Z,-20,-35);
-tag('Robot arm',AX,1.27,AZ,50,-62);tag('Outfeed conveyor',3.97,.9,OZ,42,34);
-tag('Empty-pallet stacker',X,2.25,SZ,38,-74);tag('Guarded opening',-3,1.96,Z,-70,-42);
-tag('Status tower',1.32,2.78,3,68,-32);
-const views=['outside','above','pick','camera'],closeView=()=>view==='pick'||view==='camera';
-function fit(){
- let scale=Math.min(avail/850,high/645);
- let [point,ray,dist]={
- outside:[P(-.22,1.28,.02),P(-.52,.57,1),12.9],
- above:[P(-.46,.84,0),P(-.68,1.4,.77),14.1],
- pick:[P(X,1.46,Z),P(-1,.76,.39),3.64],
- camera:[P(X,1.06,Z),P(0,1,.00001),3.45]
- }[view];
- cam.clearViewOffset();cam.aspect=W/Ht;cam.fov=36;cam.updateProjectionMatrix();
- orbit.target.copy(point);cam.position.copy(point).addScaledVector(ray.normalize(),dist*Ht/(645*scale));
- cam.lookAt(point);orbit.update();cam.setViewOffset(W,Ht,-left/2,(60-top)/2,W,Ht)
-}
-function resize(){
- W=innerWidth;Ht=innerHeight;panel=document.querySelector('aside').getBoundingClientRect();
- let portrait=W<Ht*.99;left=portrait?0:Math.max(panel.right+6,W*.303);top=portrait?panel.bottom+5:0;avail=W-left;high=Math.max(85,Ht-top-60);
- r.setPixelRatio(Math.min(devicePixelRatio,1.65));r.setSize(W,Ht);fit()
-}
-function sync(){
- for(let k of views)press(k,k===view);
- for(let [a,b,val] of [['layer','one',requested],['yes','no',vision],['fade','solid',faded],['slow','normal',slow]]){press(a,!!val);press(b,!val)}
- $('labels').textContent='Labels '+(labelsOn?'on':'off');gLabels.visible=labelsOn;
- $('play').textContent=playing?'Pause':'Play';
- $('isolate').textContent=({run:'Isolate',parking:'Parking arm…',locking:'Isolating…',locked:'Isolated · Restore',unlock:'Restoring…'})[stop];
- press('isolate',stop!=='run');
- $('isolate').disabled=!['run','locked'].includes(stop);
- for(let id of ['one','layer','play','restart'])$(id).disabled=stop!=='run';
- for(let f of fabrics.values())f.opacity=faded?.3:.82;
-}
-function choose(i){
- requested=i;
- if(phase==='scan'&&removed%8===0&&mode!==requested)begin('swap');
- sync()
-}
-for(let k of views)$(k).onclick=()=>{view=k;fit();sync()};
-$('play').onclick=()=>{playing=!playing;sync()};
-$('restart').onclick=()=>{resetRun();playing=true;sync()};
-$('labels').onclick=()=>{labelsOn=!labelsOn;sync()};
-$('reset').onclick=()=>{view='outside';fit();sync()};
-$('isolate').onclick=isolate;
-$('one').onclick=()=>choose(0);$('layer').onclick=()=>choose(1);
-for(let k of ['yes','no','fade','solid','slow','normal'])$(k).onclick=()=>{
- if(k==='yes'||k==='no')vision=k==='yes';
- if(k==='fade'||k==='solid')faded=k==='fade';
- if(k==='slow'||k==='normal')slow=k==='slow';sync()
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+// ============================================================================
+// DC-2 robot depalletising cell (S3E04). Metres; x east, z south, y up.
+// Layout and case pattern follow the original S3E04 model. Synthetic data.
+// ============================================================================
+const L = {
+  X: -0.85, Z: -0.4, OZ: -0.25, TX: 0.84, TZ: 0.125, SZ: -2.04, AX: -0.22, AZ: 1.03,
+  F: 3, FH: 2.15, conv: 0.5, out: 0.9, PH: 0.15, CH: 0.238,
+  Q1: -4.28, Q2: -6.17, Q3: -8.51, place: 1.81, beltEnd: 7.05,
+  stands: { case: [-1.87, 0.91, 1.63], layer: [1.56, 0.91, 1.78] },
+  cam: { y: 3.72, mount: 3.98, px: -1.99, pz: -1.26 },
+  stackGone: -5.2,
 };
-let then=performance.now();
-function frameAt(now){
- let dt=Math.max(0,(now-then)/1000);then=now;
- if(playing&&!document.hidden)advance(dt*(slow?.38:1));
- draw();orbit.update();let clip=view==='camera'?Math.max(.045,cam.position.y-3.003):view==='pick'?Math.max(.045,cam.position.distanceTo(orbit.target)-1.74):.045;
- if(cam.near!==clip){cam.near=clip;cam.updateProjectionMatrix()}
- cam.updateMatrixWorld();labelLayout();r.render(scene,cam);requestAnimationFrame(frameAt)
+const RB = { pedestalH: 0.35, turretH: 0.45, a2: 0.25, h2: 0.30, L2: 1.45, L3: 1.55, wristDrop: 0.30, tail: 0.38, masterH: 0.05 };
+const TOOL = { case: { h: 0.29, half: [0.22, 0.16] }, layer: { h: 0.43, half: [0.67, 0.57] } };
+const J2Y = RB.pedestalH + RB.turretH + RB.h2;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const clamp01 = (u) => Math.max(0, Math.min(1, u));
+const ease = (u) => { u = clamp01(u); return u * u * u * (u * (u * 6 - 15) + 10); };
+const lerp = (a, b, u) => a + (b - a) * u;
+const isMobile = Math.min(innerWidth, innerHeight) < 700 || /Android|iPhone|iPad/i.test(navigator.userAgent);
+
+// cases: 5 layers x 8, two across and four deep, sizes vary a little (as in the original model)
+const width = (n) => 0.505 + 0.019 * (n % 5), depth = (n) => 0.211 + 0.01 * (n % 3);
+function origin(n, px = L.X, pz = L.Z) {
+  return { x: px + (n % 2 ? 0.3 : -0.3), y: L.conv + L.PH + (4 - Math.floor(n / 8)) * L.CH, z: pz - 0.375 + Math.floor((n % 8) / 2) * 0.25 };
 }
-document.addEventListener('visibilitychange',()=>then=performance.now());
-window.addEventListener('resize',resize);resetRun();resize();sync();requestAnimationFrame(frameAt);
+const LAYER_ORDER = [...Array(8).keys()].sort((a, b) => { const A = origin(a), B = origin(b); return Math.hypot(A.x - L.place, A.z - L.OZ) - Math.hypot(B.x - L.place, B.z - L.OZ); });
+
+// motion profile: trapezoid, distance d at v with accel a
+function trap(d, v, a) {
+  const ta = v / a, da = 0.5 * a * ta * ta;
+  if (d >= 2 * da) { const tc = (d - 2 * da) / v, T = 2 * ta + tc; return { T, s: (t) => t <= 0 ? 0 : t >= T ? d : t < ta ? 0.5 * a * t * t : t < ta + tc ? da + v * (t - ta) : d - 0.5 * a * (T - t) ** 2 }; }
+  const tp = Math.sqrt(d / a), T = 2 * tp; return { T, s: (t) => t <= 0 ? 0 : t >= T ? d : t < tp ? 0.5 * a * t * t : d - 0.5 * a * (T - t) ** 2 };
+}
+const FEED = trap(L.Q1 < L.X ? L.X - L.Q1 : 0, 0.5, 0.4), CROSS = trap(L.Z - L.SZ, 0.4, 0.4), DISCH = trap(L.SZ - L.stackGone, 0.35, 0.3);
+const BELT_V = 0.8;
+const run = (t) => t <= 0 ? 0 : t < 0.25 ? BELT_V * t * t / 0.5 : BELT_V * (t - 0.125);
+
+// ---------------------------------------------------------------- renderer
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.6 : 1.8));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.prepend(renderer.domElement);
+const labelR = new CSS2DRenderer(); labelR.domElement.className = 'lbls'; document.body.prepend(labelR.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf4f5f7);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.42;
+const cam = new THREE.PerspectiveCamera(36, 1, 0.045, 400);
+const orbit = new OrbitControls(cam, renderer.domElement);
+orbit.enableDamping = true; orbit.dampingFactor = 0.09; orbit.maxPolarAngle = 1.545; orbit.minDistance = 0.65; orbit.maxDistance = 45;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa1a8, 1.15));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-7, 16, 11); sun.target.position.set(0, 0, 0);
+sun.castShadow = true; sun.shadow.mapSize.set(isMobile ? 2048 : 4096, isMobile ? 2048 : 4096);
+Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 2, far: 45 });
+sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.022; sun.shadow.radius = 3; scene.add(sun, sun.target);
+
+// ---------------------------------------------------------------- textures and materials
+const aniso = renderer.capabilities.getMaxAnisotropy();
+function ctex(w, h, draw, { rep = false, srgb = true } = {}) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
+  if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.userData.ctx = g; return t;
+}
+function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+function kraft(g, w, h, seed, base) {
+  const r = rng(seed); g.fillStyle = base; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1300; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '90,60,30' : '240,210,165'},${0.035 + r() * 0.05})`; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); }
+  g.strokeStyle = 'rgba(80,50,20,.18)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3);
+}
+const tape = 'rgba(214,180,128,0.95)';
+function cartonMats(base, seed) {
+  const top = ctex(512, 256, (g, w, h) => { kraft(g, w, h, seed, base); g.fillStyle = tape; g.fillRect(0, h / 2 - 22, w, 44); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, h / 2 - 22, w, 6); });
+  const end = ctex(256, 256, (g, w, h) => { kraft(g, w, h, seed + 1, base); g.fillStyle = tape; g.fillRect(w / 2 - 26, 0, 52, h * 0.3); });
+  const side = ctex(512, 256, (g, w, h) => {
+    kraft(g, w, h, seed + 2, base);
+    g.fillStyle = '#f7f5ef'; g.fillRect(w * 0.58, h * 0.26, w * 0.34, h * 0.5); g.fillStyle = '#222';
+    for (let i = 0, x = w * 0.61; x < w * 0.89; i++) { const bw = (i * 7) % 3 + 1; g.fillRect(x, h * 0.5, bw * 1.6, h * 0.2); x += bw * 1.6 + 2.4; }
+    g.fillRect(w * 0.61, h * 0.32, w * 0.2, 6); g.fillStyle = 'rgba(60,40,20,.55)'; g.font = 'bold 34px Arial'; g.fillText('↑↑', w * 0.1, h * 0.55);
+  });
+  return [end, end, top, top, side, side].map((t) => new THREE.MeshStandardMaterial({ map: t, roughness: 0.82 }));
+}
+const meshTex = ctex(128, 128, (g, w, h) => { g.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { g.fillRect(i * 32, 0, 3, h); g.fillRect(0, i * 32, w, 3); } }, { rep: true, srgb: false });
+const beltTex = ctex(128, 256, (g, w, h) => { const r = rng(5); g.fillStyle = '#3c4855'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) { g.fillStyle = `rgba(0,0,0,${0.16 + r() * 0.08})`; g.fillRect(0, y, w, 2); } }, { rep: true });
+const hazardTex = ctex(128, 128, (g, w, h) => { g.fillStyle = '#ffc323'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1b1b'; for (let i = -2; i < 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64 + 32, 0); g.lineTo(i * 64 + 160, h); g.lineTo(i * 64 + 128, h); g.closePath(); g.fill(); } }, { rep: true });
+const std = (color, rough = 0.5, metal = 0.1, x = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...x });
+const M = {
+  orange: std(0xf07c1b, 0.38, 0.12), orangeD: std(0xcf6310, 0.42, 0.12), motor: std(0x2a2f36, 0.42, 0.55),
+  black: std(0x17191c, 0.62, 0.05), steel: std(0xa9b1ba, 0.32, 0.85), galv: std(0xc3cad1, 0.34, 0.8), alu: std(0xd2d7dc, 0.28, 0.8),
+  frame: std(0xc9ced3, 0.5, 0.35), ink: std(0x223143, 0.55, 0.3), dark: std(0x2c343d, 0.55, 0.4), grey: std(0x8a939c, 0.45, 0.5),
+  yellow: std(0xffc323, 0.5, 0.12), red: std(0xe5484d, 0.45, 0.1), green: std(0x1fb37a, 0.5, 0.1),
+  pallet: std(0x2f6fd6, 0.5, 0.05), foam: std(0x2b2d31, 0.95, 0), belt: std(0xffffff, 0.75, 0, { map: beltTex }),
+  mesh: std(0x8e9ba5, 0.55, 0.3, { alphaMap: meshTex, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide }),
+  hazard: std(0xffffff, 0.55, 0.1, { map: hazardTex }), glass: std(0x1b2a38, 0.08, 0.2), light: std(0xf7fafb, 0.3, 0, { emissive: 0xffffff, emissiveIntensity: 0.6 }),
+  mint: new THREE.MeshBasicMaterial({ color: 0x1ee3c4 }),
+};
+const lamp = (c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0, roughness: 0.3 });
+
+// ---------------------------------------------------------------- helpers
+function box(w, h, d, mat, x = 0, y = 0, z = 0, parent, o = {}) {
+  const m = new THREE.Mesh(o.round ? new RoundedBoxGeometry(w, h, d, 2, o.round) : new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z); if (o.ry) m.rotation.y = o.ry; if (o.rz) m.rotation.z = o.rz; if (o.rx) m.rotation.x = o.rx;
+  m.castShadow = o.cast ?? true; m.receiveShadow = true; if (parent) parent.add(m); return m;
+}
+function cyl(r1, r2, h, mat, x = 0, y = 0, z = 0, parent, axis = 'y', seg = 20) {
+  const g = new THREE.CylinderGeometry(r1, r2, h, seg); if (axis === 'x') g.rotateZ(Math.PI / 2); else if (axis === 'z') g.rotateX(Math.PI / 2);
+  const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; if (parent) parent.add(m); return m;
+}
+const _v = V(0, 0, 0), _up = V(0, 1, 0);
+function beam(a, b, w, d, mat, parent) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, a.distanceTo(b), d), mat);
+  m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(_up, _v.copy(b).sub(a).normalize());
+  m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
+}
+function stretch(mesh, a, b) { mesh.position.copy(a).add(b).multiplyScalar(0.5); mesh.quaternion.setFromUnitVectors(_up, _v.copy(b).sub(a).normalize()); mesh.scale.set(mesh.userData.r, a.distanceTo(b), mesh.userData.r); }
+function bake(group) {
+  group.updateMatrixWorld(true);
+  const buckets = new Map(), kill = [];
+  group.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.userData.keep || Array.isArray(o.material)) return;
+    const key = o.material.uuid + (o.castShadow ? 'c' : '');
+    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n);
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    g.clearGroups(); g.applyMatrix4(o.matrixWorld);
+    if (!buckets.has(key)) buckets.set(key, { mat: o.material, cast: o.castShadow, geos: [] });
+    buckets.get(key).geos.push(g); kill.push(o);
+  });
+  kill.forEach((o) => o.parent.remove(o));
+  for (const b of buckets.values()) { const m = new THREE.Mesh(mergeGeometries(b.geos, false), b.mat); m.castShadow = b.cast; m.receiveShadow = true; group.add(m); }
+}
+const S = new THREE.Group(), FENCE = new THREE.Group(), DYN = new THREE.Group(); scene.add(S, FENCE, DYN);
+const sides = [-1, 1];
+
+// ================================================================= FLOOR
+{
+  const X0 = -11, X1 = 9, Z0 = -7, Z1 = 6, ppm = isMobile ? 40 : 56;
+  const tex = ctex((X1 - X0) * ppm, (Z1 - Z0) * ppm, (g, w, h) => {
+    const X = (x) => (x - X0) * ppm, Y = (z) => (z - Z0) * ppm, r = rng(3);
+    g.fillStyle = '#e3e6e9'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 14000; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '90,100,110'},${r() * 0.045})`; g.fillRect(r() * w, r() * h, 2, 2); }
+    for (let x = X0; x <= X1; x++) { g.fillStyle = 'rgba(70,80,90,.07)'; g.fillRect(X(x), 0, 1, h); }
+    for (let z = Z0; z <= Z1; z++) { g.fillStyle = 'rgba(70,80,90,.07)'; g.fillRect(0, Y(z), w, 1); }
+    const line = (x0, z0, x1, z1, wd, col) => { g.strokeStyle = col; g.lineWidth = wd * ppm; g.beginPath(); g.moveTo(X(x0), Y(z0)); g.lineTo(X(x1), Y(z1)); g.stroke(); };
+    const f = L.F + 0.18; [[-f, -f, f, -f], [f, -f, f, f], [f, f, -f, f], [-f, f, -f, -f]].forEach((q) => line(...q, 0.08, '#f0b51c'));
+    const hatch = (x0, z0, x1, z1) => { g.save(); g.beginPath(); g.rect(X(x0), Y(z0), (x1 - x0) * ppm, (z1 - z0) * ppm); g.clip(); g.fillStyle = '#ffc323'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1b1b'; const s = 0.2 * ppm; for (let k = -h; k < w + h; k += 2 * s) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + s, 0); g.lineTo(k + s + h, h); g.lineTo(k + h, h); g.closePath(); g.fill(); } g.restore(); };
+    hatch(-0.62, 3.25, 0.56, 3.4);                                                   // gate swing
+    hatch(-3.6, L.Z - 0.95, -3.3, L.Z + 0.95); hatch(3.3, L.OZ - 0.6, 3.6, L.OZ + 0.6); hatch(L.X - 0.95, -3.6, L.X + 0.95, -3.3);
+    g.fillStyle = '#c4901a'; g.font = `bold ${0.19 * ppm}px Arial`; g.textAlign = 'center'; g.fillText('AUTHORISED ACCESS ONLY', X(-0.03), Y(3.75));
+    // north arrow + 1 m scale
+    const nx = 7.2, nz = 4.6; g.fillStyle = '#3a4550'; g.beginPath(); g.moveTo(X(nx), Y(nz - 0.7)); g.lineTo(X(nx + 0.26), Y(nz + 0.15)); g.lineTo(X(nx), Y(nz - 0.08)); g.lineTo(X(nx - 0.26), Y(nz + 0.15)); g.closePath(); g.fill();
+    g.font = `bold ${0.32 * ppm}px Arial`; g.fillText('N', X(nx), Y(nz + 0.6));
+    for (let i = 0; i < 2; i++) { g.fillStyle = i ? '#fff' : '#3a4550'; g.fillRect(X(5.0 + i), Y(5.2), ppm, 0.1 * ppm); }
+    g.font = `${0.18 * ppm}px Arial`; g.fillText('2 m', X(6.0), Y(5.55));
+  });
+  const base = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), std(0xe1e4e7, 0.9, 0)); base.rotation.x = -Math.PI / 2; base.position.y = -0.004; base.receiveShadow = true; scene.add(base);
+  const slab = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
+  slab.rotation.x = -Math.PI / 2; slab.position.set((X0 + X1) / 2, 0, (Z0 + Z1) / 2); slab.receiveShadow = true; scene.add(slab);
+}
+
+// ================================================================= CONVEYORS
+const rollerPts = [];
+function rollerDeck(x0, x1, z, w, top, { axis = 'x', pitch = 0.12, legs = 1.2, motor = null } = {}) {
+  // axis: direction of travel ('x' or 'z'); rollers lie across it
+  const len = axis === 'x' ? x1 - x0 : 0, hw = w / 2, fy = top - 0.012 - 0.075;
+  const along = (a, b, y, h, t, mat) => axis === 'x' ? box(b - a, h, t, mat, (a + b) / 2, y, 0, S) : null;
+  for (const s of sides) {
+    if (axis === 'x') { box(x1 - x0, 0.15, 0.05, M.ink, (x0 + x1) / 2, fy, z + s * (hw - 0.025), S); box(x1 - x0, 0.015, 0.08, M.frame, (x0 + x1) / 2, top - 0.004, z + s * (hw - 0.04), S); }
+    else { box(0.05, 0.15, x1 - x0, M.ink, z + s * (hw - 0.025), fy, (x0 + x1) / 2, S); }
+  }
+  for (let u = (axis === 'x' ? x0 : x0) + pitch / 2; u < x1; u += pitch) rollerPts.push(axis === 'x' ? [u, top - 0.044, z, w - 0.1, 'z'] : [z, top - 0.044, u, w - 0.1, 'x']);
+  const n = Math.max(2, Math.round((x1 - x0) / legs) + 1);
+  for (let i = 0; i < n; i++) {
+    const u = x0 + 0.1 + (x1 - x0 - 0.2) * i / (n - 1);
+    for (const s of sides) {
+      const px = axis === 'x' ? u : z + s * (hw - 0.06), pz = axis === 'x' ? z + s * (hw - 0.06) : u;
+      box(0.06, fy - 0.08, 0.06, M.steel, px, (fy - 0.08) / 2, pz, S); box(0.13, 0.03, 0.12, M.ink, px, 0.015, pz, S);
+    }
+  }
+  if (motor) { const [mx, side] = motor; const mz = z + side * (hw + 0.13); box(0.24, 0.22, 0.2, M.motor, mx, fy - 0.17, mz, S); cyl(0.075, 0.075, 0.3, M.motor, mx - 0.26, fy - 0.17, mz, S, 'x'); }
+}
+// pallet infeed from the AS/RS, pick station, cross transfer and stacker deck
+rollerDeck(-9.5, -3.15, L.Z, 1.4, L.conv, { motor: [-4.9, 1] });
+rollerDeck(-2.85, -0.18, L.Z, 1.4, L.conv, { motor: [-2.0, 1] });
+rollerDeck(L.SZ - 0.62, L.SZ + 0.62, L.X, 1.25, L.conv, { axis: 'z' });                    // stacker deck
+rollerDeck(-4.95, L.SZ - 0.62, L.X, 1.25, L.conv, { axis: 'z' });                          // stacks out
+// cross transfer (chain runners between the pick rollers)
+for (const s of sides) { box(0.05, 0.06, 1.55, M.dark, L.X + s * 0.62, L.conv - 0.04, L.Z - 0.82, S); box(0.05, 0.27, 1.47, M.steel, L.X + s * 0.62, 0.32, -1.84, S); }
+const crossChains = []; for (const s of sides) { const m = box(0.035, 0.02, 1.0, M.black, L.X + s * 0.35, L.conv - 0.012, L.Z, DYN); crossChains.push(m); }
+// infeed and stacks-out tunnels
+function tunnel(x0, x1, z0, z1, h, alongX) {
+  for (const s of [0, 1]) {
+    if (alongX) box(x1 - x0, h, 0.04, M.frame, (x0 + x1) / 2, h / 2, s ? z1 : z0, S); else box(0.04, h, z1 - z0, M.frame, s ? x1 : x0, h / 2, (z0 + z1) / 2, S);
+  }
+  box(x1 - x0 + 0.04, 0.05, z1 - z0 + 0.04, M.frame, (x0 + x1) / 2, h, (z0 + z1) / 2, S);
+  const open = alongX ? x1 : z1;
+  if (alongX) { box(0.06, h, 0.06, M.yellow, open, h / 2, z0, S); box(0.06, h, 0.06, M.yellow, open, h / 2, z1, S); box(0.06, 0.06, z1 - z0, M.yellow, open, h, (z0 + z1) / 2, S); }
+  else { box(0.06, h, 0.06, M.yellow, x0, h / 2, open, S); box(0.06, h, 0.06, M.yellow, x1, h / 2, open, S); box(x1 - x0, 0.06, 0.06, M.yellow, (x0 + x1) / 2, h, open, S); }
+  for (let i = 0; i < 6; i++) box(alongX ? 0.012 : 0.02, h - 0.1, alongX ? 0.02 : 0.012, M.dark, alongX ? open + 0.02 : x0 + 0.1 + i * (x1 - x0 - 0.2) / 5, h / 2 + 0.03, alongX ? z0 + 0.1 + i * (z1 - z0 - 0.2) / 5 : open + 0.02, S);
+}
+tunnel(-9.6, -5.45, L.Z - 0.8, L.Z + 0.8, 2.2, true);
+tunnel(L.X - 0.8, L.X + 0.8, -5.9, -3.85, 2.3, false);
+// layer table: four powered rows and transverse indexing belts
+{
+  const x0 = L.TX - 0.66, x1 = L.TX + 0.66, z0 = L.TZ - 0.56, z1 = L.TZ + 0.56, top = L.out;
+  box(1.32, 0.06, 1.12, M.ink, L.TX, top - 0.12, L.TZ, S);
+  for (const sx of sides) for (const sz of sides) { box(0.07, top - 0.15, 0.07, M.steel, L.TX + sx * 0.58, (top - 0.15) / 2, L.TZ + sz * 0.48, S); box(0.13, 0.03, 0.12, M.ink, L.TX + sx * 0.58, 0.015, L.TZ + sz * 0.48, S); }
+  for (let n = 0; n < 4; n++) { const z = L.OZ + 0.25 * n; for (let x = x0 + 0.04; x < x1; x += 0.073) rollerPts.push([x, top - 0.035, z, 0.222, 'z', 0.033]); box(1.3, 0.04, 0.014, M.grey, L.TX, top - 0.05, z + 0.12, S); }
+  for (const x of [0.365, 0.657, 1.022, 1.314]) box(0.012, 0.04, 0.99, M.dark, x, top - 0.02, L.TZ, S);
+  box(1.34, 0.17, 0.05, M.steel, L.TX, top - 0.08, z1 + 0.03, S);
+  box(0.05, 0.12, 1.12, M.yellow, x0 - 0.03, top + 0.03, L.TZ, S);                       // back stop
+  for (const s of sides) { box(0.025, 0.2, 0.025, M.steel, x1 + 0.05, top + 0.08, L.OZ + s * 0.16, S); box(0.04, 0.05, 0.04, s > 0 ? M.dark : M.red, x1 + 0.05, top + 0.16, L.OZ + s * 0.16, S); }
+}
+// outfeed belt
+const belt = (() => {
+  const x0 = 1.5, x1 = 7.52, w = 0.8, top = L.out, z = L.OZ, len = x1 - x0;
+  const g = new THREE.PlaneGeometry(len, w - 0.06); g.rotateX(-Math.PI / 2);
+  const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * len / 0.5, uv.getY(i));
+  const m = new THREE.Mesh(g, M.belt); m.position.set((x0 + x1) / 2, top, z); m.receiveShadow = true; DYN.add(m);
+  for (const s of sides) { box(len, 0.13, 0.045, M.ink, (x0 + x1) / 2, top - 0.06, z + s * w / 2, S); box(len - 0.3, 0.05, 0.015, M.galv, (x0 + x1) / 2 + 0.15, top + 0.09, z + s * 0.3, S); for (let x = x0 + 0.5; x < x1; x += 0.9) box(0.02, 0.1, 0.05, M.galv, x, top + 0.04, z + s * 0.33, S); }
+  for (const x of [x0, x1]) cyl(0.06, 0.06, w, M.galv, x, top - 0.06, z, S, 'z');
+  for (let x = x0 + 0.3; x < x1; x += 1.17) for (const s of sides) { box(0.055, top - 0.12, 0.055, M.steel, x, (top - 0.12) / 2, z + s * 0.36, S); box(0.12, 0.03, 0.11, M.ink, x, 0.015, z + s * 0.36, S); }
+  box(0.3, 0.2, 0.35, M.motor, 5.4, top - 0.24, z, S); cyl(0.07, 0.07, 0.3, M.motor, 5.4, top - 0.24, z - 0.32, S, 'z');
+  tunnel(5.95, 7.55, z - 0.46, z + 0.46, 1.56, true);
+  return m;
+})();
+{
+  const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 14), M.galv, rollerPts.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = V(0, 0, 0), sc = V(1, 1, 1), e = new THREE.Euler();
+  rollerPts.forEach((r, i) => { const rad = r[5] ?? 0.044; e.set(r[4] === 'z' ? Math.PI / 2 : 0, 0, r[4] === 'x' ? Math.PI / 2 : 0); q.setFromEuler(e); p.set(r[0], r[1], r[2]); sc.set(rad, r[3], rad); m.compose(p, q, sc); im.setMatrixAt(i, m); });
+  im.castShadow = true; im.receiveShadow = true; S.add(im);
+}
+
+// ================================================================= STACKER (frame static, forks dynamic)
+const stacker = (() => {
+  const x = L.X, z = L.SZ, hx = 0.717, hz = 0.565, h = 2.45;
+  for (const sx of sides) for (const sz of sides) { box(0.09, h, 0.09, M.steel, x + sx * hx, h / 2, z + sz * hz, S); box(0.17, 0.03, 0.17, M.ink, x + sx * hx, 0.015, z + sz * hz, S); box(0.035, h - 0.1, 0.065, M.orange, x + sx * (hx - 0.057), h / 2, z + sz * hz, S); }
+  for (const sx of sides) box(0.06, 0.08, 2 * hz + 0.1, M.frame, x + sx * hx, h, z, S);
+  for (const sz of sides) box(2 * hx + 0.1, 0.08, 0.06, M.frame, x, h, z + sz * hz, S);
+  const car = [];
+  for (const sx of sides) {
+    const g = new THREE.Group(); DYN.add(g);
+    box(0.1, 0.12, 2 * hz - 0.1, M.dark, x + sx * (hx + 0.1), 0, z, g);
+    for (const sz of sides) box(0.06, 0.5, 0.06, M.steel, x + sx * (hx + 0.1), 0.2, z + sz * (hz - 0.1), g);
+    const t = new THREE.Group(); g.add(t);
+    for (const tz of [-0.3, 0.3]) box(0.47, 0.032, 0.09, M.orange, x + sx * 0.585, 0, z + tz, t);
+    car.push({ g, t, sx });
+  }
+  return { update(y, open) { for (const c of car) { c.g.position.y = y; c.t.position.x = c.sx * 0.27 * open; } } };
+})();
+
+// ================================================================= VISION CAMERA (raised mast)
+const vision = (() => {
+  const { y, mount, px, pz } = L.cam;
+  box(0.115, mount + 0.06, 0.115, M.steel, px, (mount + 0.06) / 2, pz, S); box(0.26, 0.05, 0.26, M.ink, px, 0.025, pz, S);
+  box(L.X - px + 0.1, 0.12, 0.12, M.frame, (px + L.X) / 2, mount, pz, S);
+  box(0.12, 0.12, L.Z - pz + 0.1, M.frame, L.X, mount, (pz + L.Z) / 2, S);
+  beam(V(px, mount - 0.7, pz), V(px + 0.6, mount - 0.06, pz), 0.06, 0.06, M.frame, S);
+  box(0.06, mount - y - 0.05, 0.06, M.frame, L.X, (mount + y) / 2, L.Z, S);
+  box(0.47, 0.15, 0.25, M.ink, L.X, y, L.Z, S, { round: 0.02 });
+  for (const s of sides) { box(0.62, 0.07, 0.075, M.frame, L.X, y - 0.01, L.Z + s * 0.177, S); box(0.6, 0.017, 0.07, M.light, L.X, y - 0.05, L.Z + s * 0.177, S); cyl(0.05, 0.05, 0.06, M.dark, L.X + s * 0.156, y - 0.1, L.Z, S, 'y', 20); cyl(0.035, 0.035, 0.012, M.glass, L.X + s * 0.156, y - 0.135, L.Z, S, 'y', 20); }
+  box(0.062, 0.026, 0.009, M.green, L.X, y, L.Z + 0.126, S);
+  box(0.03, mount - 0.4, 0.03, M.black, px + 0.07, (mount - 0.4) / 2 + 0.1, pz + 0.07, S);
+  const bm = new THREE.MeshBasicMaterial({ color: 0x1ee3c4, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4, 1, true), bm); cone.rotation.y = Math.PI / 4; DYN.add(cone);
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(1.207, 1.007), new THREE.MeshBasicMaterial({ color: 0x1ee3c4, transparent: true, opacity: 0, depthWrite: false })); plane.rotation.x = -Math.PI / 2; DYN.add(plane);
+  return {
+    update(on, u, topY) {
+      const a = on ? Math.sin(Math.PI * Math.min(1, u * 1.1)) : 0, hgt = y - 0.14 - topY;
+      cone.visible = plane.visible = a > 0.01;
+      cone.position.set(L.X, topY + hgt / 2, L.Z); cone.scale.set(0.85, hgt, 0.72); bm.opacity = 0.12 * a;
+      plane.position.set(L.X, lerp(y - 0.2, topY + 0.006, ease(u / 0.7)), L.Z); plane.material.opacity = 0.23 * a;
+    },
+  };
+})();
+
+// ================================================================= FENCE, GATE, ISOLATOR, STATUS TOWER
+const fabric = [];
+function panel(x0, z0, x1, z1, { y0 = 0.09, y1 = L.FH, gate = false, G = FENCE } = {}) {
+  const len = Math.hypot(x1 - x0, z1 - z0), grp = new THREE.Group();
+  grp.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); grp.rotation.y = -Math.atan2(z1 - z0, x1 - x0); G.add(grp);
+  const h = y1 - y0, w = len - 0.08, fm = gate ? M.yellow : M.grey;
+  box(w, 0.036, 0.04, fm, 0, y0, 0, grp); box(w, 0.036, 0.04, fm, 0, y1, 0, grp);
+  for (const s of sides) box(0.038, h, 0.038, fm, s * w / 2, (y0 + y1) / 2, 0, grp);
+  const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / 0.2, uv.getY(i) * h / 0.2);
+  const m = new THREE.Mesh(g, M.mesh); m.position.y = (y0 + y1) / 2; m.castShadow = false; grp.add(m);
+  return grp;
+}
+function post(x, z, h = 2.2, G = FENCE) { box(0.073, h, 0.073, M.yellow, x, h / 2, z, G); box(0.078, 0.018, 0.078, M.dark, x, h + 0.009, z, G); box(0.16, 0.08, 0.16, M.steel, x, 0.04, z, G); }
+function run2(x0, z0, x1, z1, max = 1.57) {
+  const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(len / max));
+  for (let i = 0; i <= n; i++) post(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n);
+  for (let i = 0; i < n; i++) panel(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, x0 + (x1 - x0) * (i + 1) / n, z0 + (z1 - z0) * (i + 1) / n);
+}
+const F = L.F, wO = 0.8, eO = 0.507, nO = 0.8;
+run2(-F, -F, L.X - nO, -F); run2(L.X + nO, -F, F, -F);                                  // north (stacks-out opening)
+run2(-F, -F, -F, L.Z - wO); run2(-F, L.Z + wO, -F, F);                                  // west (pallet in)
+run2(F, -F, F, L.OZ - eO); run2(F, L.OZ + eO, F, F);                                    // east (cases out)
+run2(-F, F, -0.62, F); run2(0.56, F, F, F);                                             // south with gate
+panel(F, L.OZ - eO, F, L.OZ + eO, { y0: 1.32 }); panel(-F, L.Z - wO, -F, L.Z + wO, { y0: 2.02, y1: 2.15 });
+const gate = new THREE.Group(); gate.position.set(-0.62, 0, F); FENCE.add(gate);
+{ const g = panel(0.04, 0, 1.14, 0, { gate: true, G: gate }); box(0.03, 0.2, 0.05, M.dark, 1.08, 1.0, 0.05, gate); for (const y of [0.34, 1.76]) box(0.06, 0.1, 0.05, M.dark, 0.0, y, 0.0, gate); }
+// interlock switch, isolator and status tower (outside the gate)
+box(0.036, 0.32, 0.045, M.dark, 0.41, 1.04, 3.094, S); box(0.145, 0.26, 0.115, M.ink, 0.596, 1.49, 3.059, S); box(0.102, 0.207, 0.012, M.yellow, 0.607, 1.49, 3.12, S);
+box(0.48, 0.63, 0.19, M.frame, 0.94, 1.255, 3.093, S); box(0.363, 0.374, 0.042, M.yellow, 0.94, 1.29, 3.205, S); box(0.03, 1.0, 0.03, M.steel, 0.94, 0.47, 3.09, S);
+const isoHandle = new THREE.Group(); isoHandle.position.set(0.94, 1.29, 3.235); S.add(isoHandle); isoHandle.userData.keep = true;
+{ const h = box(0.061, 0.243, 0.05, M.red, 0, 0, 0.02, isoHandle); h.userData.keep = true; const k = cyl(0.06, 0.06, 0.03, M.dark, 0, 0, 0, isoHandle, 'z', 24); k.userData.keep = true; }
+const padlock = new THREE.Group(); DYN.add(padlock);
+box(0.09, 0.08, 0.035, M.red, 0, -0.06, 0, padlock); const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 8, 16, Math.PI), M.steel); shackle.position.y = -0.02; padlock.add(shackle);
+cyl(0.022, 0.022, 0.79, M.steel, 1.32, 2.14, 3, S, 'y', 12); cyl(0.071, 0.071, 0.08, M.dark, 1.32, 2.43, 3, S, 'y', 20);
+const tower = [0x19ec87, 0xffbc25, 0xff3029].map((c, k) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.126, 20), lamp(c)); m.position.set(1.32, 2.54 + 0.143 * k, 3); DYN.add(m); return m; });
+cyl(0.05, 0.07, 0.05, M.dark, 1.32, 2.97, 3, S, 'y', 20);
+// warning sign on the gate
+{ const t = ctex(400, 280, (g) => { g.fillStyle = '#ffc323'; g.fillRect(0, 0, 400, 280); g.strokeStyle = '#111'; g.lineWidth = 9; g.strokeRect(8, 8, 384, 264); g.fillStyle = '#111'; g.beginPath(); g.moveTo(200, 28); g.lineTo(255, 120); g.lineTo(145, 120); g.closePath(); g.fill(); g.fillStyle = '#ffc323'; g.font = 'bold 60px Arial'; g.textAlign = 'center'; g.fillText('!', 200, 112); g.fillStyle = '#111'; g.font = 'bold 34px Arial'; g.fillText('ROBOT CELL', 200, 175); g.font = 'bold 24px Arial'; g.fillText('ISOLATE BEFORE ENTRY', 200, 220); });
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.24), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); s.position.set(0.55, 1.45, 0.03); gate.add(s); }
+
+// light curtains (muted while a load passes)
+const curtains = [];
+function curtain(x0, z0, x1, z1, h) {
+  for (const [x, z] of [[x0, z0], [x1, z1]]) { box(0.07, h, 0.07, M.ink, x, h / 2, z, S); box(0.02, h - 0.15, 0.03, M.black, x, h / 2, z, S); box(0.16, 0.03, 0.16, M.steel, x, 0.015, z, S); }
+  const pts = []; for (let y = 0.17; y < h - 0.08; y += 0.095) pts.push(x0, y, z0, x1, y, z1);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xff3029, transparent: true, opacity: 0.3, depthWrite: false })); DYN.add(lines);
+  const mute = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.09, 14), lamp(0xffffff)); mute.position.set(x0, h + 0.05, z0); DYN.add(mute);
+  const c = { lines, mute }; curtains.push(c); return c;
+}
+const lcW = curtain(-F, L.Z - 0.76, -F, L.Z + 0.76, 1.97), lcE = curtain(F, L.OZ - 0.46, F, L.OZ + 0.46, 1.3), lcN = curtain(L.X - 0.76, -F, L.X + 0.76, -F, 2.1);
+
+// ================================================================= TOOL STANDS
+{
+  const sc = L.stands.case, sl = L.stands.layer;
+  for (const [p, w, l] of [[sc, 0.75, 0.51], [sl, 1.39, 1.16]]) {
+    for (const sx of sides) for (const sz of sides) { box(0.057, p[1] - 0.12, 0.057, M.steel, p[0] + sx * (w / 2 - 0.07), (p[1] - 0.12) / 2, p[2] + sz * (l / 2 - 0.065), S); box(0.12, 0.03, 0.115, M.ink, p[0] + sx * (w / 2 - 0.07), 0.015, p[2] + sz * (l / 2 - 0.065), S); }
+    box(w, 0.06, l, M.frame, p[0], p[1] - 0.09, p[2], S);
+    box(0.243, 0.045, 0.009, M.orange, p[0], p[1] - 0.1, p[2] + l / 2, S);
+    for (const sx of sides) box(0.12, 0.06, 0.12, M.ink, p[0] + sx * (w / 2 - 0.16), p[1] - 0.03, p[2], S);
+    cyl(0.015, 0.015, 0.06, M.steel, p[0] + w / 2 - 0.16, p[1] + 0.02, p[2], S, 'y', 8);
+  }
+}
+
+// ================================================================= ROBOT (palletising arm, parallelogram links)
+const robot = (() => {
+  const G = new THREE.Group(); G.position.set(L.AX, 0, L.AZ); DYN.add(G);
+  box(0.806, 0.03, 0.806, M.ink, 0, 0.015, 0, G);
+  box(0.66, RB.pedestalH - 0.05, 0.66, M.ink, 0, RB.pedestalH / 2, 0, G);
+  for (const sx of sides) for (const sz of sides) cyl(0.03, 0.03, 0.04, M.steel, sx * 0.334, 0.05, sz * 0.334, G, 'y', 8);
+  cyl(0.4, 0.42, 0.13, M.orange, 0, RB.pedestalH + 0.065, 0, G, 'y', 40);
+  cyl(0.35, 0.38, 0.08, M.orangeD, 0, RB.pedestalH + 0.17, 0, G, 'y', 40);
+  const T0 = RB.pedestalH + 0.21;
+  const turret = new THREE.Group(); turret.position.y = T0; G.add(turret);
+  cyl(0.36, 0.36, 0.06, M.orange, 0, 0.03, 0, turret, 'y', 40);
+  const j2 = { u: RB.a2, v: J2Y - T0 };
+  const sh = new THREE.Shape(); sh.moveTo(-0.38, 0.04); sh.lineTo(0.38, 0.04); sh.lineTo(0.45, 0.28); sh.absarc(j2.u, j2.v, 0.2, -0.25, Math.PI * 0.95, false); sh.lineTo(-0.2, 0.58); sh.lineTo(-0.38, 0.38); sh.closePath();
+  const cheek = new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: true, bevelSize: 0.014, bevelThickness: 0.014, bevelSegments: 2, curveSegments: 24 });
+  for (const s of sides) { const m = new THREE.Mesh(cheek, M.orange); m.position.z = s > 0 ? 0.15 : -0.25; m.castShadow = m.receiveShadow = true; turret.add(m); }
+  box(0.46, 0.34, 0.28, M.orange, -0.05, 0.2, 0, turret, { round: 0.04 });
+  cyl(0.08, 0.08, 0.32, M.motor, -0.28, 0.5, -0.05, turret, 'y', 24);
+  for (const s of sides) { cyl(0.1, 0.1, 0.28, M.motor, j2.u, j2.v, s * 0.44, turret, 'z', 28); box(0.11, 0.09, 0.07, M.dark, j2.u, j2.v + 0.11, s * 0.47, turret); }
+  const balA = V(-0.24, 0.68, 0); box(0.13, 0.1, 0.15, M.orangeD, balA.x, balA.y - 0.04, 0, turret);
+  const lower = new THREE.Group(); lower.position.set(j2.u, j2.v, 0); turret.add(lower);
+  {
+    const s = new THREE.Shape(); s.moveTo(0, -0.12); s.lineTo(RB.L2, -0.08); s.absarc(RB.L2, 0, 0.08, -Math.PI / 2, Math.PI / 2, false); s.lineTo(0, 0.12); s.absarc(0, 0, 0.12, Math.PI / 2, Math.PI * 1.5, false);
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.19, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 20 }); g.translate(0, 0, -0.095);
+    const m = new THREE.Mesh(g, M.orange); m.castShadow = m.receiveShadow = true; lower.add(m);
+    cyl(0.15, 0.15, 0.34, M.orangeD, 0, 0, 0, lower, 'z', 32); cyl(0.095, 0.095, 0.3, M.orangeD, RB.L2, 0, 0, lower, 'z', 28);
+    cyl(0.028, 0.028, RB.L2 - 0.3, M.black, RB.L2 / 2, 0.11, 0.11, lower, 'x', 10);
+    for (const u of [0.35, 0.8, 1.2]) box(0.05, 0.06, 0.07, M.dark, u, 0.11, 0.11, lower);
+  }
+  const upper = new THREE.Group(); turret.add(upper);
+  {
+    const s = new THREE.Shape(), Lt = RB.tail, L3 = RB.L3;
+    s.moveTo(-Lt, -0.085); s.lineTo(0, -0.105); s.lineTo(L3, -0.055); s.absarc(L3, 0, 0.055, -Math.PI / 2, Math.PI / 2, false); s.lineTo(0, 0.105); s.lineTo(-Lt, 0.085); s.closePath();
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.15, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 }); g.translate(0, 0, -0.075);
+    const m = new THREE.Mesh(g, M.orange); m.castShadow = m.receiveShadow = true; upper.add(m);
+    box(0.22, 0.22, 0.24, M.dark, -Lt + 0.06, 0, 0, upper, { round: 0.03 });
+    cyl(0.11, 0.11, 0.26, M.orangeD, 0, 0, 0, upper, 'z', 28); cyl(0.065, 0.065, 0.22, M.orangeD, L3, 0, 0, upper, 'z', 24);
+    cyl(0.024, 0.024, L3 - 0.3, M.black, L3 / 2, 0.095, -0.095, upper, 'x', 10);
+    box(0.22, 0.11, 0.13, M.dark, 0.45, 0.12, 0, upper, { round: 0.02 });
+  }
+  const O1 = V(-0.226, 0.044, 0), O2 = V(0.072, 0.177, 0);
+  const plate = new THREE.Group(); turret.add(plate);
+  { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(O1.x, O1.y); s.lineTo(O2.x, O2.y); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: true, bevelSize: 0.038, bevelThickness: 0.005, bevelSegments: 2 }); for (const z of [0.14, -0.17]) { const m = new THREE.Mesh(g, M.dark); m.position.z = z; m.castShadow = true; plate.add(m); } }
+  const wrist = new THREE.Group(); turret.add(wrist);
+  box(0.19, 0.25, 0.22, M.orange, 0, -0.08, 0, wrist, { round: 0.03 }); box(0.1, 0.06, 0.19, M.dark, O2.x, O2.y - 0.02, 0, wrist);
+  cyl(0.062, 0.062, 0.19, M.motor, -0.13, -0.05, 0, wrist, 'x', 20); cyl(0.105, 0.115, 0.06, M.orangeD, 0, -RB.wristDrop + 0.07, 0, wrist, 'y', 28);
+  const j4 = new THREE.Group(); j4.position.y = -RB.wristDrop; wrist.add(j4);
+  cyl(0.095, 0.095, 0.04, M.steel, 0, 0.02, 0, j4, 'y', 28);
+  cyl(0.11, 0.11, RB.masterH, M.motor, 0, -RB.masterH / 2, 0, j4, 'y', 28);
+  for (const s of sides) box(0.05, 0.035, 0.05, M.steel, s * 0.105, -RB.masterH / 2, 0.05, j4);
+  box(0.06, 0.03, 0.04, M.yellow, 0, -RB.masterH / 2, -0.115, j4);
+  const rodG = new THREE.CylinderGeometry(1, 1, 1, 12);
+  const rod = (r, mat) => { const m = new THREE.Mesh(rodG, mat); m.castShadow = true; m.userData.r = r; turret.add(m); return m; };
+  const rA = rod(0.03, M.steel), rB = rod(0.028, M.steel), rD = rod(0.038, M.orangeD), crank = rod(0.048, M.dark), bal = rod(0.062, M.dark), balR = rod(0.026, M.steel);
+  const ball = (r, mat) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), mat); m.castShadow = true; turret.add(m); return m; };
+  const jA = [ball(0.042, M.steel), ball(0.042, M.steel)], jB = [ball(0.038, M.steel), ball(0.038, M.steel)], jD = [ball(0.048, M.dark), ball(0.048, M.dark)];
+  box(0.08, 0.1, 0.08, M.orangeD, j2.u + O1.x, j2.v + O1.y, 0.19, turret);
+  const hoses = [0, 1, 2].map((i) => { const m = new THREE.Mesh(new THREE.BufferGeometry(), i === 2 ? M.ink : M.black); m.castShadow = true; turret.add(m); return m; });
+  const tube = (m, pts, r) => { m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, r, 8, false); };
+  function update(pose) {
+    const k = ik(pose); turret.rotation.y = -k.ang;
+    const J2 = V(k.J2.u, k.J2.v - T0, 0), Eb = V(k.E.u, k.E.v - T0, 0), W = V(k.W.u, k.W.v - T0, 0);
+    lower.rotation.z = k.q2; upper.position.copy(Eb); upper.rotation.z = k.q3; plate.position.copy(Eb); wrist.position.copy(W);
+    j4.rotation.y = pose.yaw + k.ang;
+    const a1 = J2.clone().add(O1).setZ(0.19), a2 = Eb.clone().add(O1).setZ(0.19); stretch(rA, a1, a2); jA[0].position.copy(a1); jA[1].position.copy(a2);
+    const b1 = Eb.clone().add(O2), b2 = W.clone().add(O2); stretch(rB, b1, b2); jB[0].position.copy(b1); jB[1].position.copy(b2);
+    const du = V(Math.cos(k.q3), Math.sin(k.q3), 0), tl = Eb.clone().addScaledVector(du, -RB.tail + 0.06).setZ(-0.19), c = J2.clone().addScaledVector(du, -RB.tail + 0.06).setZ(-0.19);
+    stretch(rD, c, tl); stretch(crank, J2.clone().setZ(-0.19), c); jD[0].position.copy(c); jD[1].position.copy(tl);
+    const dl = V(Math.cos(k.q2), Math.sin(k.q2), 0), nl = V(-dl.y, dl.x, 0), bp = J2.clone().addScaledVector(dl, 0.48).addScaledVector(nl, 0.13), mid = balA.clone().lerp(bp, 0.55);
+    stretch(bal, balA, mid); stretch(balR, mid, bp);
+    tube(hoses[0], [V(-0.2, 0.42, 0.19), V(-0.05, j2.v + 0.3, 0.26), J2.clone().addScaledVector(dl, 0.25).addScaledVector(nl, 0.11).setZ(0.11)], 0.028);
+    tube(hoses[1], [J2.clone().addScaledVector(dl, RB.L2 - 0.15).addScaledVector(nl, 0.11).setZ(0.11), Eb.clone().add(V(-0.05, 0.24, 0.05)), Eb.clone().addScaledVector(du, 0.15).add(V(0, 0.095, -0.095))], 0.026);
+    const uT = Eb.clone().addScaledVector(du, RB.L3 - 0.12).add(V(0, 0.095, -0.095)), gy = pose.yaw + k.ang;
+    tube(hoses[2], [uT, uT.clone().add(V(0.12, -0.05, -0.12)), W.clone().add(V(0.05, -0.24, -0.17)), V(0.125 * Math.cos(gy), -RB.wristDrop - 0.025, -0.125 * Math.sin(gy)).add(W)], 0.02);
+    return k;
+  }
+  return { G, update, j4, turret };
+})();
+function ik(pose) {
+  const dx = pose.x - L.AX, dz = pose.z - L.AZ, ang = Math.atan2(dz, dx), r = Math.hypot(dx, dz);
+  const Wv = pose.y + RB.wristDrop + RB.masterH + (pose.tool ? TOOL[pose.tool].h : 0);
+  const du = r - RB.a2, dv = Wv - J2Y; let D = Math.hypot(du, dv);
+  const clamped = D > RB.L2 + RB.L3 - 1e-4 || D < Math.abs(RB.L2 - RB.L3) + 1e-4;
+  D = Math.max(Math.abs(RB.L2 - RB.L3) + 1e-4, Math.min(RB.L2 + RB.L3 - 1e-4, D));
+  const q2 = Math.atan2(dv, du) + Math.acos(Math.max(-1, Math.min(1, (RB.L2 ** 2 + D * D - RB.L3 ** 2) / (2 * RB.L2 * D))));
+  const E = { u: RB.a2 + RB.L2 * Math.cos(q2), v: J2Y + RB.L2 * Math.sin(q2) }, W = { u: r, v: Wv };
+  const q3 = Math.atan2(W.v - E.v, W.u - E.u);
+  return { ang, r, q2, q3, clamped, J2: { u: RB.a2, v: J2Y }, E, W };
+}
+
+// ================================================================= GRIPPER HEADS
+const heads = (() => {
+  const mk = () => { const g = new THREE.Group(); g.matrixAutoUpdate = false; DYN.add(g); return g; };
+  const plate = (g) => { cyl(0.105, 0.105, 0.03, M.alu, 0, -0.015, 0, g, 'y', 28); for (const a of [0, 2.1, 4.2]) cyl(0.011, 0.011, 0.02, M.steel, 0.072 * Math.cos(a), 0.008, 0.072 * Math.sin(a), g, 'y', 8); };
+  const cg = mk(), ch = TOOL.case.h; plate(cg);
+  box(0.09, 0.11, 0.09, M.alu, 0, -0.085, 0, cg); box(0.556, 0.022, 0.338, M.alu, 0, -ch + 0.08, 0, cg);
+  for (const s of sides) { box(0.105, 0.022, 0.252, M.grey, s * 0.177, -ch + 0.11, 0, cg); box(0.072, 0.017, 0.103, M.orange, s * 0.177, -ch + 0.128, 0, cg); }
+  for (const s of sides) for (const k of sides) for (const m of [-1, 0, 1]) { const x = s * (0.125 + m * 0.072), z = k * 0.057; cyl(0.0145, 0.0145, 0.05, M.steel, x, -ch + 0.05, z, cg, 'y', 10); cyl(0.023, 0.03, 0.03, M.foam, x, -ch + 0.015, z, cg, 'y', 14); }
+  box(0.16, 0.07, 0.09, M.steel, -0.2, -ch + 0.13, 0.1, cg); cyl(0.018, 0.018, 0.1, M.black, -0.2, -ch + 0.13, -0.02, cg, 'z', 10);
+  const cLed = new THREE.Mesh(new THREE.SphereGeometry(0.017, 12, 8), lamp(0x1fb37a)); cLed.position.set(0.24, -ch + 0.1, 0.15); cg.add(cLed);
+  const lg = mk(), lh = TOOL.layer.h; plate(lg);
+  box(0.2, 0.08, 0.2, M.alu, 0, -0.07, 0, lg);
+  for (const z of [-0.32, 0.32]) box(1.16, 0.06, 0.06, M.alu, 0, -0.14, z, lg);
+  for (const x of [-0.52, 0.52]) box(0.06, 0.06, 0.7, M.alu, x, -0.14, 0, lg);
+  for (const [x, z] of [[-0.45, -0.32], [0.45, -0.32], [-0.45, 0.32], [0.45, 0.32]]) beam(V(0, -0.1, 0), V(x, -0.14, z), 0.04, 0.04, M.alu, lg);
+  for (const x of [-0.52, 0.52]) for (const z of [-0.32, 0.32]) box(0.05, 0.16, 0.05, M.alu, x, -0.22, z, lg);
+  const py = -lh + 0.085;
+  box(1.22, 0.11, 1.02, M.dark, 0, py, 0, lg, { round: 0.01 });
+  for (const s of sides) box(1.22, 0.03, 0.006, M.hazard, 0, py + 0.03, s * 0.513, lg);
+  box(1.22, 0.03, 1.02, M.foam, 0, -lh + 0.015, 0, lg);
+  cyl(0.17, 0.17, 0.16, M.motor, -0.28, py + 0.135, 0.14, lg, 'y', 28); cyl(0.09, 0.09, 0.14, M.dark, -0.28, py + 0.285, 0.14, lg, 'y', 20);
+  cyl(0.05, 0.05, 0.2, M.steel, -0.05, py + 0.1, 0.14, lg, 'x', 12); box(0.16, 0.1, 0.12, M.frame, 0.32, py + 0.105, -0.22, lg);
+  const lLed = new THREE.Mesh(new THREE.SphereGeometry(0.019, 12, 8), lamp(0x1fb37a)); lLed.position.set(0.12, -0.07, 0.1); lg.add(lLed);
+  const pTop = py + 0.055, pBot = -lh - 0.12, ph = pTop - pBot, pyc = (pTop + pBot) / 2, cl = [];
+  for (const s of sides) {
+    const gz = new THREE.Group(); lg.add(gz); box(1.1, ph, 0.012, M.steel, 0, pyc, 0, gz); cl.push({ g: gz, ax: 'z', s, c: 0.507, o: 0.57 });
+    const gx = new THREE.Group(); lg.add(gx); box(0.012, ph, 0.9, M.steel, 0, pyc, 0, gx); cl.push({ g: gx, ax: 'x', s, c: 0.607, o: 0.67 });
+    for (const x of [-0.35, 0.35]) cyl(0.024, 0.024, 0.12, M.galv, x, pTop + 0.03, s * 0.43, lg, 'z', 10);
+    cyl(0.024, 0.024, 0.12, M.galv, s * 0.55, pTop + 0.03, 0, lg, 'x', 10);
+  }
+  const off = new THREE.Matrix4().makeTranslation(0, -RB.masterH, 0), q = new THREE.Quaternion(), p = V(0, 0, 0), one = V(1, 1, 1);
+  const G = { case: cg, layer: lg }, LED = { case: cLed, layer: lLed };
+  return {
+    G,
+    update(r, rest) {
+      for (const m of ['case', 'layer']) {
+        const g = G[m];
+        if (r.tool === m) g.matrix.multiplyMatrices(robot.j4.matrixWorld, off);
+        else { const n = rest[m]; q.setFromAxisAngle(_up, n.yaw || 0); p.set(n.x, n.y + TOOL[m].h, n.z); g.matrix.compose(p, q, one); }
+        g.matrixWorldNeedsUpdate = true;
+        const on = r.tool === m && r.vac; LED[m].material.emissiveIntensity = on ? 2 : 0; LED[m].material.color.set(on ? 0x1fb37a : 0x55606a);
+      }
+      const c = r.tool === 'layer' ? r.clamp : 0;
+      for (const k of cl) { const d = k.s * lerp(k.o, k.c, c); if (k.ax === 'z') k.g.position.set(0, 0, d); else k.g.position.set(d, 0, 0); }
+    },
+  };
+})();
+
+// ================================================================= PALLETS AND CASES (instanced)
+const palletGeo = (() => {
+  const parts = [], add = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); parts.push(g.toNonIndexed()); };
+  for (const v of [-0.44, 0, 0.44]) { add(1.2, 0.03, 0.12, 0, 0.015, v); for (const u of [-0.52, 0, 0.52]) add(0.14, 0.09, 0.12, u, 0.075, v); }
+  for (const v of [-0.43, -0.215, 0, 0.215, 0.43]) add(1.2, 0.03, 0.14, 0, 0.135, v);
+  return mergeGeometries(parts, false);
+})();
+const palletIM = new THREE.InstancedMesh(palletGeo, M.pallet, 40); palletIM.castShadow = palletIM.receiveShadow = true; palletIM.count = 0; palletIM.frustumCulled = false; DYN.add(palletIM);
+const caseIM = [cartonMats('#c9a27a', 11), cartonMats('#b58a5f', 21)].map((mats) => { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mats, 200); im.castShadow = im.receiveShadow = true; im.count = 0; im.frustumCulled = false; DYN.add(im); return im; });
+const edgeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
+const outlines = [...Array(8)].map(() => { const l = new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({ color: 0x1ee3c4 })); l.visible = false; DYN.add(l); return l; });
+
+gate.traverse((o) => { o.userData.keep = true; }); isoHandle.traverse((o) => { o.userData.keep = true; });
+bake(S); bake(FENCE);
+
+// ================================================================= CELL STATE MACHINE
+const HOME = { x: L.AX + 1.2 * Math.cos(-Math.PI / 4), y: 2.3, z: L.AZ + 1.2 * Math.sin(-Math.PI / 4), yaw: 0 };
+const NEST = { case: { x: L.stands.case[0], y: L.stands.case[1], z: L.stands.case[2], yaw: 0 }, layer: { x: L.stands.layer[0], y: L.stands.layer[1], z: L.stands.layer[2], yaw: 0 } };
+const PLACE_C = { x: L.place, y: L.out + L.CH, z: L.OZ, yaw: 0 }, PLACE_L = { x: L.TX, y: L.out + L.CH, z: L.TZ, yaw: 0 };
+const angD = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+function swing(a, b, u, dir = 0, lift = 0.12) {
+  const pa = { ang: Math.atan2(a.z - L.AZ, a.x - L.AX), r: Math.hypot(a.x - L.AX, a.z - L.AZ) }, pb = { ang: Math.atan2(b.z - L.AZ, b.x - L.AX), r: Math.hypot(b.x - L.AX, b.z - L.AZ) };
+  const e = ease(u); let d = angD(pa.ang, pb.ang); if (dir > 0 && d < 0) d += 2 * Math.PI; if (dir < 0 && d > 0) d -= 2 * Math.PI;
+  const ang = pa.ang + d * e, r = lerp(pa.r, pb.r, e), top = Math.max(a.y, b.y) + lift;
+  const y = u < 0.35 ? lerp(a.y, top, ease(u / 0.35)) : u > 0.65 ? lerp(top, b.y, ease((u - 0.65) / 0.35)) : top;
+  return { x: L.AX + r * Math.cos(ang), y, z: L.AZ + r * Math.sin(ang), yaw: a.yaw + angD(a.yaw, b.yaw) * e };
+}
+const straight = (a, b, u) => { const e = ease(u); return { x: lerp(a.x, b.x, e), y: lerp(a.y, b.y, e), z: lerp(a.z, b.z, e), yaw: lerp(a.yaw, b.yaw, e) }; };
+const up = (p, h) => ({ ...p, y: p.y + h });
+
+const st = {};                       // all live state
+function reset() {
+  Object.assign(st, {
+    phase: 'feed', el: 0, dur: FEED.T, sim: 0, mode: 'case', want: 'case', gone: new Set(), cur: 0, start: HOME, after: null,
+    stop: 'run', lock: 0, departures: [], stack: [], stackOut: [], lastTable: -99, pick: null, arrivedAt: [], pending: null,
+  });
+  // the stacker starts part full
+  for (let i = 0; i < 6; i++) st.stack.push({ id: -10 + i, at: -100 + i });
+  plan();
+}
+const PH = {};                       // phase builders: return { dur, pose(u) }
+function segs(list) {
+  const dur = list.reduce((s, x) => s + x[1], 0);
+  return { dur, list, pose(t, out) { let tt = t; for (let i = 0; i < list.length; i++) { const [n, d, f] = list[i]; if (tt < d || i === list.length - 1) { out.sub = n; return f(clamp01(tt / d)); } tt -= d; } } };
+}
+function plan() {
+  const p = st.phase, mode = st.mode;
+  if (p === 'feed' || p === 'scan' || p === 'exchange') { st.seq = segs([[p, p === 'feed' ? FEED.T : p === 'scan' ? 2.0 : CROSS.T + 0.4, () => HOME]]); }
+  else if (p === 'home') { const a = st.start; st.seq = segs([['home', 1.2, (u) => swing(a, HOME, u)]]); }
+  else if (p === 'one') {
+    const layer = Math.floor(st.gone.size / 8), n = layer * 8 + LAYER_ORDER.find((k) => !st.gone.has(layer * 8 + k));
+    const o = origin(n), pk = { x: o.x, y: o.y + L.CH, z: o.z, yaw: 0 }, ap = up(pk, 0.4), aP = up(PLACE_C, 0.3), S0 = st.start;
+    st.pick = { ids: [n], mode: 'case', gripAt: 1.5 + 0.45, relAt: 1.5 + 0.45 + 0.25 + 0.45 + 1.5 + 0.4 + 0.1 };
+    st.seq = segs([['reach', 1.5, (u) => swing(S0, ap, u)], ['down', 0.45, (u) => straight(ap, pk, u)], ['grip', 0.25, () => pk], ['lift', 0.45, (u) => straight(pk, ap, u)],
+      ['swing', 1.5, (u) => swing(ap, aP, u)], ['place', 0.4, (u) => straight(aP, PLACE_C, u)], ['release', 0.2, () => PLACE_C], ['clear', 0.4, (u) => straight(PLACE_C, aP, u)]]);
+    st.endPose = aP;
+  } else if (p === 'layer') {
+    const layer = Math.floor(st.gone.size / 8), ids = [...Array(8).keys()].map((k) => layer * 8 + k);
+    const top = origin(layer * 8).y + L.CH, pk = { x: L.X, y: top, z: L.Z, yaw: 0 }, ap = up(pk, 0.4), aP = up(PLACE_L, 0.4);
+    const toPlace = 1.8 + 0.6 + 0.8 + 0.6 + 2.0 + 0.6 + 0.3, wait = Math.max(0, st.lastTable + 14.0 - (st.sim + toPlace));
+    st.pick = { ids, mode: 'layer', gripAt: 2.4, relAt: toPlace + wait };
+    st.seq = segs([['reach', 1.8, (u) => swing(HOME, ap, u)], ['down', 0.6, (u) => straight(ap, pk, u)], ['grip', 0.8, () => pk], ['lift', 0.6, (u) => straight(pk, ap, u)],
+      ['swing', 2.0, (u) => swing(ap, aP, u)], ['wait for table', wait, () => aP], ['place', 0.6, (u) => straight(aP, PLACE_L, u)], ['release', 0.6, () => PLACE_L], ['clear', 0.5, (u) => straight(PLACE_L, aP, u)]]);
+    st.endPose = aP;
+  } else if (p === 'swap') {
+    const from = st.mode, to = st.want, hA = TOOL[from].h, hB = TOOL[to].h, m = (q, h) => ({ ...q, y: q.y + h });
+    const nA = m(NEST[from], hA), nB = m(NEST[to], hB), cl = (q) => up(q, 0.35);
+    const dirTo = from === 'case' ? -1 : 1;                         // case stand is west, layer stand east of the robot
+    st.seq = segs([['to stand', 2.2, (u) => swing(m(HOME, hA), cl(nA), u, dirTo)], ['dock', 0.7, (u) => straight(cl(nA), nA, u)], ['unlock', 0.5, () => nA], ['lift off', 0.6, (u) => straight(nA, cl(nA), u)],
+      ['cross', 2.4, (u) => swing(cl(nA), cl(nB), u, dirTo)], ['engage', 0.7, (u) => straight(cl(nB), nB, u)], ['lock', 0.5, () => nB], ['lift', 0.7, (u) => straight(nB, cl(nB), u)], ['to home', 2.0, (u) => swing(cl(nB), m(HOME, hB), u)]]);
+    st.swap = { from, to, unlockAt: 2.2 + 0.7 + 0.25, lockAt: 2.2 + 0.7 + 0.5 + 0.6 + 2.4 + 0.7 + 0.25, master: true };
+  }
+  st.dur = st.seq.dur; st.el = 0;
+  st.phaseStartSim = st.sim;
+  // cases released from this phase, scheduled ahead (drawn from their release time)
+  if (p === 'one' || p === 'layer') {
+    for (const id of st.pick.ids) st.gone.add(id);
+    st.departures.push({ ids: st.pick.ids, mode: p === 'one' ? 'case' : 'layer', at: st.sim + st.pick.relAt, pallet: st.cur });
+    if (p === 'layer') st.lastTable = st.sim + st.pick.relAt;
+  }
+}
+function begin(p, after = null) { st.phase = p; st.after = after; st.exDone = false; plan(); }
+function target(last) {
+  if (last === 'feed') return st.want !== st.mode ? 'swap' : 'scan';
+  if (last === 'scan') return st.mode === 'layer' ? 'layer' : 'one';
+  if (last === 'one' || last === 'layer') { if (st.gone.size === 40) return 'exchange'; if (st.gone.size % 8 === 0) return st.want !== st.mode ? 'swap' : 'scan'; return 'one'; }
+  if (last === 'exchange') return 'feed';
+  return 'scan';
+}
+function next() {
+  const last = st.phase;
+  if (last === 'swap' && st.swap) { st.mode = st.swap.to; st.swap = null; }
+  if (last === 'exchange' && !st.exDone) { st.stack.push({ id: st.cur, at: st.sim }); st.cur++; st.gone = new Set(); st.exDone = true; }
+  if (last === 'home') {
+    if (st.stop === 'parking') { st.stop = 'locking'; sync(); return; }
+    st.start = HOME; begin(st.after); return;
+  }
+  if (last === 'one' || last === 'layer') {
+    const tg = target(last);
+    st.start = st.endPose;
+    if (st.stop === 'parking' || tg !== 'one') { begin('home', tg); return; }
+    begin('one'); return;
+  }
+  if (st.stop === 'parking') { st.stop = 'locking'; sync(); return; }
+  st.start = HOME; begin(target(last));
+}
+function advance(dt) {
+  let guard = 0;
+  while (dt > 1e-8 && guard++ < 50) {
+    if (st.stop === 'locked') return;
+    if (st.stop === 'locking' || st.stop === 'unlock') {
+      const dir = st.stop === 'locking' ? 1 : -1, step = Math.min(dt, (dir > 0 ? 1 - st.lock : st.lock) * 2.4);
+      st.lock = clamp01(st.lock + dir * step / 2.4); dt -= step;
+      if (dir > 0 && st.lock >= 0.99999) { st.lock = 1; st.stop = 'locked'; sync(); return; }
+      if (dir < 0 && st.lock <= 0.00001) { st.lock = 0; st.stop = 'run'; sync(); }
+      continue;
+    }
+    const part = Math.min(dt, st.dur - st.el);
+    st.el += part; st.sim += part; dt -= part;
+    if (st.el >= st.dur - 1e-9) next();
+  }
+}
+
+// ----------------------------------------------------------------- derived state for drawing
+function robotPose() {
+  const out = { tool: st.mode, vac: false, clamp: 0, held: null };
+  const p = st.phase, t = st.el;
+  let pose;
+  if (p === 'swap') {
+    const sw = st.swap; out.tool = t < sw.unlockAt ? sw.from : t < sw.lockAt ? null : sw.to;
+    const F = st.seq.pose(t, out); pose = { ...F, y: F.y - (out.tool ? TOOL[out.tool].h : 0) };
+    out.rest = { [sw.from]: t >= sw.unlockAt, [sw.to]: t < sw.lockAt };
+  } else {
+    pose = st.seq.pose(t, out);
+    if (p === 'one' || p === 'layer') {
+      const pk = st.pick;
+      if (t >= pk.gripAt && t < pk.relAt) out.held = pk.ids;
+      out.vac = t >= pk.gripAt - 0.05 && t < pk.relAt;
+      if (p === 'layer') { const g0 = pk.gripAt, g1 = pk.relAt; out.clamp = t < g0 ? 0 : t < g0 + 0.5 ? ease((t - g0) / 0.5) : t < g1 - 0.3 ? 1 : t < g1 ? 1 - ease((t - (g1 - 0.3)) / 0.3) : 0; }
+    }
+  }
+  return Object.assign(out, pose);
+}
+// layer table: rows index across, then each case runs east onto the belt
+function layerCase(k, age) {
+  const row = Math.floor(k / 2), east = k % 2 === 0, R = (r) => 0.4 + r * 3.275;
+  let z = L.OZ + 0.25 * row;
+  for (let s = 1; s <= row; s++) z -= 0.25 * ease((age - (R(s) - 0.7)) / 0.6);
+  const dep = R(row) + (east ? 0 : 1.0);
+  return { x: L.TX + (east ? 0.3 : -0.3) + run(age - dep), z };
+}
+
+// ================================================================= LABELS
+const tags = [];
+function tag(name, pos, prio = 1) {
+  const el = document.createElement('div'); el.className = 'tag'; el.textContent = name;
+  const o = new CSS2DObject(el); o.position.copy(pos); DYN.add(o); const t = { o, el, prio, name }; tags.push(t); return t;
+}
+const T = {
+  gate: tag('Interlocked gate', V(-0.03, 1.55, 3.08)), iso: tag('Isolator', V(0.94, 1.7, 3.2)),
+  grip: tag('Vacuum gripper', V(0, 0, 0)), ltool: tag('Layer tool', V(0, 0, 0)),
+  infeed: tag('Pallet from AS/RS', V(L.Q1, 1.6, L.Z)), cam: tag('Camera', V(L.X, L.cam.y + 0.35, L.Z)),
+  arm: tag('Robot arm', V(L.AX, 1.5, L.AZ)), out: tag('Outfeed conveyor', V(3.97, 1.2, L.OZ)),
+  stk: tag('Empty-pallet stacker', V(L.X, 2.75, L.SZ)), open: tag('Guarded opening', V(-F, 2.3, L.Z)),
+  tower: tag('Status tower', V(1.32, 3.15, 3)), table: tag('Layer table', V(L.TX + 0.2, 1.25, L.TZ + 0.45), 2),
+  stands: tag('Tool stands', V(-1.87, 1.25, 1.63), 2),
+};
+
+// ================================================================= DRAW
+const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), pv = V(0, 0, 0), sv = V(1, 1, 1);
+let nP = 0, nC = [0, 0];
+function putPallet(x, y, z) { pv.set(x, y, z); qq.identity(); m4.compose(pv, qq, sv.set(1, 1, 1)); palletIM.setMatrixAt(nP++, m4); }
+function putCase(n, x, yBottom, z, pal) {
+  const w = width(n), d = depth(n), im = caseIM[(n + pal) % 2], i = nC[(n + pal) % 2]++;
+  if (i >= 200) return; pv.set(x, yBottom + 0.119, z); qq.identity(); m4.compose(pv, qq, sv.set(w, 0.238, d)); im.setMatrixAt(i, m4);
+}
+const restPose = { case: NEST.case, layer: NEST.layer };
+let view = 'outside', labelsOn = true, visionOn = true, faded = false, slow = false, playing = true;
+function draw() {
+  nP = 0; nC = [0, 0];
+  const p = st.phase, u = st.el / st.dur, sim = st.sim;
+  const r = robotPose();
+  // pallet at the pick station (moves in during feed, cross-transfers out during exchange)
+  let px = L.X, pz = L.Z, py = L.conv;
+  if (p === 'feed') px = L.Q1 + FEED.s(st.el);
+  if (p === 'exchange') { const t = st.el; py = L.conv + 0.02 * ease(t / 0.4); pz = L.Z - CROSS.s(t - 0.4); }
+  putPallet(px, py, pz);
+  for (const c of crossChains) { c.position.y = L.conv - 0.012 + (p === 'exchange' ? 0.02 * ease(st.el / 0.4) : 0); }
+  // queue from the AS/RS
+  const q1 = p === 'feed' ? L.Q2 + (L.Q1 - L.Q2) * FEED.s(st.el) / (L.X - L.Q1) : L.Q1;
+  const q2 = p === 'feed' ? L.Q3 + (L.Q2 - L.Q3) * FEED.s(st.el) / (L.X - L.Q1) : L.Q2;
+  for (const [qx, k] of [[q1, 1], [q2, 2]]) { putPallet(qx, L.conv, L.Z); for (let n = 0; n < 40; n++) { const o = origin(n, qx, L.Z); putCase(n, o.x, o.y, o.z, st.cur + k); } }
+  T.infeed.o.position.set(p === 'feed' ? px : L.Q1, 1.6, L.Z);
+  // cases still on the pick pallet, and the held ones
+  const held = new Set(r.held || []);
+  const pending = (p === 'one' || p === 'layer') && st.el < st.pick.gripAt ? st.pick.ids.length : 0;
+  const work = Math.floor(Math.min(39, st.gone.size - pending) / 8);
+  let topY = L.conv + L.PH;
+  const scanning = p === 'scan' && st.stop === 'run';
+  let oi = 0;
+  for (let n = 0; n < 40; n++) {
+    const o = origin(n, px, pz);
+    if (held.has(n)) {
+      const dx = r.held.length > 1 ? o.x - px : 0, dz = r.held.length > 1 ? o.z - pz : 0;
+      putCase(n, r.x + dx, r.y - L.CH, r.z + dz, st.cur); continue;
+    }
+    if (st.gone.has(n) && !(st.pick && st.pick.ids.includes(n) && (p === 'one' || p === 'layer') && st.el < st.pick.gripAt)) continue;
+    putCase(n, o.x, o.y + (py - L.conv), o.z, st.cur);
+    topY = Math.max(topY, o.y + L.CH);
+    // vision outlines on the layer being worked
+    const showEdge = visionOn && p !== 'feed' && p !== 'exchange' && p !== 'swap' && Math.floor(n / 8) === work && (p !== 'scan' || u > 0.45 + (n % 8) * 0.06);
+    if (showEdge && oi < 8) { const l = outlines[oi++]; l.visible = true; l.position.set(o.x, o.y + 0.119, o.z); l.scale.set(width(n) + 0.01, 0.245, depth(n) + 0.01); }
+  }
+  for (; oi < 8; oi++) outlines[oi].visible = false;
+  vision.update(scanning, u, topY);
+  // released cases: table, outfeed
+  for (const d of st.departures) {
+    const age = sim - d.at; if (age < 0) continue;
+    if (d.mode === 'case') { const x = L.place + run(age); if (x < L.beltEnd) putCase(d.ids[0], x, L.out, L.OZ, d.pallet); }
+    else d.ids.forEach((n, k) => { const c = layerCase(k, age); if (c.x < L.beltEnd) putCase(n, c.x, L.out, c.z, d.pallet); });
+  }
+  st.departures = st.departures.filter((d) => sim - d.at < 30);
+  // stacker and stacks out
+  drawStacker(sim);
+  // robot + heads
+  robot.update(r); robot.G.updateMatrixWorld(true);
+  const rest = { case: NEST.case, layer: NEST.layer };
+  heads.update(r, rest);
+  // labels that follow the heads
+  for (const [m, t] of [['case', T.grip], ['layer', T.ltool]]) { const g = heads.G[m]; pv.setFromMatrixPosition(g.matrix); t.o.position.set(pv.x, pv.y + 0.22, pv.z); }
+  // belt texture, light curtains, status tower, isolator
+  if (st.stop !== 'locked' && st.stop !== 'locking' && st.stop !== 'unlock') belt.material.map.offset.x = -(BELT_V * sim / 0.5) % 1;
+  const anyNear = (x0, z0, ax) => { let hit = false; for (const d of st.departures) { const age = sim - d.at; if (age < 0) continue; const xs = d.mode === 'case' ? [L.place + run(age)] : d.ids.map((n, k) => layerCase(k, age).x); if (xs.some((x) => Math.abs(x - x0) < 0.42)) hit = true; } return hit; };
+  setCurtain(lcW, p === 'feed' && Math.abs(px - (-F)) < 0.85);
+  setCurtain(lcE, anyNear(F));
+  setCurtain(lcN, stackOutNear);
+  const blink = Math.sin(performance.now() / 180) > 0;
+  tower[0].material.emissiveIntensity = st.stop === 'run' ? 2 : 0;
+  tower[1].material.emissiveIntensity = st.stop === 'parking' && blink ? 2.4 : 0;
+  tower[2].material.emissiveIntensity = ['locking', 'locked', 'unlock'].includes(st.stop) ? 2.4 : 0;
+  isoHandle.rotation.z = -Math.PI / 2 * ease(st.lock / 0.4);
+  const reach = ease((st.lock - 0.42) / 0.3); padlock.visible = st.lock > 0.42;
+  padlock.position.set(lerp(1.15, 0.99, reach), 1.18 + 0.06 * Math.sin(reach * Math.PI), lerp(3.33, 3.27, reach)); padlock.rotation.z = -0.8 * Math.sin(reach * Math.PI);
+  gate.rotation.y = -1.25 * ease((st.lock - 0.72) / 0.28);
+  palletIM.count = nP; palletIM.instanceMatrix.needsUpdate = true;
+  caseIM.forEach((im, k) => { im.count = Math.min(200, nC[k]); im.instanceMatrix.needsUpdate = true; });
+  return r;
+}
+let stackOutNear = false;
+function drawStacker(sim) {
+  // stack groups: pallets arrive from the cross transfer; ten make a stack that leaves north
+  const arrivals = st.stack;                     // {id, at}
+  const H = L.PH, CONV = L.conv, HOLD = CONV + H + 0.05;
+  const groups = []; for (let i = 0; i < arrivals.length; i += 10) groups.push(arrivals.slice(i, i + 10));
+  let carriageY = HOLD + 0.08, open = 0; stackOutNear = false;
+  if (groups.length) { const g = groups[groups.length - 1], tau = sim - g[g.length - 1].at; if (g.length === 10 && tau > 4) { open = tau < 14 ? 1 : 1 - ease(tau - 14); } }
+  groups.forEach((g, gi) => {
+    const last = g[g.length - 1], tau = sim - last.at, full = g.length === 10;
+    let bottomY, x = L.X, z = L.SZ;
+    if (full && tau > 4) {                       // discharged: runs north out of the cell
+      const d = DISCH.s(tau - 4); z = L.SZ - d; bottomY = CONV;
+      if (z < L.stackGone) return;
+      if (Math.abs(z - (-F)) < 0.8) stackOutNear = true;
+    } else bottomY = (full || tau < 7) ? CONV : lerp(CONV, HOLD, ease((tau - 7) / 3));
+    g.forEach((pl, k) => {
+      const above = g.length - 1 - k;              // levels above the newest pallet
+      let y;
+      if (k === g.length - 1) y = bottomY;
+      else if (tau < 3 && !(full && tau > 4)) y = lerp(HOLD, CONV + H, ease(tau / 3)) + (above - 1) * H;
+      else y = bottomY + above * H;
+      if (tau < 0) return;
+      putPallet(x, y, z);
+    });
+    if (gi === groups.length - 1 && !(full && tau > 4)) {
+      if (tau < 3) { carriageY = lerp(HOLD, CONV + H, ease(tau / 3)) + 0.08; open = 0; }
+      else if (tau < 4) { carriageY = CONV + H + 0.08; open = ease(tau - 3); }
+      else if (tau < 6) { carriageY = full ? lerp(CONV + H, HOLD, ease((tau - 4) / 2)) + 0.08 : lerp(CONV + H, CONV, ease((tau - 4) / 2)) + 0.08; open = 1; }
+      else if (full) { carriageY = HOLD + 0.08; open = 1; }
+      else if (tau < 7) { carriageY = CONV + 0.08; open = 1 - ease(tau - 6); }
+      else if (tau < 10) { carriageY = lerp(CONV, HOLD, ease((tau - 7) / 3)) + 0.08; open = 0; }
+      else { carriageY = HOLD + 0.08; open = 0; }
+    }
+  });
+  // keep the list short: drop stacks that have left
+  while (st.stack.length >= 10 && sim - st.stack[9].at > 40) st.stack.splice(0, 10);
+  stacker.update(carriageY, open);
+}
+function setCurtain(c, muted) { c.lines.visible = !muted; c.mute.material.emissiveIntensity = muted ? 2.4 : 0; }
+
+// ================================================================= UI
+const $ = (id) => document.getElementById(id), press = (id, v) => $(id).setAttribute('aria-pressed', String(v));
+let W, Ht, left, top, avail, high, panelR;
+const VIEWS = {
+  outside: [V(-0.22, 1.28, 0.02), V(-0.52, 0.57, 1), 12.9],
+  above: [V(-0.46, 0.84, 0), V(-0.68, 1.4, 0.77), 14.1],
+  pick: [V(L.X, 1.46, L.Z), V(-1, 0.76, 0.39), 3.64],
+  camera: [V(L.X, 1.06, L.Z), V(0, 1, 0.00001), 2.42],
+};
+function fit() {
+  const scale = Math.min(avail / 850, high / 645), [pt, ray, dist] = VIEWS[view];
+  cam.clearViewOffset(); cam.aspect = W / Ht; cam.fov = 36; cam.updateProjectionMatrix();
+  orbit.target.copy(pt); cam.position.copy(pt).addScaledVector(ray.clone().normalize(), view === 'camera' ? dist : dist * Ht / (645 * scale));
+  cam.lookAt(pt); orbit.update(); cam.setViewOffset(W, Ht, -left / 2, (60 - top) / 2, W, Ht);
+}
+function resize() {
+  W = innerWidth; Ht = innerHeight; panelR = document.querySelector('aside').getBoundingClientRect();
+  const portrait = W < Ht * 0.99; left = portrait ? 0 : Math.max(panelR.right + 6, W * 0.303); top = portrait ? panelR.bottom + 5 : 0;
+  avail = W - left; high = Math.max(85, Ht - top - 60);
+  renderer.setSize(W, Ht); labelR.setSize(W, Ht); fit();
+}
+const STATUS = { feed: 'Pallet arriving from the AS/RS', scan: 'Camera scanning the layer', one: 'Picking case by case', layer: 'Picking a whole layer', home: 'Arm returning', swap: 'Changing gripper on the tool stand', exchange: 'Empty pallet to the stacker' };
+function sync() {
+  for (const k of Object.keys(VIEWS)) press(k, k === view);
+  for (const [a, b, v] of [['layer', 'one', st.want === 'layer'], ['yes', 'no', visionOn], ['fade', 'solid', faded], ['slow', 'normal', slow]]) { press(a, !!v); press(b, !v); }
+  $('labels').textContent = 'Labels ' + (labelsOn ? 'on' : 'off'); labelR.domElement.style.display = labelsOn ? '' : 'none';
+  $('play').textContent = playing ? 'Pause' : 'Play';
+  $('isolate').textContent = { run: 'Isolate', parking: 'Parking arm…', locking: 'Isolating…', locked: 'Isolated · Restore', unlock: 'Restoring…' }[st.stop];
+  press('isolate', st.stop !== 'run'); $('isolate').disabled = !['run', 'locked'].includes(st.stop);
+  for (const id of ['one', 'layer', 'play', 'restart']) $(id).disabled = st.stop !== 'run';
+  M.mesh.opacity = faded ? 0.25 : 1;
+}
+function status() {
+  let s = st.stop === 'locked' ? 'Isolated and locked off: safe to enter' : st.stop === 'run' ? STATUS[st.phase] : st.stop === 'parking' ? 'Finishing the move, then parking' : st.stop === 'locking' ? 'Isolator off, padlock on' : 'Removing the lock';
+  if (st.stop === 'run' && st.want !== st.mode) s += ` · ${st.want === 'layer' ? 'layer tool' : 'vacuum gripper'} next layer`;
+  if (st.stop === 'run' && (st.phase === 'one' || st.phase === 'layer' || st.phase === 'scan')) s += ` · case ${Math.min(40, st.gone.size + (st.phase === 'scan' ? 0 : 0))} of 40`;
+  const el = $('status'); if (el.textContent !== s) el.textContent = s;
+}
+function choose(m) {
+  st.want = m;
+  if (st.phase === 'scan' && st.gone.size % 8 === 0 && st.mode !== m) begin('swap');
+  sync();
+}
+function isolate() {
+  if (st.stop === 'locked') { st.stop = 'unlock'; playing = true; }
+  else if (st.stop === 'run') { playing = true; st.stop = 'parking'; if (!['one', 'layer', 'swap', 'home'].includes(st.phase)) { st.stop = 'locking'; } }
+  sync();
+}
+for (const k of Object.keys(VIEWS)) $(k).onclick = () => { view = k; fit(); sync(); };
+$('play').onclick = () => { playing = !playing; sync(); };
+$('restart').onclick = () => { reset(); playing = true; sync(); };
+$('labels').onclick = () => { labelsOn = !labelsOn; sync(); };
+$('reset').onclick = () => { view = 'outside'; fit(); sync(); };
+$('isolate').onclick = isolate;
+$('one').onclick = () => choose('case'); $('layer').onclick = () => choose('layer');
+for (const k of ['yes', 'no', 'fade', 'solid', 'slow', 'normal']) $(k).onclick = () => { if (k === 'yes' || k === 'no') visionOn = k === 'yes'; if (k === 'fade' || k === 'solid') faded = k === 'fade'; if (k === 'slow' || k === 'normal') slow = k === 'slow'; sync(); };
+
+// labels: hide ones that collide on screen, keep the panel clear
+function layoutLabels() {
+  if (!labelsOn) return;
+  const used = [], close = view === 'pick' || view === 'camera';
+  const list = tags.slice().sort((a, b) => a.prio - b.prio);
+  for (const t of list) {
+    pv.copy(t.o.position).project(cam);
+    const x = (pv.x + 1) * W / 2, y = (1 - pv.y) * Ht / 2, w = t.el.offsetWidth || 90, h = 22;
+    let ok = pv.z < 1 && x > w / 2 && x < W - w / 2 && y > 10 && y < Ht - 70 && !(x - w / 2 < panelR.right + 4 && y - h < panelR.bottom + 4) && !(view === 'camera');
+    if (ok && close && t.o.position.distanceTo(cam.position) > 6) ok = false;
+    if (ok) for (const q of used) if (Math.abs(q.x - x) < (q.w + w) / 2 + 4 && Math.abs(q.y - y) < h + 3) { ok = false; break; }
+    t.o.visible = ok; if (ok) used.push({ x, y, w });
+  }
+}
+
+// ================================================================= LOOP
+let then = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - then) / 1000)); then = now;
+  if (playing && !document.hidden) advance(dt * (slow ? 0.38 : 1));
+  draw(); orbit.update();
+  const clip = view === 'camera' ? Math.max(0.045, cam.position.y - L.cam.y + 0.2) : 0.045;
+  if (cam.near !== clip) { cam.near = clip; cam.updateProjectionMatrix(); }
+  cam.updateMatrixWorld(); layoutLabels(); status();
+  renderer.render(scene, cam); labelR.render(scene, cam);
+  requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange', () => { then = performance.now(); });
+addEventListener('resize', resize);
+reset(); resize(); sync();
+window.__cell = { gate, setCam: (p, t) => { view = 'free'; orbit.target.set(...t); cam.position.set(...p); cam.clearViewOffset(); orbit.update(); }, layerCase, run, st, advance, draw: () => { draw(); orbit.update(); cam.updateMatrixWorld(); layoutLabels(); status(); renderer.render(scene, cam); labelR.render(scene, cam); }, pause: () => { playing = false; sync(); }, setView: (v) => { view = v; fit(); sync(); }, choose, isolate, ik, robotPose, TOOL, L, info: () => renderer.info.render };
+requestAnimationFrame(frame);
+
 </script></html>
