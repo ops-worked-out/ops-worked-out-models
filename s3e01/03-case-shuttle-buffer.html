@@ -253,7 +253,7 @@
 </head>
 <body>
   <div id="canvas-container"></div>
-  <div id="labels-layer"></div>
+  
 
   <div id="control-panel">
     <div class="panel-header">
@@ -313,947 +313,319 @@
   <div id="nav-tips">Left-drag: Orbit &middot; Right-drag: Pan &middot; Scroll: Zoom</div>
   <div id="footer">Ops, Worked Out &middot; S3E01 Automated warehouse overview &middot; Synthetic DC-2 data</div>
 
-  <script type="module">
-    /**
-     * OPS, WORKED OUT — Model 3: Case Shuttle Buffer (3 Parallel Aisles, No Shadows)
-     * Scale: 1 unit = 1 metre, Y is up.
-     *
-     * KEY DIMENSIONS:
-     * - 3 Parallel Aisles along +X (x = 1.00 to 21.00 m), spaced along Z at z = -2.80, 0.00, +2.80 m (2.80 m pitch)
-     * - Each aisle: 1.00 m wide (zAisle ± 0.50 m), shuttle rails at zAisle ± 0.43 m (x = -0.35 to 21.00 m)
-     * - 6 Rack rows (2 per aisle): 0.70 m deep, 0.40 m flue gap between adjacent back-to-back racks
-     * - Outermost +Z rack row (z = +3.30 to +4.00 m) grouped in nearRackGroup for "Show near rack" toggle
-     * - Rack length: 20.00 m (25 slots per row, 0.80 m pitch), 12 levels at 0.60 m pitch (y = 0.45 to 7.05 m; uprights 7.55 m)
-     * - Shuttles (36 total, 3 aisles x 12 levels): 0.80 m (X) x 0.72 m (Z) x 0.14 m (H), telescopic arms both sides
-     * - 6 Front vertical lifts at x = 0.00 m: Infeed lift at zAisle - 0.85 m, Outfeed lift at zAisle + 0.85 m (mast 7.65 m)
-     * - Front conveyors at y = 0.90 m, width 0.58 m, x = -6.50 to -0.45 m (3 infeed belts + 3 outfeed belts)
-     * - Front mesh end panels & 3 locked access doors at x = -0.48 m (0.90 m wide x 2.10 m high with padlocks)
-     * - Animation cycle: 96.0 s deterministic closed loop (24 inbound store jobs + 24 matched outbound retrieve jobs)
-     */
+  <!-- ow3d --><script type="module">
+// S3E01 case shuttle buffer (the S3E04 aisle model with the S3E01 panel). 60 m, 17 levels, double-deep both sides (6,256 tray locations), a shuttle on every level, 2 lifts.
+// Synthetic DC-2 data. Everything is a pure function of time t since the last restart.
+import { THREE, setup, setAniso, materials, box, cyl, bake, boxes, rollers, fenceRun, fencePanel, cartonMats, person, labeller, floor, floorHatch, floorLine,
+  lamp, V, lerp, ease, clamp01, trap, mod, rng, isMobile, TAG_CSS } from '../assets/ow3d.js';
 
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const { renderer, scene, cam, sun, labelR, orbit, aniso } = setup({ background: 0xf4f5f7, shadowBox: 36, sunPos: [10, 26, 18] });
+setAniso(aniso); document.getElementById('canvas-container').appendChild(renderer.domElement); document.body.appendChild(labelR.domElement);
+document.head.insertAdjacentHTML('beforeend', `<style>${TAG_CSS}.lbls{position:fixed;z-index:10}</style>`);
+sun.position.set(38, 30, 22); sun.target.position.set(28, 0, 0); sun.shadow.camera.far = 90; sun.shadow.camera.updateProjectionMatrix();
+const M = materials();
 
-    // -------------------------------------------------------------------------
-    // 1. SCENE, RENDERER, CAMERA & LIGHTING (NO SHADOWS)
-    // -------------------------------------------------------------------------
-    const container = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xF4F5F7);
+// ---------------------------------------------------------------- dimensions
+const SLOT = 0.65, NS = 92, LEN = NS * SLOT, LV = 17, PITCH = 0.6, Y0 = 0.36, AW = 0.8;   // rack faces at z = ±0.4
+const yL = (L) => Y0 + L * PITCH;                                       // tray seat height at level L
+const zD = (side, d) => side * (AW / 2 + 0.25 + d * 0.45);              // lane centre, depth 0 (front) or 1 (back)
+const xS = (s) => SLOT * (s + 0.5);
+const TR = { L: 0.6, W: 0.4, H: 0.06 }, X_BUF = -0.45, X_LIFT = -1.25, Y_BASE = 0.8, X_CONV = -7.5;
+const FILL = 0.9, rnd = (a, b, c) => { let h = (a * 73856093) ^ (b * 19349663) ^ (c * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const full0 = (L, side, s, d) => rnd(L * 4 + (side > 0 ? 2 : 0) + d, s, 7) < FILL;
+const caseDim = (k) => [0.42 + 0.12 * rnd(k, 1, 3), 0.16 + 0.15 * rnd(k, 2, 5), 0.3 + 0.06 * rnd(k, 3, 9)];   // x, y, z of the case on a tray
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = false;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    container.appendChild(renderer.domElement);
+// ---------------------------------------------------------------- floor
+floor(scene, -12, LEN + 4, -5, 6, (g, X, Y, ppm, w, h) => {
+  floorLine(g, X, Y, ppm, -12, 2.6, LEN + 3, 2.6); floorLine(g, X, Y, ppm, -12, -2.6, LEN + 3, -2.6);
+  floorHatch(g, X, Y, ppm, w, h, -3.3, -2.35, -3.15, 2.35); floorHatch(g, X, Y, ppm, w, h, -2.7, 2.45, -1.6, 3.1);
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `bold ${0.32 * ppm}px Inter, Arial`; g.textAlign = 'center';
+  for (const x of [8, 30, 52]) g.fillText('KEEP OUT · AISLE RUNS UNATTENDED', X(x), Y(3.4));
+}, { ppm: isMobile ? 18 : 26 });
 
-    const DEFAULT_CAM_POS = new THREE.Vector3(-11.5, 9.2, 13.5);
-    const DEFAULT_CAM_TARGET = new THREE.Vector3(6.5, 3.2, 0.0);
+// ---------------------------------------------------------------- racks: each side its own group so the near one can be faded
+const sideMats = (side) => ({ up: M.blueD.clone(), beam: M.orange.clone(), rail: M.galv.clone(), tray: M.tray.clone(), ctn: cartonMats(side > 0 ? '#c49a6c' : '#bf9466', side > 0 ? 11 : 17) });
+const SIDES = [-1, 1].map((side) => {
+  const g = new THREE.Group(), mt = sideMats(side); scene.add(g);
+  const nUp = Math.round(LEN / (2 * SLOT)) + 1, up = boxes(nUp * 2, mt.up, g); up.begin();
+  for (let k = 0; k < nUp; k++) for (const z of [side * AW / 2, side * (AW / 2 + 0.95)]) up.put(k * 2 * SLOT, (yL(LV - 1) + 0.55) / 2, z, 0, 0.08, yL(LV - 1) + 0.55, 0.06);
+  up.end();
+  const rails = boxes(LV * 6 + 4, mt.rail, g), beams = boxes(LV * 2 + 2, mt.beam, g); rails.begin(); beams.begin();
+  for (let L = 0; L < LV; L++) {
+    const y = yL(L);
+    for (const z of [0.47, 0.83, 0.92, 1.28]) rails.put(LEN / 2, y - 0.02, side * z, 0, LEN, 0.04, 0.04);
+    rails.put(LEN / 2 - 0.4, y - 0.07, side * (AW / 2 - 0.03), 0, LEN + 0.8, 0.06, 0.05);      // shuttle running rail, out to the transfer
+    beams.put(LEN / 2, y - 0.08, side * (AW / 2 + 0.04), 0, LEN, 0.07, 0.04);
+  }
+  for (const y of [0.04, yL(LV - 1) + 0.55]) beams.put(LEN / 2, y, side * (AW / 2 + 0.47), 0, LEN, 0.06, 0.98);
+  rails.end(); beams.end();
+  // trays and cases: base pattern 90% full
+  const idx = new Map(); let n = 0;
+  const trays = new THREE.InstancedMesh(new THREE.BoxGeometry(TR.L, TR.H, TR.W), mt.tray, NS * LV * 2);
+  const ctns = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mt.ctn, NS * LV * 2);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = V(), sc = V();
+  for (let L = 0; L < LV; L++) for (let s = 0; s < NS; s++) for (let d = 0; d < 2; d++) {
+    const key = (L * NS + s) * 2 + d, [cx, cy, cz] = caseDim(key * 2 + (side > 0 ? 1 : 0));
+    m4.compose(p.set(xS(s), yL(L) + TR.H / 2, zD(side, d)), q, sc.set(1, 1, 1)); trays.setMatrixAt(n, m4);
+    m4.compose(p.set(xS(s), yL(L) + TR.H + cy / 2, zD(side, d)), q, sc.set(cx, cy, cz)); ctns.setMatrixAt(n, m4);
+    idx.set(key, { n, on: full0(L, side, s, d), mt: [trays.instanceMatrix.array.slice(n * 16, n * 16 + 16), ctns.instanceMatrix.array.slice(n * 16, n * 16 + 16)] }); n++;
+  }
+  trays.count = ctns.count = n; trays.castShadow = ctns.castShadow = true; trays.receiveShadow = ctns.receiveShadow = true; g.add(trays, ctns);
+  const ZERO = new Float32Array(16);
+  const show = (key, on) => { const r = idx.get(key); trays.instanceMatrix.array.set(on ? r.mt[0] : ZERO, r.n * 16); ctns.instanceMatrix.array.set(on ? r.mt[1] : ZERO, r.n * 16); };
+  for (const k of idx.keys()) show(k, idx.get(k).on);
+  return { side, g, mt, idx, show, trays, ctns, shown: new Map() };
+});
+const sideOf = (side) => SIDES[side > 0 ? 1 : 0];
 
-    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 300);
-    camera.position.copy(DEFAULT_CAM_POS);
+// ---------------------------------------------------------------- lifts, level transfers, conveyors (static parts)
+const S = new THREE.Group(); scene.add(S); const RL = [];
+for (const side of [-1, 1]) {
+  const zc = side * 0.875;
+  for (const dz of [-0.55, 0.55]) for (const dx of [-0.42, 0.42]) box(0.1, yL(LV - 1) + 1.0, 0.1, M.grey, X_LIFT + dx, (yL(LV - 1) + 1.0) / 2, zc + dz, S);
+  box(0.94, 0.1, 1.2, M.grey, X_LIFT, yL(LV - 1) + 1.0, zc, S); box(0.5, 0.35, 0.4, M.motor, X_LIFT, yL(LV - 1) + 1.25, zc, S); cyl(0.12, 0.12, 0.4, M.motor, X_LIFT + 0.35, yL(LV - 1) + 1.25, zc, S, 'x', 16);
+  box(0.03, yL(LV - 1) + 0.9, 0.06, M.black, X_LIFT - 0.4, (yL(LV - 1) + 0.9) / 2 + 0.1, zc, S);
+  for (let L = 0; L < LV; L++) for (const d of [0, 1]) {                     // level transfer conveyors, in (front) and out (back)
+    const y = yL(L) - 0.02, z = zD(side, d);
+    for (const k of [-1, 1]) box(0.62, 0.05, 0.03, M.ink, X_BUF, y - 0.03, z + k * 0.21, S);
+    for (let i = 0; i < 6; i++) RL.push([X_BUF - 0.25 + i * 0.1, y, z, 0.4, 'z', 0.018]);
+  }
+  // infeed (front lane) and outfeed (back lane) at the lift base
+  for (const d of [0, 1]) {
+    const z = zD(side, d);
+    for (const k of [-1, 1]) box(Math.abs(X_CONV - X_LIFT) + 0.5, 0.1, 0.035, M.ink, (X_CONV + X_LIFT) / 2 - 0.25, Y_BASE - 0.07, z + k * 0.22, S);
+    for (let x = X_CONV - 0.3; x < X_LIFT - 0.45; x += 0.1) RL.push([x, Y_BASE - 0.02, z, 0.42, 'z', 0.022]);
+    for (let x = X_CONV - 0.2; x < X_LIFT; x += 1.3) for (const k of [-1, 1]) box(0.045, Y_BASE - 0.1, 0.045, M.steel, x, (Y_BASE - 0.1) / 2, z + k * 0.2, S);
+  }
+}
+rollers(RL, M.galv, S);
+// fence: front end with an interlocked gate, both long sides, rear end
+const fenceG = new THREE.Group(); scene.add(fenceG);
+const FZ = 2.35, FX0 = -3.2;
+for (const sg of [-1, 1]) {                                                // front fence: openings where the conveyors pass, headers over them
+  fenceRun(fenceG, M, FX0, sg * FZ, FX0, sg * 1.4, { h: 2.2 }); fencePanel(fenceG, M, FX0, sg * 1.4, FX0, sg * 0.36, { y0: 1.3, y1: 2.2 });
+  fencePanel(fenceG, M, FX0, sg * 1.4, FX0, sg * 0.36, { y0: 0.09, y1: 0.55 });
+  for (const z of [0.36, 1.4]) box(0.065, 2.3, 0.065, M.yellow, FX0, 1.15, sg * z, fenceG);
+}
+fencePanel(fenceG, M, FX0, -0.36, FX0, 0.36, { y1: 2.2 });
+fenceRun(fenceG, M, FX0, FZ, -2.7, FZ, { h: 2.2 }); fenceRun(fenceG, M, -1.6, FZ, LEN + 1, FZ, { max: 2.6, h: 2.2 });
+fenceRun(fenceG, M, FX0, -FZ, LEN + 1, -FZ, { max: 2.6, h: 2.2 }); fenceRun(fenceG, M, LEN + 1, -FZ, LEN + 1, FZ, { h: 2.2 });
+const gate = new THREE.Group(); gate.position.set(-2.68, 0, FZ); fenceG.add(gate); fencePanel(gate, M, 0, 0, 1.06, 0, { y1: 2.1 });
+box(0.065, 2.3, 0.065, M.yellow, -1.6, 1.15, FZ, fenceG);
+box(0.1, 0.26, 0.18, M.yellow, -1.5, 1.25, FZ + 0.1, fenceG); box(0.05, 0.1, 0.08, M.red, -1.5, 1.3, FZ + 0.2, fenceG);
+box(0.16, 0.34, 0.26, M.ink, FX0 - 0.1, 1.4, 1.85, fenceG); cyl(0.05, 0.05, 0.05, M.red, FX0 - 0.2, 1.42, 1.85, fenceG, 'x', 16);
+const gateLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.08, 16), lamp(0x1fb37a)); gateLamp.position.set(-1.5, 1.46, FZ + 0.1); scene.add(gateLamp); gateLamp.material.emissiveIntensity = 1.6;
+bake(S);
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.07;
-    controls.maxPolarAngle = Math.PI / 2 - 0.03;
-    controls.minDistance = 4.5;
-    controls.maxDistance = 48.0;
-    controls.target.copy(DEFAULT_CAM_TARGET);
-    controls.update();
+// ---------------------------------------------------------------- moving parts
+const lifts = [-1, 1].map((side) => {
+  const g = new THREE.Group(); scene.add(g);
+  box(0.82, 0.06, 1.12, M.ink, 0, -0.06, 0, g); for (const k of [-1, 1]) box(0.06, 0.3, 1.12, M.orange, k * 0.42, 0.06, 0, g); box(0.2, 0.14, 0.4, M.motor, -0.2, -0.16, 0, g);
+  for (let i = 0; i < 7; i++) for (const d of [-0.225, 0.225]) cyl(0.018, 0.018, 0.4, M.galv, -0.3 + i * 0.1, -0.02, d, g, 'z', 10);
+  bake(g); g.position.set(X_LIFT, Y_BASE, side * 0.875); return g;
+});
+const shuttles = []; const hiMat = M.mint;
+for (let L = 0; L < LV; L++) {
+  const g = new THREE.Group(), arm = new THREE.Group(); scene.add(g); g.add(arm);
+  box(0.74, 0.12, 0.66, M.white, 0, 0.0, 0, g, { round: 0.02 }); const lid = box(0.6, 0.02, 0.5, M.orange, 0, 0.07, 0, g);
+  for (const k of [-1, 1]) box(0.7, 0.03, 0.05, M.dark, 0, -0.05, k * 0.36, g);
+  for (const k of [-1, 1]) box(0.02, 0.06, 0.95, M.yellow, k * 0.33, 0.09, 0, arm);                  // telescopic arms, slide along z
+  const fingers = []; for (const k of [-1, 1]) for (const e of [-1, 1]) { const f = box(0.04, 0.05, 0.02, M.yellow, k * 0.31, 0.09, e * 0.47, arm); fingers.push(f); }
+  shuttles.push({ g, arm, lid, L });
+}
+const dynT = boxes(120, M.tray, scene, new THREE.BoxGeometry(TR.L, TR.H, TR.W)), dynC = boxes(120, cartonMats('#c9a070', 29), scene);
+const hiStrip = new THREE.Mesh(new THREE.BoxGeometry(LEN + 0.9, 0.02, 0.06), M.mint); hiStrip.visible = false; scene.add(hiStrip);
 
-    const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0xE6E8EB, 1.2);
-    hemiLight.position.set(0, 60, 0);
-    scene.add(hemiLight);
-
-    const dirLight = new THREE.DirectionalLight(0xFFFFFF, 2.0);
-    dirLight.position.set(-14, 22, 16);
-    scene.add(dirLight);
-
-    // -------------------------------------------------------------------------
-    // 2. SHARED & PER-LEVEL MATERIALS (SUPPORTS 20% OPACITY LEVEL HIGHLIGHT)
-    // -------------------------------------------------------------------------
-    const MAT = {
-      frame: new THREE.MeshStandardMaterial({ color: 0xC9CED3, roughness: 0.68, metalness: 0.12 }),
-      steel: new THREE.MeshStandardMaterial({ color: 0x8A939C, roughness: 0.62, metalness: 0.25 }),
-      belt: new THREE.MeshStandardMaterial({ color: 0x3C4855, roughness: 0.80, metalness: 0.05 }),
-      beltSlat: new THREE.MeshStandardMaterial({ color: 0x4E5B69, roughness: 0.78, metalness: 0.06 }),
-      roller: new THREE.MeshStandardMaterial({ color: 0xB8BEC5, roughness: 0.58, metalness: 0.22 }),
-      orange: new THREE.MeshStandardMaterial({ color: 0xF07C1B, roughness: 0.65, metalness: 0.08 }),
-      uprightBlue: new THREE.MeshStandardMaterial({ color: 0x3B82F6, roughness: 0.65, metalness: 0.15 }),
-      cartonA: new THREE.MeshStandardMaterial({ color: 0xC9A27A, roughness: 0.80, metalness: 0.02 }),
-      cartonB: new THREE.MeshStandardMaterial({ color: 0xB58A5F, roughness: 0.80, metalness: 0.02 }),
-      darkWheel: new THREE.MeshStandardMaterial({ color: 0x2C343D, roughness: 0.82, metalness: 0.05 }),
-      brass: new THREE.MeshStandardMaterial({ color: 0xFFB020, roughness: 0.60, metalness: 0.22 }),
-      statusGreen: new THREE.MeshStandardMaterial({ color: 0x1FB37A, emissive: 0x1FB37A, emissiveIntensity: 0.75, roughness: 0.45 }),
-    };
-
-    const NUM_LEVELS = 12;
-    const LEVEL_BASE_Y = 0.45;
-    const LEVEL_PITCH = 0.60;
-    const SLOT_COUNT = 25;
-    const SLOT_PITCH = 0.80;
-    const RACK_X_START = 1.00;
-    const RACK_X_END = 21.00;
-    const AISLE_Z = [-2.80, 0.00, 2.80];
-    const LIFT_Z_OFFSET = 0.85;
-
-    function levelY(lv) {
-      return LEVEL_BASE_Y + lv * LEVEL_PITCH;
-    }
-
-    function slotX(s) {
-      return RACK_X_START + (s + 0.5) * SLOT_PITCH;
-    }
-
-    // Per-level materials so the Highlight dropdown can fade other levels to 20%
-    const levelMats = Array.from({ length: NUM_LEVELS }, () => ({
-      beam: new THREE.MeshStandardMaterial({ color: 0xF59E0B, roughness: 0.65, metalness: 0.12 }),
-      rail: new THREE.MeshStandardMaterial({ color: 0x8A939C, roughness: 0.62, metalness: 0.25 }),
-      tag: new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.70, metalness: 0.02 }),
-      cartonA: new THREE.MeshStandardMaterial({ color: 0xC9A27A, roughness: 0.80, metalness: 0.02 }),
-      cartonB: new THREE.MeshStandardMaterial({ color: 0xB58A5F, roughness: 0.80, metalness: 0.02 }),
-      shuttleBody: new THREE.MeshStandardMaterial({ color: 0xC9CED3, roughness: 0.65, metalness: 0.15 }),
-      shuttleOrange: new THREE.MeshStandardMaterial({ color: 0xF07C1B, roughness: 0.65, metalness: 0.08 }),
-      shuttleWheel: new THREE.MeshStandardMaterial({ color: 0x2C343D, roughness: 0.82, metalness: 0.05 }),
-    }));
-
-    function addBox(w, h, d, x, y, z, mat, parent = scene) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      m.position.set(x, y, z);
-      parent.add(m);
-      return m;
-    }
-
-    // -------------------------------------------------------------------------
-    // 3. FLOOR & 1m GRID
-    // -------------------------------------------------------------------------
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(240, 240),
-      new THREE.MeshStandardMaterial({ color: 0xE6E8EB, roughness: 0.85, metalness: 0.0 })
-    );
-    floor.rotation.x = -Math.PI / 2;
-    scene.add(floor);
-
-    const grid = new THREE.GridHelper(240, 240, 0xD5D9DE, 0xD5D9DE);
-    grid.position.y = 0.002;
-    scene.add(grid);
-
-    // -------------------------------------------------------------------------
-    // 4. CLOSED-LOOP JOB SCHEDULE (24 INBOUND + 24 MATCHED OUTBOUND OVER 96s)
-    // -------------------------------------------------------------------------
-    const CYCLE_DURATION = 96.0;
-    const BASE_AISLE_JOBS = [
-      { lv: 1,  side: -1, slot: 4,  size: [0.58, 0.30, 0.40], alt: 0 },
-      { lv: 4,  side:  1, slot: 9,  size: [0.52, 0.28, 0.38], alt: 1 },
-      { lv: 7,  side: -1, slot: 14, size: [0.60, 0.30, 0.40], alt: 0 },
-      { lv: 10, side:  1, slot: 6,  size: [0.48, 0.26, 0.36], alt: 1 },
-      { lv: 2,  side:  1, slot: 17, size: [0.56, 0.28, 0.40], alt: 0 },
-      { lv: 5,  side: -1, slot: 11, size: [0.60, 0.30, 0.40], alt: 1 },
-      { lv: 8,  side:  1, slot: 20, size: [0.50, 0.26, 0.36], alt: 0 },
-      { lv: 11, side: -1, slot: 8,  size: [0.58, 0.30, 0.40], alt: 1 },
-    ];
-
-    const JOB_SPECS = [];
-    AISLE_Z.forEach((az, aIdx) => {
-      BASE_AISLE_JOBS.forEach((b, k) => {
-        // Stagger start times by 4.0 s per aisle so all 3 aisles run concurrently
-        const startT = (k * 12 + aIdx * 4) % CYCLE_DURATION;
-        const lv = (b.lv + aIdx * 3) % NUM_LEVELS;
-        const slot = (b.slot + aIdx * 4) % SLOT_COUNT;
-        JOB_SPECS.push({
-          aisleIdx: aIdx,
-          aisleZ: az,
-          startT,
-          lv,
-          side: b.side,
-          slot,
-          size: b.size,
-          alt: (b.alt + aIdx) % 2,
-        });
-      });
-    });
-
-    const reservedSlotKeys = new Set(JOB_SPECS.map((j) => `${j.aisleIdx}_${j.lv}_${j.side}_${j.slot}`));
-
-    // -------------------------------------------------------------------------
-    // 5. 6-ROW RACKING (3 AISLES x 2 ROWS, 12 LEVELS, 25 SLOTS/ROW, ~60% FILL)
-    // -------------------------------------------------------------------------
-    const mainRacksGroup = new THREE.Group();
-    const nearRackGroup = new THREE.Group();
-    scene.add(mainRacksGroup, nearRackGroup);
-
-    const UPRIGHT_H = 7.55;
-
-    function buildRacking() {
-      const dummy = new THREE.Object3D();
-
-      const uprightGeo = new THREE.BoxGeometry(0.06, UPRIGHT_H, 0.06);
-      const beamGeo = new THREE.BoxGeometry(RACK_X_END - RACK_X_START, 0.055, 0.04);
-      const supportRailGeo = new THREE.BoxGeometry(0.035, 0.025, 0.66);
-      const tagGeo = new THREE.BoxGeometry(0.08, 0.032, 0.008);
-      const cartonGeo = new THREE.BoxGeometry(1, 1, 1);
-
-      let seed = 4091;
-      const rand = () => {
-        seed = (seed * 16807) % 2147483647;
-        return (seed - 1) / 2147483646;
-      };
-      const sizes = [
-        [0.60, 0.30, 0.40],
-        [0.54, 0.28, 0.38],
-        [0.50, 0.26, 0.36],
-        [0.44, 0.24, 0.34],
-      ];
-
-      AISLE_Z.forEach((az, aIdx) => {
-        [-1, 1].forEach((side) => {
-          // Outermost +Z rack row (aisle 2, side +1) goes into nearRackGroup for toggle
-          const parent = (aIdx === 2 && side === 1) ? nearRackGroup : mainRacksGroup;
-          const zInner = az + side * 0.50;
-          const zOuter = az + side * 1.20;
-          const zCenter = az + side * 0.85;
-
-          const upMesh = new THREE.InstancedMesh(uprightGeo, MAT.uprightBlue, (SLOT_COUNT + 1) * 2);
-          let uIdx = 0;
-          for (let i = 0; i <= SLOT_COUNT; i++) {
-            const x = RACK_X_START + i * SLOT_PITCH;
-            [zInner, zOuter].forEach((z) => {
-              dummy.position.set(x, UPRIGHT_H / 2, z);
-              dummy.scale.set(1, 1, 1);
-              dummy.updateMatrix();
-              upMesh.setMatrixAt(uIdx++, dummy.matrix);
-            });
-          }
-          parent.add(upMesh);
-
-          for (let lv = 0; lv < NUM_LEVELS; lv++) {
-            const yTop = levelY(lv);
-            const lm = levelMats[lv];
-
-            const bMesh = new THREE.InstancedMesh(beamGeo, lm.beam, 2);
-            [zInner, zOuter].forEach((z, bi) => {
-              dummy.position.set((RACK_X_START + RACK_X_END) / 2, yTop - 0.04, z);
-              dummy.scale.set(1, 1, 1);
-              dummy.updateMatrix();
-              bMesh.setMatrixAt(bi, dummy.matrix);
-            });
-            parent.add(bMesh);
-
-            const rMesh = new THREE.InstancedMesh(supportRailGeo, lm.rail, SLOT_COUNT * 2);
-            let rIdx = 0;
-            for (let s = 0; s < SLOT_COUNT; s++) {
-              const sx = slotX(s);
-              [-0.17, 0.17].forEach((dx) => {
-                dummy.position.set(sx + dx, yTop - 0.0125, zCenter);
-                dummy.scale.set(1, 1, 1);
-                dummy.updateMatrix();
-                rMesh.setMatrixAt(rIdx++, dummy.matrix);
-              });
-            }
-            parent.add(rMesh);
-
-            const tMesh = new THREE.InstancedMesh(tagGeo, lm.tag, SLOT_COUNT);
-            const tagZ = zInner - side * 0.024;
-            for (let s = 0; s < SLOT_COUNT; s++) {
-              dummy.position.set(slotX(s), yTop - 0.04, tagZ);
-              dummy.scale.set(1, 1, 1);
-              dummy.updateMatrix();
-              tMesh.setMatrixAt(s, dummy.matrix);
-            }
-            parent.add(tMesh);
-
-            const cAList = [];
-            const cBList = [];
-            for (let s = 0; s < SLOT_COUNT; s++) {
-              if (reservedSlotKeys.has(`${aIdx}_${lv}_${side}_${s}`)) continue;
-              if (rand() < 0.60) {
-                const sz = sizes[Math.floor(rand() * sizes.length)];
-                const item = { x: slotX(s), y: yTop + sz[1] / 2, z: zCenter, sz };
-                if (rand() < 0.5) cAList.push(item);
-                else cBList.push(item);
-              }
-            }
-
-            if (cAList.length > 0) {
-              const cmA = new THREE.InstancedMesh(cartonGeo, lm.cartonA, cAList.length);
-              cAList.forEach((c, ci) => {
-                dummy.position.set(c.x, c.y, c.z);
-                dummy.scale.set(c.sz[0], c.sz[1], c.sz[2]);
-                dummy.updateMatrix();
-                cmA.setMatrixAt(ci, dummy.matrix);
-              });
-              parent.add(cmA);
-            }
-
-            if (cBList.length > 0) {
-              const cmB = new THREE.InstancedMesh(cartonGeo, lm.cartonB, cBList.length);
-              cBList.forEach((c, ci) => {
-                dummy.position.set(c.x, c.y, c.z);
-                dummy.scale.set(c.sz[0], c.sz[1], c.sz[2]);
-                dummy.updateMatrix();
-                cmB.setMatrixAt(ci, dummy.matrix);
-              });
-              parent.add(cmB);
-            }
-          }
-        });
-      });
-    }
-    buildRacking();
-
-    // -------------------------------------------------------------------------
-    // 6. AISLE SHUTTLE RAILS & 36 SHUTTLES (3 AISLES x 12 LEVELS)
-    // -------------------------------------------------------------------------
-    const shuttles = [[], [], []];
-
-    function buildShuttleRailsAndVehicles() {
-      const railLen = RACK_X_END - (-0.35);
-      const railXMid = (RACK_X_END - 0.35) / 2;
-      const railGeo = new THREE.BoxGeometry(railLen, 0.035, 0.04);
-      const dummy = new THREE.Object3D();
-
-      for (let lv = 0; lv < NUM_LEVELS; lv++) {
-        const yTop = levelY(lv);
-        const lm = levelMats[lv];
-
-        // Instanced shuttle rails across all 3 aisles (6 rails per level)
-        const railInst = new THREE.InstancedMesh(railGeo, lm.rail, AISLE_Z.length * 2);
-        let rIdx = 0;
-        AISLE_Z.forEach((az) => {
-          [-0.43, 0.43].forEach((dz) => {
-            dummy.position.set(railXMid, yTop - 0.145, az + dz);
-            dummy.scale.set(1, 1, 1);
-            dummy.updateMatrix();
-            railInst.setMatrixAt(rIdx++, dummy.matrix);
-          });
-        });
-        scene.add(railInst);
-
-        // One shuttle per aisle on this level
-        AISLE_Z.forEach((az, aIdx) => {
-          const g = new THREE.Group();
-          g.position.set(3.0 + ((lv + aIdx * 2) % 5) * 3.2, yTop, az);
-          scene.add(g);
-
-          addBox(0.80, 0.10, 0.72, 0, -0.06, 0, lm.shuttleBody, g);
-          addBox(0.81, 0.032, 0.735, 0, -0.055, 0, lm.shuttleOrange, g);
-          [-0.28, 0.28].forEach((wx) => {
-            [-0.40, 0.40].forEach((wz) => {
-              addBox(0.08, 0.05, 0.04, wx, -0.105, wz, lm.shuttleWheel, g);
-            });
-          });
-          addBox(0.03, 0.025, 0.04, -0.405, -0.04, 0, MAT.statusGreen, g);
-
-          const armGroup = new THREE.Group();
-          g.add(armGroup);
-          [-0.26, 0.26].forEach((ax) => {
-            addBox(0.045, 0.025, 0.68, ax, -0.015, 0, lm.rail, armGroup);
-            addBox(0.055, 0.032, 0.05, ax, -0.012, -0.34, lm.shuttleOrange, armGroup);
-            addBox(0.055, 0.032, 0.05, ax, -0.012,  0.34, lm.shuttleOrange, armGroup);
-          });
-
-          shuttles[aIdx].push({ group: g, armGroup, lv, baseHomeX: 2.6 + ((lv + aIdx * 3) % 6) * 2.8 });
-        });
+// ---------------------------------------------------------------- schedule (pure functions of t)
+let C = 14.8, PAIRED = true;                                              // lift cycle: store and retrieve, or store only
+const liftT = (y) => trap(Math.max(0.01, Math.abs(y - Y_BASE)), 6, 6);
+const XFER = 1.6;
+const levelOf = (n, j) => mod(7 * n + (j ? 12 : 0), LV);
+const cycleStart = (n, j) => n * C + j * C / 2;
+function liftY(n, j, t) {                                                  // carriage height during cycle n
+  const ph = liftPhases(n, j), yl = yL(ph.L), sg = Math.sign(yl - Y_BASE);
+  if (t < ph.ta) return Y_BASE; if (t < ph.tl) return Y_BASE + sg * ph.tr.s(t - ph.ta); if (t < ph.td) return yl; if (t < ph.te) return yl - sg * ph.tr.s(t - ph.td); return Y_BASE;
+}
+function liftPhases(n, j) {                                                // phase times of cycle n of lift j
+  const L = levelOf(n, j), T0 = cycleStart(n, j), base = PAIRED ? 2 * XFER : XFER, tr = liftT(yL(L));
+  const ta = T0 + base, tl = ta + tr.T, tlev = PAIRED ? 2 * XFER : XFER, td = tl + tlev;
+  return { L, T0, ta, tl, td, te: td + tr.T, tr, n, j };
+}
+const rackKey = (L, sl) => ((L * NS + sl.s) * 2 + sl.d) * 2 + (sl.side > 0 ? 1 : 0);
+const shT = (d) => trap(Math.max(0.01, d), 4, 2);
+const ARM = 1.2;                                                           // extend or retract the arms
+// the slot a visit works on: filled, reachable (depth 1, or depth 0 empty in front of a depth-1 tray)
+function slotFor(L, n, j) {
+  for (let i = 0; i < 400; i++) {
+    const s = Math.floor(rnd(L, n * 3 + j, i) * NS), side = rnd(L, n, i + 9) < 0.5 ? -1 : 1, d = rnd(n, L, i + 4) < 0.35 ? 1 : 0;
+    if (!full0(L, side, s, d)) continue; if (d === 1 && full0(L, side, s, 0)) continue;
+    return { s, side, d };
+  }
+  return { s: 5, side: 1, d: 0 };
+}
+// store-only: each level fills its empty, reachable slots in order (back lane first)
+const EMPTY = []; for (let L = 0; L < LV; L++) { const e = []; for (let s = 0; s < NS; s++) for (const side of [-1, 1]) { if (!full0(L, side, s, 1) && !full0(L, side, s, 0)) e.push({ s, side, d: 1 }); if (!full0(L, side, s, 0)) e.push({ s, side, d: 0 }); } e.sort((a, b) => rnd(L, a.s, a.side + 3) - rnd(L, b.s, b.side + 3)); EMPTY.push(e); }
+// visits to level L: cycles n with levelOf(n, j) = L. 7n ≡ L - c (mod 17), 7⁻¹ = 5.
+const visitN = (L, j, k) => mod(5 * (L - (j ? 12 : 0)), LV) + LV * k;
+function visitsAround(L, t) {
+  const out = [];
+  for (const j of [0, 1]) { const k0 = Math.floor((t - j * C / 2) / (LV * C)); for (let k = k0 - 1; k <= k0 + 1; k++) { const n = visitN(L, j, k); if (n >= 0) out.push(liftPhases(n, j)); } }
+  return out.sort((a, b) => a.tl - b.tl);
+}
+function shuttleJobs(ph) {                                                 // the shuttle's work for one lift visit
+  const L = ph.L, sl = PAIRED ? slotFor(L, ph.n, ph.j) : EMPTY[L][mod(storesBefore(L, ph), EMPTY[L].length)];
+  const tr = shT(xS(sl.s) - X_BUF), sideL = ph.j ? 1 : -1, jobs = [];
+  if (PAIRED) {                                                            // fetch the out tray before the lift arrives
+    const end = ph.tl + XFER - 0.2, st = end - (2 * tr.T + 4 * ARM);
+    jobs.push({ kind: 'pre', st, end, tr, sl, sideL });
+  }
+  const st2 = ph.tl + XFER + 0.1; jobs.push({ kind: 'post', st: st2, end: st2 + 2 * tr.T + 4 * ARM, tr, sl, sideL });
+  return jobs;
+}
+function storesBefore(L, ph) {                                             // store-only: visits to L that started before this one
+  let cnt = 0; for (const j of [0, 1]) for (let k = 0; ; k++) { const n = visitN(L, j, k); if (cycleStart(n, j) >= ph.T0) break; cnt++; }
+  return cnt;
+}
+// shuttle state at t: x, arm offset (z), carried case key, and the slot it holds empty
+function shuttleAt(L, t) {
+  const st = { x: X_BUF, arm: 0, carry: null, empty: [], bufIn: {}, bufOut: {} };
+  for (const ph of visitsAround(L, t)) {
+    for (const jb of shuttleJobs(ph)) {
+      const keyIn = `${ph.n}-${ph.j}-in`, keyOut = `${ph.n}-${ph.j}-out`, slotKey = (L * NS + jb.sl.s) * 2 + jb.sl.d;
+      const zs = jb.sl.side * (0.25 + jb.sl.d * 0.45), zIn = jb.sideL * 0.25, zOut = jb.sideL * 0.7, x1 = xS(jb.sl.s), T = jb.tr.T, ck = rackKey(L, jb.sl);
+      if (jb.kind === 'pre') {
+        if (PAIRED && t >= jb.st + T + ARM && t < Infinity) st.empty.push({ key: slotKey, side: jb.sl.side, until: null, from: jb.st + T + ARM, ph });
+        if (t < jb.st || t >= jb.end) continue;
+        const u = t - jb.st;
+        if (u < T) { st.x = X_BUF + jb.tr.s(u); }
+        else if (u < T + 2 * ARM) { st.x = x1; const e = u - T; st.arm = zs * (e < ARM ? ease(e / ARM) : 1 - ease((e - ARM) / ARM)); if (e >= ARM) st.carry = { case: ck, z: st.arm }; else st.carry = null; }
+        else if (u < 2 * T + 2 * ARM) { st.x = x1 - jb.tr.s(u - T - 2 * ARM); st.carry = { case: ck, z: 0 }; }
+        else { st.x = X_BUF; const e = u - 2 * T - 2 * ARM; st.arm = zOut * (e < ARM ? ease(e / ARM) : 1 - ease((e - ARM) / ARM)); if (e < ARM) st.carry = { case: ck, z: st.arm }; }
+      } else {
+        if (t < jb.st || t >= jb.end) continue;
+        const u = t - jb.st;
+        if (u < 2 * ARM) { st.x = X_BUF; st.arm = zIn * (u < ARM ? ease(u / ARM) : 1 - ease((u - ARM) / ARM)); if (u >= ARM) st.carry = { case: 'in' + keyIn, z: st.arm }; }
+        else if (u < 2 * ARM + T) { st.x = X_BUF + jb.tr.s(u - 2 * ARM); st.carry = { case: 'in' + keyIn, z: 0 }; }
+        else if (u < 4 * ARM + T) { st.x = x1; const e = u - 2 * ARM - T; st.arm = zs * (e < ARM ? ease(e / ARM) : 1 - ease((e - ARM) / ARM)); if (e < ARM) st.carry = { case: 'in' + keyIn, z: st.arm }; }
+        else { st.x = x1 - jb.tr.s(u - 4 * ARM - T); }
       }
     }
-    buildShuttleRailsAndVehicles();
+  }
+  return st;
+}
 
-    // -------------------------------------------------------------------------
-    // 7. 6 FRONT VERTICAL LIFTS (x = 0.0) & 6 INFEED / OUTFEED CONVEYORS (y = 0.90)
-    // -------------------------------------------------------------------------
-    const CONV_Y = 0.90;
-    const CONV_X_START = -6.50;
-    const CONV_X_END = -0.45;
-    const CONV_W = 0.58;
-    const SLAT_COUNT = 24;
-
-    const infeedSlatsMeshes = [];
-    const outfeedSlatsMeshes = [];
-    const infeedCarriages = [];
-    const outfeedCarriages = [];
-
-    function buildLiftsAndConveyors() {
-      const mastH = 7.65;
-      const len = CONV_X_END - CONV_X_START;
-      const xMid = (CONV_X_START + CONV_X_END) / 2;
-
-      function buildLift(zCenter, sideSign) {
-        const zOuter = zCenter + sideSign * 0.42;
-        addBox(0.10, mastH, 0.10, -0.32, mastH / 2, zOuter, MAT.steel);
-        addBox(0.10, mastH, 0.10,  0.32, mastH / 2, zOuter, MAT.steel);
-        addBox(0.74, 0.12, 0.12, 0, mastH, zOuter, MAT.frame);
-        addBox(0.74, 0.10, 0.10, 0, 0.05, zOuter, MAT.steel);
-        addBox(0.32, 0.24, 0.24, 0, mastH + 0.16, zOuter, MAT.orange);
-
-        const car = new THREE.Group();
-        car.position.set(0, CONV_Y, zCenter);
-        addBox(0.74, 0.08, 0.68, 0, -0.04, 0, MAT.frame, car);
-        addBox(0.76, 0.03, 0.70, 0, -0.04, 0, MAT.orange, car);
-        for (let rx = -0.26; rx <= 0.26; rx += 0.13) {
-          addBox(0.03, 0.02, 0.60, rx, -0.005, 0, MAT.roller, car);
-        }
-        scene.add(car);
-        return car;
-      }
-
-      function buildBelt(zCenter) {
-        addBox(len, 0.08, CONV_W, xMid, CONV_Y - 0.04, zCenter, MAT.belt);
-        addBox(len + 0.06, 0.13, 0.045, xMid, CONV_Y - 0.05, zCenter - CONV_W / 2 - 0.022, MAT.frame);
-        addBox(len + 0.06, 0.13, 0.045, xMid, CONV_Y - 0.05, zCenter + CONV_W / 2 + 0.022, MAT.frame);
-        for (let lx = CONV_X_START + 0.35; lx <= CONV_X_END - 0.2; lx += 1.8) {
-          addBox(0.06, CONV_Y - 0.10, 0.06, lx, (CONV_Y - 0.10) / 2, zCenter - CONV_W / 2, MAT.steel);
-          addBox(0.06, CONV_Y - 0.10, 0.06, lx, (CONV_Y - 0.10) / 2, zCenter + CONV_W / 2, MAT.steel);
-          addBox(0.05, 0.05, CONV_W, lx, 0.16, zCenter, MAT.steel);
-        }
-        const slatGeo = new THREE.BoxGeometry(0.028, 0.008, CONV_W - 0.04);
-        const slats = new THREE.InstancedMesh(slatGeo, MAT.beltSlat, SLAT_COUNT);
-        scene.add(slats);
-        return slats;
-      }
-
-      AISLE_Z.forEach((az) => {
-        const zIn = az - LIFT_Z_OFFSET;
-        const zOut = az + LIFT_Z_OFFSET;
-        infeedCarriages.push(buildLift(zIn, -1));
-        outfeedCarriages.push(buildLift(zOut, 1));
-        infeedSlatsMeshes.push(buildBelt(zIn));
-        outfeedSlatsMeshes.push(buildBelt(zOut));
-      });
+// ---------------------------------------------------------------- per-frame pose
+const tmpEmpty = new Set();
+function caseKeyNum(k) { if (typeof k === 'number') return k; let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
+function putTray(x, y, z, key) { dynT.put(x, y + TR.H / 2, z); const [cx, cy, cz] = caseDim(caseKeyNum(key)); dynC.put(x, y + TR.H + cy / 2, z, 0, cx, cy, cz); }
+let hiLevel = -1;
+function pose(t) {
+  dynT.begin(); dynC.begin(); tmpEmpty.clear();
+  const filled = new Map();                                                 // store-only: slots filled so far
+  // lifts and the trays they carry
+  const V_CONV = 0.6, X_HEAD = X_LIFT - 0.9, D_IN = (X_HEAD - X_CONV + 0.4) / V_CONV;
+  for (const j of [0, 1]) {
+    const side = j ? 1 : -1, zi = zD(side, 0), zo = zD(side, 1), n = Math.max(0, Math.floor((t - j * C / 2) / C));
+    const y = liftY(n, j, t); lifts[j].position.y = y;
+    for (let m = n - 2; m <= n + 1; m++) {
+      if (m < 0) continue;
+      const ph = liftPhases(m, j), tIn = ph.T0 + (PAIRED ? XFER : 0), kin = 'in' + m + '-' + j;
+      // in tray: rides the infeed, onto the carriage, up, onto the level transfer
+      if (t >= tIn - D_IN && t < tIn) putTray(X_HEAD - V_CONV * (tIn - t), Y_BASE, zi, kin);
+      else if (t >= tIn && t < tIn + XFER) putTray(lerp(X_HEAD, X_LIFT, ease((t - tIn) / XFER)), Y_BASE, zi, kin);
+      else if (t >= tIn + XFER && t < ph.tl) putTray(X_LIFT, liftY(m, j, t), zi, kin);
+      else if (t >= ph.tl && t < ph.tl + XFER) putTray(lerp(X_LIFT, X_BUF, ease((t - ph.tl) / XFER)), yL(ph.L), zi, kin);
+      if (!PAIRED) continue;
+      // out tray: off the level transfer, down, off at the start of the next cycle, away on the outfeed
+      const ko = rackKey(ph.L, slotFor(ph.L, ph.n, ph.j)), nx = ph.T0 + C;
+      if (t >= ph.tl + XFER && t < ph.td) putTray(lerp(X_BUF, X_LIFT, ease((t - ph.tl - XFER) / XFER)), yL(ph.L), zo, ko);
+      else if (t >= ph.td && t < nx) putTray(X_LIFT, liftY(m, j, t), zo, ko);
+      else if (t >= nx && t < nx + XFER) putTray(lerp(X_LIFT, X_HEAD, ease((t - nx) / XFER)), Y_BASE, zo, ko);
+      else if (t >= nx + XFER) { const x = X_HEAD - V_CONV * (t - nx - XFER); if (x > X_CONV - 0.4) putTray(x, Y_BASE, zo, ko); }
     }
-    buildLiftsAndConveyors();
-
-    // -------------------------------------------------------------------------
-    // 8. FRONT MESH END PANELS & 3 LOCKED ACCESS DOORS (x = -0.48)
-    // -------------------------------------------------------------------------
-    function buildFrontEnclosure() {
-      const H = 2.25;
-      const xPanel = -0.48;
-      const bars = [];
-
-      function addMeshSection(x, z1, z2, yBot, yTop) {
-        const len = Math.abs(z2 - z1);
-        const zMid = (z1 + z2) / 2;
-        addBox(0.04, 0.04, len, x, yTop - 0.02, zMid, MAT.frame);
-        addBox(0.04, 0.04, len, x, yBot + 0.02, zMid, MAT.frame);
-        const vSteps = Math.max(2, Math.floor(len / 0.14));
-        for (let i = 1; i < vSteps; i++) {
-          const z = z1 + (z2 - z1) * (i / vSteps);
-          bars.push({ x, y: (yBot + yTop) / 2, z, sx: 0.012, sy: yTop - yBot - 0.04, sz: 0.012 });
-        }
-        const hSteps = Math.max(2, Math.floor((yTop - yBot) / 0.22));
-        for (let j = 1; j < hSteps; j++) {
-          const y = yBot + (yTop - yBot) * (j / hSteps);
-          bars.push({ x, y, z: zMid, sx: 0.012, sy: 0.012, sz: len - 0.04 });
-        }
-      }
-
-      AISLE_Z.forEach((az) => {
-        [-1.24, -0.48, 0.48, 1.24].forEach((dz) => {
-          addBox(0.06, H, 0.06, xPanel, H / 2, az + dz, MAT.frame);
-        });
-
-        // Closed padlocked access door at each aisle front
-        addMeshSection(xPanel, az - 0.45, az + 0.45, 0.08, 2.18);
-        addBox(0.06, 0.12, 0.05, xPanel - 0.02, 0.45, az - 0.46, MAT.steel);
-        addBox(0.06, 0.12, 0.05, xPanel - 0.02, 1.75, az - 0.46, MAT.steel);
-        addBox(0.05, 0.22, 0.12, xPanel - 0.03, 1.12, az + 0.41, MAT.orange);
-        addBox(0.035, 0.075, 0.06, xPanel - 0.065, 1.05, az + 0.43, MAT.brass);
-        const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 8, 16, Math.PI), MAT.steel);
-        shackle.rotation.y = Math.PI / 2;
-        shackle.position.set(xPanel - 0.065, 1.09, az + 0.43);
-        scene.add(shackle);
-
-        // Upper guards over conveyor pass-throughs
-        addMeshSection(xPanel, az - 1.22, az - 0.50, 1.40, H);
-        addMeshSection(xPanel, az + 0.50, az + 1.22, 1.40, H);
-      });
-
-      // Flue-gap divider mesh panels between aisles (z = -1.56..-1.24 and +1.24..+1.56)
-      addMeshSection(xPanel, -1.56, -1.24, 0.08, H);
-      addMeshSection(xPanel,  1.24,  1.56, 0.08, H);
-
-      const barInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT.steel, bars.length);
-      const dummy = new THREE.Object3D();
-      bars.forEach((b, i) => {
-        dummy.position.set(b.x, b.y, b.z);
-        dummy.scale.set(b.sx, b.sy, b.sz);
-        dummy.updateMatrix();
-        barInst.setMatrixAt(i, dummy.matrix);
-      });
-      scene.add(barInst);
+    for (let m = n - 8; m < n - 2; m++) { if (m < 0 || !PAIRED) continue; const ph = liftPhases(m, j), nx = ph.T0 + C, x = X_HEAD - V_CONV * (t - nx - XFER); if (x > X_CONV - 0.4) putTray(x, Y_BASE, zo, rackKey(ph.L, slotFor(ph.L, ph.n, ph.j))); }
+  }
+  // shuttles, level transfers, slot changes
+  for (let L = 0; L < LV; L++) {
+    const st = shuttleAt(L, t), sh = shuttles[L], y = yL(L);
+    sh.g.position.set(st.x, y - 0.02, 0); sh.arm.position.z = st.arm; sh.lid.material = L === hiLevel ? hiMat : M.orange;
+    if (st.carry) putTray(st.x, y + 0.03, st.carry.z, st.carry.case);
+    for (const e of st.empty) { const ph = e.ph, jbs = shuttleJobs(ph), post = jbs.find((q) => q.kind === 'post'); const back = post.st + 3 * ARM + post.tr.T; if (t >= e.from && t < back) tmpEmpty.add(`${e.side}|${e.key}`); }
+    // level transfer contents
+    for (const ph of visitsAround(L, t)) {
+      const side = ph.j ? 1 : -1, jbs = shuttleJobs(ph), post = jbs.find((q) => q.kind === 'post'), pre = jbs.find((q) => q.kind === 'pre'), key = `${ph.n}-${ph.j}`;
+      if (t >= ph.tl + XFER && t < post.st + ARM) putTray(X_BUF, y, zD(side, 0), 'in' + key + '-in');
+      if (pre && t >= pre.end - ARM && t < ph.tl + XFER) putTray(X_BUF, y, zD(side, 1), rackKey(L, pre.sl));
     }
-    buildFrontEnclosure();
+  }
+  // store-only: show stores completed so far at each level
+  if (!PAIRED) for (let L = 0; L < LV; L++) {
+    let cnt = 0; for (const j of [0, 1]) for (let k = 0; ; k++) { const n = visitN(L, j, k), ph = liftPhases(n, j); const post = shuttleJobs(ph)[0]; if (post.st + 3 * ARM + post.tr.T > t) break; cnt++; }
+    const E = EMPTY[L]; for (let i = 0; i < Math.min(cnt, E.length); i++) filled.set(`${E[i].side}|${(L * NS + E[i].s) * 2 + E[i].d}`, true);
+  }
+  // apply slot visibility changes
+  for (const S2 of SIDES) {
+    let dirty = false;
+    for (const [k, was] of S2.shown) { const want = tmpEmpty.has(`${S2.side}|${k}`) ? false : filled.has(`${S2.side}|${k}`) ? true : S2.idx.get(k).on; if (want !== was) { S2.show(k, want); dirty = true; } if (want === S2.idx.get(k).on) S2.shown.delete(k); else S2.shown.set(k, want); }
+    for (const id of tmpEmpty) { const [sd, k] = id.split('|'); if (+sd !== S2.side) continue; const key = +k; if (!S2.shown.has(key)) { S2.show(key, false); S2.shown.set(key, false); dirty = true; } }
+    for (const id of filled.keys()) { const [sd, k] = id.split('|'); if (+sd !== S2.side) continue; const key = +k; if (!S2.shown.has(key)) { S2.show(key, true); S2.shown.set(key, true); dirty = true; } }
+    if (dirty) { S2.trays.instanceMatrix.needsUpdate = true; S2.ctns.instanceMatrix.needsUpdate = true; }
+  }
+  dynT.end(); dynC.end();
+}
 
-    // -------------------------------------------------------------------------
-    // 9. DYNAMIC JOB CARTONS (24 PAIRED CARTONS + QUEUED BELT CARTONS)
-    // -------------------------------------------------------------------------
-    const jobCartons = JOB_SPECS.map((spec) => {
-      const m = new THREE.Mesh(
-        new THREE.BoxGeometry(spec.size[0], spec.size[1], spec.size[2]),
-        spec.alt === 0 ? levelMats[spec.lv].cartonA : levelMats[spec.lv].cartonB
-      );
-      scene.add(m);
-      return m;
-    });
+// ---------------------------------------------------------------- labels, camera, UI
+const lab = labeller(scene);
+lab.add('Lift 1', V(X_LIFT, 0, -0.875), 0); lab.add('Lift 2', V(X_LIFT, 0, 0.875), 0);
+lab.add('Shuttle', V(0, 0, 0), 1); lab.add('Double-deep storage, both sides', V(14, yL(LV - 1) + 0.9, 1.0), 2);
+lab.add('Level transfer', V(X_BUF, yL(12) + 0.4, -0.9), 3); lab.add('Cases in, from depalletising', V(X_CONV + 0.6, Y_BASE + 0.45, -0.65), 2);
+lab.add('Out to the stations', V(X_CONV + 0.6, Y_BASE + 0.45, 1.1), 2); lab.add('Interlocked gate', V(-2.15, 2.4, FZ), 1);
+const [tL1, tL2, tSh] = lab.tags;
+const panel = document.getElementById('control-panel');
+function reset() {
+  const w = innerWidth, h = innerHeight, a = w / h, por = a < 1; renderer.setSize(w, h); labelR.setSize(w, h);
+  cam.aspect = a; cam.fov = por ? 55 : 38; cam.updateProjectionMatrix();
+  if (por) { cam.position.set(-17, 15, 13); orbit.target.set(4, 4.2, 0); } else { cam.position.set(-15, 10.5, 9.5); orbit.target.set(5, 4.4, 0); }
+  cam.setViewOffset(w, h, por ? 0 : -110, por ? -50 : 0, w, h); orbit.update();
+}
+orbit.minDistance = 1.5; orbit.maxDistance = 120; orbit.maxPolarAngle = 1.53;
+const $ = (id) => document.getElementById(id);
+const setActive = (b, on) => b.classList.toggle('active', on);
+let t = 0, play = true, speed = 1, labelsOn = true, last = performance.now(), nearShown = true;
+{ const sel = $('sel-level'); sel.innerHTML = '<option value="-1">All levels</option>'; for (let L = 0; L < LV; L++) { const o = document.createElement('option'); o.value = L; o.textContent = `Level ${L + 1}`; sel.appendChild(o); } }
+function setNear(show) {
+  nearShown = show; setActive($('btn-near-rack'), show); const S2 = SIDES[1], fade = !show;
+  for (const m of [S2.mt.up, S2.mt.beam, S2.mt.rail, S2.mt.tray, ...S2.mt.ctn]) { m.transparent = fade; m.opacity = fade ? 0.12 : 1; m.depthWrite = !fade; m.needsUpdate = true; }
+  S2.g.traverse((o) => { if (o.isMesh) o.castShadow = !fade; });
+}
+function counts(t) {                                                       // trays stored by the shuttles, and trays sent out to the stations
+  let stored = 0, sent = 0;
+  for (const j of [0, 1]) for (let n = 0; ; n++) { const ph = liftPhases(n, j); if (ph.T0 > t) break; const post = shuttleJobs(ph).find((q) => q.kind === 'post'); if (post.st + 3 * ARM + post.tr.T <= t) stored++; if (ph.T0 + C + XFER <= t) sent++; }
+  return { stored, sent };
+}
+$('btn-play').onclick = () => { play = !play; $('btn-play').textContent = play ? 'Pause' : 'Play'; setActive($('btn-play'), play); };
+$('btn-step').onclick = () => { play = false; $('btn-play').textContent = 'Play'; setActive($('btn-play'), false); t += C / 2; };
+$('btn-reset-view').onclick = reset;
+document.querySelectorAll('.btn-speed').forEach((b) => { b.onclick = () => { speed = +b.dataset.speed; document.querySelectorAll('.btn-speed').forEach((x) => setActive(x, x === b)); }; });
+$('btn-labels').onclick = () => { labelsOn = !labelsOn; setActive($('btn-labels'), labelsOn); };
+$('btn-near-rack').onclick = () => setNear(!nearShown);
+$('sel-level').onchange = () => { hiLevel = +$('sel-level').value; hiStrip.visible = hiLevel >= 0; if (hiLevel >= 0) hiStrip.position.set(LEN / 2 - 0.45, yL(hiLevel) - 0.12, 0); };
+PAIRED = true; C = 14.8; setNear(true);
+function render() {
+  pose(t);
+  tL1.o.position.set(X_LIFT, lifts[0].position.y + 0.55, -0.875); tL2.o.position.set(X_LIFT, lifts[1].position.y + 0.55, 0.875);
+  const Lh = hiLevel >= 0 ? hiLevel : 9; tSh.o.position.set(shuttles[Lh].g.position.x, yL(Lh) + 0.35, 0); tSh.el.textContent = `Shuttle, level ${Lh + 1}`;
+  orbit.update(); cam.updateMatrixWorld();
+  lab.layout(cam, innerWidth, innerHeight, panel.getBoundingClientRect(), labelsOn, 70);
+  const c = counts(t); $('cnt-stored').textContent = c.stored; $('cnt-sent').textContent = c.sent; $('time-badge').textContent = `${t.toFixed(1)}s`;
+  renderer.render(scene, cam); labelR.render(scene, cam);
+}
+function frame(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now; if (play && !document.hidden) t += dt * speed; render(); requestAnimationFrame(frame); }
+addEventListener('resize', reset); document.addEventListener('visibilitychange', () => { last = performance.now(); });
+reset();
+window.__m = { setT: (x) => { t = x; }, pause: () => { play = false; }, render, cam, orbit, setNear, counts, info: () => renderer.info.render };
+requestAnimationFrame(frame);
 
-    const EXTRA_PER_BELT = 3;
-    const extraInfeedCartons = [];
-    const extraOutfeedCartons = [];
-    AISLE_Z.forEach((az, aIdx) => {
-      for (let i = 0; i < EXTRA_PER_BELT; i++) {
-        const mi = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.28, 0.36), (i + aIdx) % 2 === 0 ? MAT.cartonA : MAT.cartonB);
-        scene.add(mi);
-        extraInfeedCartons.push({ mesh: mi, z: az - LIFT_Z_OFFSET, offset: i * 1.75 + aIdx * 0.55 });
-
-        const mo = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.28, 0.36), (i + aIdx) % 2 === 0 ? MAT.cartonB : MAT.cartonA);
-        scene.add(mo);
-        extraOutfeedCartons.push({ mesh: mo, z: az + LIFT_Z_OFFSET, offset: i * 1.75 + aIdx * 0.65 });
-      }
-    });
-
-    // -------------------------------------------------------------------------
-    // 10. 3D PROJECTED LABELS (9 EXACT LABELS, OVERLAP AVOIDANCE)
-    // -------------------------------------------------------------------------
-    const labelsLayer = document.getElementById('labels-layer');
-    const shuttleLabelAnchor = new THREE.Vector3(6.0, levelY(5) + 0.3, 0);
-
-    const labelItems = [
-      { text: 'Case buffer racking', pos: new THREE.Vector3(11.0, 7.8, -3.65) },
-      { text: 'Shuttle (one per level)', pos: shuttleLabelAnchor },
-      { text: 'Shuttle rails', pos: new THREE.Vector3(6.5, levelY(2) - 0.1, 2.37) },
-      { text: 'Infeed lift', pos: new THREE.Vector3(0.0, 4.8, -3.95) },
-      { text: 'Outfeed lift', pos: new THREE.Vector3(0.0, 4.8, 3.95) },
-      { text: 'Infeed conveyor', pos: new THREE.Vector3(-4.2, 1.45, -3.65) },
-      { text: 'Outfeed to stations', pos: new THREE.Vector3(-4.2, 1.45, 3.65) },
-      { text: 'Location tags', pos: new THREE.Vector3(4.2, levelY(1) - 0.04, 2.30) },
-      { text: 'Locked access door', pos: new THREE.Vector3(-0.55, 1.25, 2.80) },
-    ];
-
-    labelItems.forEach((item) => {
-      const el = document.createElement('div');
-      el.className = 'part-label';
-      el.textContent = item.text;
-      labelsLayer.appendChild(el);
-      item.el = el;
-      item.x = 0;
-      item.y = 0;
-      item.visible = true;
-    });
-
-    function updateLabels() {
-      if (!state.showLabels) {
-        labelsLayer.style.display = 'none';
-        return;
-      }
-      labelsLayer.style.display = 'block';
-
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const proj = new THREE.Vector3();
-
-      labelItems.forEach((item) => {
-        proj.copy(item.pos).project(camera);
-        if (proj.z > 1) {
-          item.visible = false;
-          item.el.style.display = 'none';
-        } else {
-          item.visible = true;
-          item.el.style.display = 'block';
-          item.x = (proj.x * 0.5 + 0.5) * w;
-          item.y = (-proj.y * 0.5 + 0.5) * h;
-        }
-      });
-
-      const padX = 8, padY = 6;
-      for (let iter = 0; iter < 6; iter++) {
-        for (let i = 0; i < labelItems.length; i++) {
-          const a = labelItems[i];
-          if (!a.visible) continue;
-          const aw = a.el.offsetWidth + padX;
-          const ah = a.el.offsetHeight + padY;
-          for (let j = i + 1; j < labelItems.length; j++) {
-            const b = labelItems[j];
-            if (!b.visible) continue;
-            const bw = b.el.offsetWidth + padX;
-            const bh = b.el.offsetHeight + padY;
-
-            const dx = b.x - a.x;
-            const dy = b.y - a.y;
-            const minX = (aw + bw) * 0.5;
-            const minY = (ah + bh) * 0.5;
-
-            if (Math.abs(dx) < minX && Math.abs(dy) < minY) {
-              const overlapX = minX - Math.abs(dx);
-              const overlapY = minY - Math.abs(dy);
-              if (overlapY < overlapX) {
-                const shift = (dy >= 0 ? 1 : -1) * overlapY * 0.52;
-                a.y -= shift;
-                b.y += shift;
-              } else {
-                const shift = (dx >= 0 ? 1 : -1) * overlapX * 0.52;
-                a.x -= shift;
-                b.x += shift;
-              }
-            }
-          }
-        }
-      }
-
-      labelItems.forEach((item) => {
-        if (item.visible) {
-          item.el.style.left = `${item.x}px`;
-          item.el.style.top = `${item.y}px`;
-        }
-      });
-    }
-
-    // -------------------------------------------------------------------------
-    // 11. SIMULATION STATE & UI CONTROLS
-    // -------------------------------------------------------------------------
-    const state = {
-      playing: true,
-      speed: 1.0,
-      simTime: 0.0,
-      showLabels: true,
-      showNearRack: true,
-      highlightLevel: -1,
-    };
-
-    const timeBadge = document.getElementById('time-badge');
-    const cntStored = document.getElementById('cnt-stored');
-    const cntSent = document.getElementById('cnt-sent');
-    const btnPlay = document.getElementById('btn-play');
-    const btnStep = document.getElementById('btn-step');
-    const btnResetView = document.getElementById('btn-reset-view');
-    const btnLabels = document.getElementById('btn-labels');
-    const btnNearRack = document.getElementById('btn-near-rack');
-    const selLevel = document.getElementById('sel-level');
-
-    function applyHighlightLevel(targetLv) {
-      state.highlightLevel = targetLv;
-      for (let lv = 0; lv < NUM_LEVELS; lv++) {
-        const faded = targetLv !== -1 && lv !== targetLv;
-        const lm = levelMats[lv];
-        Object.values(lm).forEach((m) => {
-          m.transparent = faded;
-          m.opacity = faded ? 0.20 : 1.0;
-          m.depthWrite = !faded;
-          m.needsUpdate = true;
-        });
-      }
-    }
-
-    btnPlay.addEventListener('click', () => {
-      state.playing = !state.playing;
-      btnPlay.textContent = state.playing ? 'Pause' : 'Play';
-      btnPlay.classList.toggle('active', state.playing);
-    });
-
-    btnStep.addEventListener('click', () => {
-      state.simTime += 2.0;
-    });
-
-    btnResetView.addEventListener('click', () => {
-      camera.position.copy(DEFAULT_CAM_POS);
-      controls.target.copy(DEFAULT_CAM_TARGET);
-      controls.update();
-    });
-
-    document.querySelectorAll('.btn-speed').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.speed = parseFloat(btn.dataset.speed);
-        document.querySelectorAll('.btn-speed').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-      });
-    });
-
-    btnLabels.addEventListener('click', () => {
-      state.showLabels = !state.showLabels;
-      btnLabels.classList.toggle('active', state.showLabels);
-    });
-
-    btnNearRack.addEventListener('click', () => {
-      state.showNearRack = !state.showNearRack;
-      nearRackGroup.visible = state.showNearRack;
-      btnNearRack.classList.toggle('active', state.showNearRack);
-    });
-
-    selLevel.addEventListener('change', () => {
-      applyHighlightLevel(parseInt(selLevel.value, 10));
-    });
-
-    // -------------------------------------------------------------------------
-    // 12. DETERMINISTIC SINGLE-CLOCK ANIMATION UPDATE
-    // -------------------------------------------------------------------------
-    function lerp(a, b, t) {
-      return a + (b - a) * Math.max(0, Math.min(1, t));
-    }
-
-    function smoothstep(t) {
-      const c = Math.max(0, Math.min(1, t));
-      return c * c * (3 - 2 * c);
-    }
-
-    const dummy = new THREE.Object3D();
-
-    function updateSimulation() {
-      const t = state.simTime;
-      const tc = ((t % CYCLE_DURATION) + CYCLE_DURATION) % CYCLE_DURATION;
-      const cycleIdx = Math.floor(t / CYCLE_DURATION);
-
-      timeBadge.textContent = `${tc.toFixed(1).padStart(4, '0')}s / 96s`;
-
-      // Counters across all 24 jobs (8 per aisle)
-      let storedThisCycle = 0;
-      let sentThisCycle = 0;
-      for (let idx = 0; idx < JOB_SPECS.length; idx++) {
-        const st = JOB_SPECS[idx].startT;
-        if (tc >= (st + 10.5) % CYCLE_DURATION && tc >= st) storedThisCycle++;
-        const outStart = (st + 48) % CYCLE_DURATION;
-        if (tc >= outStart + 10.5) sentThisCycle++;
-      }
-      cntStored.textContent = cycleIdx * JOB_SPECS.length + storedThisCycle;
-      cntSent.textContent = cycleIdx * JOB_SPECS.length + sentThisCycle;
-
-      const shuttleHandled = [
-        new Array(NUM_LEVELS).fill(false),
-        new Array(NUM_LEVELS).fill(false),
-        new Array(NUM_LEVELS).fill(false),
-      ];
-      const inLiftY = [CONV_Y, CONV_Y, CONV_Y];
-      const outLiftY = [CONV_Y, CONV_Y, CONV_Y];
-
-      for (let idx = 0; idx < JOB_SPECS.length; idx++) {
-        const spec = JOB_SPECS[idx];
-        const aIdx = spec.aisleIdx;
-        const az = spec.aisleZ;
-        const zIn = az - LIFT_Z_OFFSET;
-        const zOut = az + LIFT_Z_OFFSET;
-        const lv = spec.lv;
-        const yLv = levelY(lv);
-        const sx = slotX(spec.slot);
-        const sz = az + spec.side * 0.85;
-        const hHalf = spec.size[1] / 2;
-        const carton = jobCartons[idx];
-        const sh = shuttles[aIdx][lv];
-
-        const u = ((tc - spec.startT) + CYCLE_DURATION) % CYCLE_DURATION;
-
-        if (u < 12.0) {
-          // --- INBOUND STORE JOB (12.0 s) ---
-          shuttleHandled[aIdx][lv] = true;
-          if (u < 1.5) {
-            const p = smoothstep(u / 1.5);
-            inLiftY[aIdx] = CONV_Y;
-            carton.position.set(lerp(-0.95, 0.0, p), CONV_Y + hHalf, zIn);
-            sh.group.position.x = lerp(sh.baseHomeX, 0.0, p);
-            sh.armGroup.position.z = 0;
-          } else if (u < 4.0) {
-            const p = smoothstep((u - 1.5) / 2.5);
-            inLiftY[aIdx] = lerp(CONV_Y, yLv, p);
-            carton.position.set(0.0, inLiftY[aIdx] + hHalf, zIn);
-            sh.group.position.x = 0.0;
-            sh.armGroup.position.z = 0;
-          } else if (u < 5.5) {
-            const p = smoothstep((u - 4.0) / 1.5);
-            inLiftY[aIdx] = yLv;
-            sh.group.position.x = 0.0;
-            if (p < 0.4) {
-              sh.armGroup.position.z = lerp(0, -0.50, p / 0.4);
-              carton.position.set(0.0, yLv + hHalf, zIn);
-            } else {
-              const q = (p - 0.4) / 0.6;
-              sh.armGroup.position.z = lerp(-0.50, 0, q);
-              carton.position.set(0.0, yLv + hHalf, lerp(zIn, az, q));
-            }
-          } else if (u < 9.0) {
-            const p = smoothstep((u - 5.5) / 3.5);
-            inLiftY[aIdx] = lerp(yLv, CONV_Y, Math.min(1, p * 1.4));
-            const curX = lerp(0.0, sx, p);
-            sh.group.position.x = curX;
-            sh.armGroup.position.z = 0;
-            carton.position.set(curX, yLv + hHalf, az);
-          } else if (u < 10.8) {
-            const p = smoothstep((u - 9.0) / 1.8);
-            sh.group.position.x = sx;
-            if (p < 0.55) {
-              const q = p / 0.55;
-              sh.armGroup.position.z = lerp(0, spec.side * 0.50, q);
-              carton.position.set(sx, yLv + hHalf, lerp(az, sz, q));
-            } else {
-              const q = (p - 0.55) / 0.45;
-              sh.armGroup.position.z = lerp(spec.side * 0.50, 0, q);
-              carton.position.set(sx, yLv + hHalf, sz);
-            }
-          } else {
-            const p = smoothstep((u - 10.8) / 1.2);
-            sh.group.position.x = lerp(sx, sh.baseHomeX, p);
-            sh.armGroup.position.z = 0;
-            carton.position.set(sx, yLv + hHalf, sz);
-          }
-        } else if (u < 48.0) {
-          carton.position.set(sx, yLv + hHalf, sz);
-        } else if (u < 60.0) {
-          // --- OUTBOUND RETRIEVE JOB (12.0 s) ---
-          shuttleHandled[aIdx][lv] = true;
-          const v = u - 48.0;
-          if (v < 2.2) {
-            const p = smoothstep(v / 2.2);
-            sh.group.position.x = lerp(sh.baseHomeX, sx, p);
-            sh.armGroup.position.z = 0;
-            carton.position.set(sx, yLv + hHalf, sz);
-          } else if (v < 4.0) {
-            const p = smoothstep((v - 2.2) / 1.8);
-            sh.group.position.x = sx;
-            if (p < 0.45) {
-              sh.armGroup.position.z = lerp(0, spec.side * 0.50, p / 0.45);
-              carton.position.set(sx, yLv + hHalf, sz);
-            } else {
-              const q = (p - 0.45) / 0.55;
-              sh.armGroup.position.z = lerp(spec.side * 0.50, 0, q);
-              carton.position.set(sx, yLv + hHalf, lerp(sz, az, q));
-            }
-          } else if (v < 7.2) {
-            const p = smoothstep((v - 4.0) / 3.2);
-            const curX = lerp(sx, 0.0, p);
-            sh.group.position.x = curX;
-            sh.armGroup.position.z = 0;
-            carton.position.set(curX, yLv + hHalf, az);
-            outLiftY[aIdx] = lerp(CONV_Y, yLv, p);
-          } else if (v < 8.8) {
-            const p = smoothstep((v - 7.2) / 1.6);
-            sh.group.position.x = 0.0;
-            outLiftY[aIdx] = yLv;
-            if (p < 0.55) {
-              const q = p / 0.55;
-              sh.armGroup.position.z = lerp(0, 0.50, q);
-              carton.position.set(0.0, yLv + hHalf, lerp(az, zOut, q));
-            } else {
-              const q = (p - 0.55) / 0.45;
-              sh.armGroup.position.z = lerp(0.50, 0, q);
-              carton.position.set(0.0, yLv + hHalf, zOut);
-            }
-          } else if (v < 10.8) {
-            const p = smoothstep((v - 8.8) / 2.0);
-            outLiftY[aIdx] = lerp(yLv, CONV_Y, p);
-            carton.position.set(0.0, outLiftY[aIdx] + hHalf, zOut);
-            sh.group.position.x = lerp(0.0, sh.baseHomeX, p);
-            sh.armGroup.position.z = 0;
-          } else {
-            const p = smoothstep((v - 10.8) / 1.2);
-            outLiftY[aIdx] = CONV_Y;
-            carton.position.set(lerp(0.0, -0.95, p), CONV_Y + hHalf, zOut);
-            sh.group.position.x = sh.baseHomeX;
-            sh.armGroup.position.z = 0;
-          }
-        } else {
-          const v = u - 60.0;
-          const xOut = -0.95 - v * 0.55;
-          if (xOut >= CONV_X_START + 0.3) {
-            carton.visible = true;
-            carton.position.set(xOut, CONV_Y + hHalf, zOut);
-          } else {
-            carton.visible = false;
-          }
-        }
-
-        if (u < 60.0) {
-          const isStoredInOutermostNear = (u >= 10.8 && u < 48.0 && aIdx === 2 && spec.side === 1);
-          carton.visible = !(isStoredInOutermostNear && !state.showNearRack);
-        }
-      }
-
-      // Idle shuttles across all 3 aisles
-      for (let aIdx = 0; aIdx < 3; aIdx++) {
-        for (let lv = 0; lv < NUM_LEVELS; lv++) {
-          if (!shuttleHandled[aIdx][lv]) {
-            const sh = shuttles[aIdx][lv];
-            sh.group.position.x = 10.5 + Math.sin(t * 0.28 + lv * 1.15 + aIdx * 2.1) * 7.5;
-            sh.armGroup.position.z = 0;
-          }
-        }
-      }
-
-      shuttleLabelAnchor.set(shuttles[1][5].group.position.x, levelY(5) + 0.25, 0);
-
-      for (let aIdx = 0; aIdx < 3; aIdx++) {
-        infeedCarriages[aIdx].position.y = inLiftY[aIdx];
-        outfeedCarriages[aIdx].position.y = outLiftY[aIdx];
-      }
-
-      // Animate all 6 belt slat sets
-      const beltLen = CONV_X_END - CONV_X_START;
-      const slatPitch = beltLen / SLAT_COUNT;
-      const inShift = (t * 0.55) % slatPitch;
-      const outShift = slatPitch - ((t * 0.55) % slatPitch);
-
-      AISLE_Z.forEach((az, aIdx) => {
-        const zIn = az - LIFT_Z_OFFSET;
-        const zOut = az + LIFT_Z_OFFSET;
-        for (let i = 0; i < SLAT_COUNT; i++) {
-          dummy.position.set(CONV_X_START + i * slatPitch + inShift, CONV_Y + 0.002, zIn);
-          dummy.scale.set(1, 1, 1);
-          dummy.updateMatrix();
-          infeedSlatsMeshes[aIdx].setMatrixAt(i, dummy.matrix);
-
-          dummy.position.set(CONV_X_START + i * slatPitch + outShift, CONV_Y + 0.002, zOut);
-          dummy.updateMatrix();
-          outfeedSlatsMeshes[aIdx].setMatrixAt(i, dummy.matrix);
-        }
-        infeedSlatsMeshes[aIdx].instanceMatrix.needsUpdate = true;
-        outfeedSlatsMeshes[aIdx].instanceMatrix.needsUpdate = true;
-      });
-
-      // Extra gapped cartons on all 3 infeed & 3 outfeed belts
-      for (let i = 0; i < extraInfeedCartons.length; i++) {
-        const c = extraInfeedCartons[i];
-        const phase = (t * 0.55 + c.offset) % 5.2;
-        c.mesh.position.set(CONV_X_START + 0.35 + phase, CONV_Y + 0.14, c.z);
-      }
-      for (let i = 0; i < extraOutfeedCartons.length; i++) {
-        const c = extraOutfeedCartons[i];
-        const phase = (t * 0.55 + c.offset) % 5.2;
-        c.mesh.position.set(-1.1 - phase, CONV_Y + 0.14, c.z);
-      }
-
-      if (camera.position.y < 0.6) camera.position.y = 0.6;
-      if (controls.target.y < 0.2) controls.target.y = 0.2;
-    }
-
-    // -------------------------------------------------------------------------
-    // 13. MAIN LOOP & RESIZE
-    // -------------------------------------------------------------------------
-    let lastTime = performance.now();
-
-    function animate(now) {
-      requestAnimationFrame(animate);
-      const rawDt = Math.min((now - lastTime) / 1000, 0.1);
-      lastTime = now;
-
-      if (state.playing) {
-        state.simTime += rawDt * state.speed;
-      }
-
-      updateSimulation();
-      controls.update();
-      renderer.render(scene, camera);
-      updateLabels();
-    }
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    window.onload = () => {
-      lastTime = performance.now();
-      requestAnimationFrame(animate);
-    };
-  </script>
+</script>
 </body>
 </html>
