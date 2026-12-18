@@ -99,7 +99,7 @@ export const hazardTex = () => ctex(128, 128, (g, w, h) => { g.fillStyle = '#ffc
 
 // ---------------------------------------------------------------- materials
 export const std = (color, rough = 0.5, metal = 0.1, x = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...x });
-export const lamp = (c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0, roughness: 0.3 });
+export const lamp = (c) => new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(0.28), emissive: c, emissiveIntensity: 0, roughness: 0.3 });
 export function materials() {
   return {
     orange: std(0xf07c1b, 0.38, 0.12), orangeD: std(0xcf6310, 0.42, 0.12), motor: std(0x2a2f36, 0.42, 0.55),
