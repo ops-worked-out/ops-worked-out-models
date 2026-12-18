@@ -280,9 +280,9 @@ export function labeller(parent) {
       for (const t of tags.slice().sort((a, b) => a.prio - b.prio)) {
         if (!on || !t.on) { t.o.visible = false; continue; }
         p.copy(t.o.position); t.o.parent.localToWorld(p); const d = p.distanceTo(cam.position); p.project(cam);
-        const x = (p.x + 1) * W / 2, y = (1 - p.y) * H / 2, w = t.el.offsetWidth || 90, h = 22;
+        const x = (p.x + 1) * W / 2, y = (1 - p.y) * H / 2, w = (t.w = t.el.offsetWidth || t.w || t.el.textContent.length * 7.5 + 24), h = 22;   // a hidden tag measures 0: keep its last width
         let ok = p.z < 1 && d < maxDist && x > w / 2 && x < W - w / 2 && y > 12 && y < H - 12;
-        if (ok && avoid && x + w / 2 > avoid.left && x - w / 2 < avoid.right && y + h > avoid.top && y - h < avoid.bottom) ok = false;
+        if (ok && avoid) for (const a of (Array.isArray(avoid) ? avoid : [avoid])) if (a && x + w / 2 > a.left && x - w / 2 < a.right && y + h > a.top && y - h < a.bottom) { ok = false; break; }
         if (ok) for (const q of used) if (Math.abs(q.x - x) < (q.w + w) / 2 + 4 && Math.abs(q.y - y) < h + 3) { ok = false; break; }
         t.o.visible = ok; if (ok) used.push({ x, y, w });
       }

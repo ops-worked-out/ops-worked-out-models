@@ -326,1054 +326,127 @@
   <div id="footer">Ops, Worked Out · S3E02 Inbound automation · Synthetic DC-2 data</div>
 
   <script type="module">
-    /**
-     * =========================================================================
-     * OPS, WORKED OUT — COLLECTOR CONVEYOR & GAPPING BELTS
-     * =========================================================================
-     * Coordinate System: 1 unit = 1 metre, Y is up.
-     *   - Floor:                 Y = 0.00 m
-     *   - Belt top surface:      Y = 0.90 m across all conveyors
-     *   - Belt width:            0.80 m everywhere
-     *   - Side guards:           0.10 m high above belt (Y = 0.90..1.00 m)
-     *
-     * Key Layout Dimensions:
-     *   - Six Boom Infeeds:      4.00 m center-to-center spacing along X:
-     *                            X = -10, -6, -2, +2, +6, +10 m.
-     *                            Each runs straight from Z = -4.20 to Z = -1.20 m
-     *                            (3.00 m boom end), then curves 90° (R = 1.20 m)
-     *                            to merge tangentially onto the collector at Z = 0.00 m.
-     *   - Collector Conveyor:    Runs along Z = 0.00 m from X = -10.50 to X = +12.50 m
-     *                            (23.00 m), then turns 90° (R = 1.40 m) into +Z at X = 13.90 m.
-     *   - Gapping Belt 1 (slow): 3.00 m long (Z = 1.40..4.40 m), speed 0.40 m/s
-     *   - Transfer Gap 1:        0.10 m with steel transfer roller at Z = 4.45 m
-     *   - Gapping Belt 2:        3.00 m long (Z = 4.50..7.50 m), speed 0.55 m/s
-     *   - Transfer Gap 2:        0.10 m with steel transfer roller at Z = 7.55 m
-     *   - Gapping Belt 3 (fast): 3.00 m long (Z = 7.60..10.60 m), speed 0.75 m/s (0.50..1.00 m/s)
-     *   - Transfer Gap 3:        0.10 m with steel transfer roller at Z = 10.65 m
-     *   - Main Conveyor:         6.00 m long (Z = 10.70..16.70 m), matches Belt 3 speed
-     *   - Cartons:               Average 0.44 m (L) × 0.34 m (W) × 0.28 m (H), ±10% variation,
-     *                            white barcode label on top face.
-     * =========================================================================
-     */
-
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-    // -------------------------------------------------------------------------
-    // 1. CONSTANTS & DIMENSIONS
-    // -------------------------------------------------------------------------
-    const BELT_Y = 0.90;
-    const BELT_W = 0.80;
-    const FRAME_H = 0.14;
-    const GUARD_H = 0.10;
-    const GUARD_T = 0.022;
-
-    const INFEED_XS = [-10.0, -6.0, -2.0, 2.0, 6.0, 10.0];
-    const INFEED_Z_START = -4.20;
-    const R_MERGE = 1.20;
-    const INFEED_Z_CURVE_START = -R_MERGE; // -1.20 m
-    const INFEED_STRAIGHT_LEN = INFEED_Z_CURVE_START - INFEED_Z_START; // 3.00 m
-    const INFEED_CURVE_LEN = (Math.PI / 2) * R_MERGE; // ~1.885 m
-    const INFEED_TOTAL_S = INFEED_STRAIGHT_LEN + INFEED_CURVE_LEN;
-
-    // Collector & straight gapping run path coordinates (s along main line)
-    const COL_X_START = -10.50;
-    const COL_X_END = 12.50;
-    const COL_STRAIGHT_LEN = COL_X_END - COL_X_START; // 23.00 m
-
-    const R_TURN = 1.40;
-    const TURN_LEN = (Math.PI / 2) * R_TURN; // ~2.199 m
-    const RUN_X = COL_X_END + R_TURN; // 13.90 m
-
-    const GAP_LEN = 0.10;
-    const B1_LEN = 3.00;
-    const B2_LEN = 3.00;
-    const B3_LEN = 3.00;
-    const MAIN_LEN = 6.00;
-
-    const Z_B1_START = R_TURN;                           // 1.40
-    const Z_B1_END = Z_B1_START + B1_LEN;                // 4.40
-    const Z_B2_START = Z_B1_END + GAP_LEN;               // 4.50
-    const Z_B2_END = Z_B2_START + B2_LEN;                // 7.50
-    const Z_B3_START = Z_B2_END + GAP_LEN;               // 7.60
-    const Z_B3_END = Z_B3_START + B3_LEN;                // 10.60
-    const Z_MAIN_START = Z_B3_END + GAP_LEN;             // 10.70
-    const Z_MAIN_END = Z_MAIN_START + MAIN_LEN;          // 16.70
-
-    // Path arc-length milestones along the collector -> turn -> gapping belts -> main
-    const S_TURN_START = COL_STRAIGHT_LEN;               // 23.00
-    const S_B1_START = S_TURN_START + TURN_LEN;          // 25.199
-    const S_B1_END = S_B1_START + B1_LEN;                // 28.199
-    const S_B2_START = S_B1_END + GAP_LEN;               // 28.299
-    const S_B2_END = S_B2_START + B2_LEN;                // 31.299
-    const S_B3_START = S_B2_END + GAP_LEN;               // 31.399
-    const S_B3_END = S_B3_START + B3_LEN;                // 34.399
-    const S_MAIN_START = S_B3_END + GAP_LEN;             // 34.499
-    const S_MAIN_END = S_MAIN_START + MAIN_LEN;          // 40.499
-
-    const V_COL = 0.40;   // m/s
-    const V_B1 = 0.40;    // m/s (slow)
-    const V_B2 = 0.55;    // m/s (faster)
-    const CARTON_L_AVG = 0.44;
-    const NOSE_TO_TAIL_GAP = 0.015; // small clearance so cartons never touch/interpenetrate
-    const STEP_CYCLE_SEC = 10.0;
-
-    // -------------------------------------------------------------------------
-    // 2. SCENE, RENDERER, CAMERA & LIGHTING
-    // -------------------------------------------------------------------------
-    const containerEl = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xF4F5F7);
-
-    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 180);
-    const DEFAULT_CAM_POS = new THREE.Vector3(-1.5, 11.5, 22.5);
-    const DEFAULT_CAM_TARGET = new THREE.Vector3(4.5, 0.9, 5.2);
-    camera.position.copy(DEFAULT_CAM_POS);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    containerEl.appendChild(renderer.domElement);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.copy(DEFAULT_CAM_TARGET);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI / 2 - 0.04;
-    controls.minDistance = 3.0;
-    controls.maxDistance = 48.0;
-    controls.update();
-
-    // Lighting: bright, clean, even, soft shadows
-    const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0xE6E8EB, 1.2);
-    scene.add(hemiLight);
-
-    const dirLight = new THREE.DirectionalLight(0xFFFFFF, 2.0);
-    dirLight.position.set(-14, 24, 18);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 2048;
-    dirLight.shadow.mapSize.height = 2048;
-    dirLight.shadow.camera.near = 6;
-    dirLight.shadow.camera.far = 65;
-    dirLight.shadow.camera.left = -20;
-    dirLight.shadow.camera.right = 22;
-    dirLight.shadow.camera.top = 18;
-    dirLight.shadow.camera.bottom = -18;
-    dirLight.shadow.bias = -0.0005;
-    scene.add(dirLight);
-
-    // -------------------------------------------------------------------------
-    // 3. PROCEDURAL TEXTURES & MATERIALS
-    // -------------------------------------------------------------------------
-    function createBeltTexture(repeatX, repeatY) {
-      const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 256;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#3C4855';
-      ctx.fillRect(0, 0, 256, 256);
-      // Transverse belt ribs along V so UV.y scroll clearly indicates speed
-      ctx.fillStyle = '#2F3944';
-      for (let y = 0; y < 256; y += 32) {
-        ctx.fillRect(0, y, 256, 7);
-      }
-      ctx.fillStyle = '#4B5968';
-      for (let y = 7; y < 256; y += 32) {
-        ctx.fillRect(0, y, 256, 3);
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.repeat.set(repeatX, repeatY);
-      return tex;
-    }
-
-    function createCartonTexture() {
-      const c = document.createElement('canvas');
-      c.width = 128;
-      c.height = 128;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, 128, 128);
-      ctx.fillStyle = 'rgba(130, 95, 60, 0.22)';
-      ctx.fillRect(0, 58, 128, 12);
-      ctx.strokeStyle = 'rgba(90, 65, 40, 0.18)';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(2, 2, 124, 124);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
-    }
-
-    function createBarcodeTexture() {
-      const c = document.createElement('canvas');
-      c.width = 128;
-      c.height = 64;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, 128, 64);
-      // Crisp barcode stripes (no text)
-      ctx.fillStyle = '#1F2933';
-      const bars = [10, 4, 18, 2, 24, 6, 34, 3, 41, 2, 47, 5, 56, 3, 63, 7, 74, 2, 80, 4, 88, 6, 98, 2, 104, 4, 112, 6];
-      for (let i = 0; i < bars.length; i += 2) {
-        ctx.fillRect(bars[i], 10, bars[i + 1], 44);
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
-    }
-
-    // Separate scrolling textures so each belt visibly runs at its own speed
-    const texInfeed = createBeltTexture(1, 5);
-    const texCollector = createBeltTexture(1, 36);
-    const texBelt1 = createBeltTexture(1, 5);
-    const texBelt2 = createBeltTexture(1, 5);
-    const texBelt3 = createBeltTexture(1, 5);
-    const texMain = createBeltTexture(1, 10);
-    const texCurve = createBeltTexture(1, 3);
-
-    const cartonTex = createCartonTexture();
-    const barcodeTex = createBarcodeTexture();
-
-    const matFloor = new THREE.MeshStandardMaterial({ color: 0xE6E8EB, roughness: 0.85, metalness: 0.0 });
-    const matFrame = new THREE.MeshStandardMaterial({ color: 0xC9CED3, roughness: 0.65, metalness: 0.15 });
-    const matSteel = new THREE.MeshStandardMaterial({ color: 0x8A939C, roughness: 0.60, metalness: 0.30 });
-    const matDarkSteel = new THREE.MeshStandardMaterial({ color: 0x52606D, roughness: 0.65, metalness: 0.25 });
-    const matRoller = new THREE.MeshStandardMaterial({ color: 0xB8BEC5, roughness: 0.60, metalness: 0.30 });
-    const matOrange = new THREE.MeshStandardMaterial({ color: 0xF07C1B, roughness: 0.65, metalness: 0.10 });
-    const matCarton = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: cartonTex, roughness: 0.78, metalness: 0.0 });
-    const matBarcode = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: barcodeTex, roughness: 0.65, metalness: 0.0 });
-
-    const matBeltInfeed = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: texInfeed, roughness: 0.78, metalness: 0.05 });
-    const matBeltCol = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: texCollector, roughness: 0.78, metalness: 0.05 });
-    const matBelt1 = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: texBelt1, roughness: 0.78, metalness: 0.05 });
-    const matBelt2 = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: texBelt2, roughness: 0.78, metalness: 0.05 });
-    const matBelt3 = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: texBelt3, roughness: 0.78, metalness: 0.05 });
-    const matBeltMain = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: texMain, roughness: 0.78, metalness: 0.05 });
-    const matBeltCurve = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: texCurve, roughness: 0.78, metalness: 0.05 });
-
-    // -------------------------------------------------------------------------
-    // 4. FLOOR & GRID
-    // -------------------------------------------------------------------------
-    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), matFloor);
-    floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.receiveShadow = true;
-    scene.add(floorMesh);
-
-    const gridHelper = new THREE.GridHelper(100, 100, 0xD5D9DE, 0xD5D9DE);
-    gridHelper.position.set(2, 0.002, 5);
-    scene.add(gridHelper);
-
-    // -------------------------------------------------------------------------
-    // 5. CONVEYOR GEOMETRY HELPERS & INSTANCED SUPPORT LEGS / ROLLERS
-    // -------------------------------------------------------------------------
-    const conveyorGroup = new THREE.Group();
-    scene.add(conveyorGroup);
-
-    const legPositions = [];    // { x, z, rotY }
-    const rollerSpecs = [];     // { x, y, z, rotY, width }
-
-    // Helper: create a flat curved strip (arc) in XZ plane for curved belts / frames / guards
-    function createArcStrip(cx, cz, rInner, rOuter, angleStart, angleEnd, yBottom, yTop, segments, mat) {
-      const shape = new THREE.Shape();
-      // Shape is in XY; we rotateX(-PI/2) so shape (x, y) -> world (x, 0, -y)
-      // Therefore to map world (wx, wz) -> shape (wx - cx, -(wz - cz)), angle_shape = -angle_world
-      for (let i = 0; i <= segments; i++) {
-        const a = angleStart + (angleEnd - angleStart) * (i / segments);
-        const x = Math.cos(a) * rOuter;
-        const y = -Math.sin(a) * rOuter;
-        if (i === 0) shape.moveTo(x, y);
-        else shape.lineTo(x, y);
-      }
-      for (let i = segments; i >= 0; i--) {
-        const a = angleStart + (angleEnd - angleStart) * (i / segments);
-        const x = Math.cos(a) * rInner;
-        const y = -Math.sin(a) * rInner;
-        shape.lineTo(x, y);
-      }
-      shape.closePath();
-
-      const depth = yTop - yBottom;
-      const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 1 });
-      geo.rotateX(-Math.PI / 2);
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(cx, yBottom, cz);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      return mesh;
-    }
-
-    // Helper: build a straight conveyor section along Z (length along Z, width along X)
-    function addStraightConveyorZ(xCenter, zStart, zEnd, beltMat, withOrangeGuardEnds = false) {
-      const len = zEnd - zStart;
-      const zMid = (zStart + zEnd) / 2;
-
-      // Side frame bed
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(BELT_W + 0.08, FRAME_H, len), matFrame);
-      frame.position.set(xCenter, BELT_Y - 0.025 - FRAME_H / 2, zMid);
-      frame.castShadow = true;
-      frame.receiveShadow = true;
-      conveyorGroup.add(frame);
-
-      // Moving belt plane on top (PlaneGeometry so UV.y scrolls cleanly along Z)
-      const beltGeo = new THREE.PlaneGeometry(BELT_W, len);
-      beltGeo.rotateX(-Math.PI / 2);
-      const belt = new THREE.Mesh(beltGeo, beltMat);
-      belt.position.set(xCenter, BELT_Y, zMid);
-      belt.receiveShadow = true;
-      conveyorGroup.add(belt);
-
-      // Side guards (0.10 m high above belt top)
-      for (const side of [-1, 1]) {
-        const guard = new THREE.Mesh(new THREE.BoxGeometry(GUARD_T, GUARD_H, len), matFrame);
-        guard.position.set(xCenter + side * (BELT_W / 2 + GUARD_T / 2 + 0.01), BELT_Y + GUARD_H / 2, zMid);
-        guard.castShadow = true;
-        conveyorGroup.add(guard);
-
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(GUARD_T + 0.008, 0.014, len), matDarkSteel);
-        cap.position.set(xCenter + side * (BELT_W / 2 + GUARD_T / 2 + 0.01), BELT_Y + GUARD_H + 0.007, zMid);
-        conveyorGroup.add(cap);
-      }
-
-      // Optional orange safety accent at drive end
-      if (withOrangeGuardEnds) {
-        const motor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.34), matSteel);
-        motor.position.set(xCenter + BELT_W / 2 + 0.18, BELT_Y - 0.14, zEnd - 0.35);
-        motor.castShadow = true;
-        conveyorGroup.add(motor);
-
-        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.45), matOrange);
-        stripe.position.set(xCenter - BELT_W / 2 - 0.045, BELT_Y - 0.09, zStart + 0.30);
-        conveyorGroup.add(stripe);
-      }
-
-      // End rollers
-      rollerSpecs.push({ x: xCenter, y: BELT_Y - 0.03, z: zStart + 0.03, rotY: Math.PI / 2, width: BELT_W });
-      rollerSpecs.push({ x: xCenter, y: BELT_Y - 0.03, z: zEnd - 0.03, rotY: Math.PI / 2, width: BELT_W });
-
-      // Support legs every ~2.5 m
-      const numBays = Math.max(1, Math.round(len / 2.6));
-      for (let i = 0; i <= numBays; i++) {
-        const lz = zStart + 0.25 + (len - 0.50) * (i / numBays);
-        legPositions.push({ x: xCenter, z: lz, rotY: 0 });
-      }
-    }
-
-    // -------------------------------------------------------------------------
-    // 6. BUILD 6 BOOM INFEEDS + CURVED MERGES
-    // -------------------------------------------------------------------------
-    const infeedStatusLeds = [];
-    for (let i = 0; i < INFEED_XS.length; i++) {
-      const ix = INFEED_XS[i];
-
-      // Straight boom-end section (Z = -4.20 to -1.20)
-      addStraightConveyorZ(ix, INFEED_Z_START, INFEED_Z_CURVE_START, matBeltInfeed, false);
-
-      // Boom-end orange nose collar & status LED (indicates whether this infeed is running)
-      const collar = new THREE.Mesh(new THREE.BoxGeometry(BELT_W + 0.12, 0.10, 0.08), matOrange);
-      collar.position.set(ix, BELT_Y - 0.07, INFEED_Z_START + 0.04);
-      collar.castShadow = true;
-      conveyorGroup.add(collar);
-
-      const ledMat = new THREE.MeshStandardMaterial({
-        color: 0x1FB37A,
-        roughness: 0.40,
-        emissive: 0x1FB37A,
-        emissiveIntensity: 0.9,
-      });
-      const ledPost = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.18, 10), matDarkSteel);
-      ledPost.position.set(ix + BELT_W / 2 + 0.06, BELT_Y + 0.14, INFEED_Z_START + 0.18);
-      conveyorGroup.add(ledPost);
-
-      const ledBulb = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 12), ledMat);
-      ledBulb.position.set(ix + BELT_W / 2 + 0.06, BELT_Y + 0.24, INFEED_Z_START + 0.18);
-      conveyorGroup.add(ledBulb);
-      infeedStatusLeds.push(ledMat);
-
-      // 90° Curved merge section joining collector at Z = 0.00
-      // Center: (ix + R_MERGE, -R_MERGE), angle from PI (at ix, -1.2) to PI/2 (at ix + 1.2, 0)
-      const cx = ix + R_MERGE;
-      const cz = -R_MERGE;
-      const rIn = R_MERGE - BELT_W / 2;
-      const rOut = R_MERGE + BELT_W / 2;
-
-      const mergeFrame = createArcStrip(cx, cz, rIn - 0.04, rOut + 0.04, Math.PI / 2, Math.PI, BELT_Y - 0.025 - FRAME_H, BELT_Y - 0.025, 16, matFrame);
-      conveyorGroup.add(mergeFrame);
-
-      const mergeBelt = createArcStrip(cx, cz, rIn, rOut, Math.PI / 2, Math.PI, BELT_Y - 0.025, BELT_Y - 0.002, 16, matBeltCurve);
-      conveyorGroup.add(mergeBelt);
-
-      // Outer curved guard (stops cleanly at Z = -0.40 so it doesn't cross collector lane)
-      const outerGuard = createArcStrip(cx, cz, rOut + 0.01, rOut + 0.01 + GUARD_T, Math.PI * 0.68, Math.PI, BELT_Y, BELT_Y + GUARD_H, 12, matFrame);
-      conveyorGroup.add(outerGuard);
-
-      // Inner curved guard (full 90° on inner radius)
-      const innerGuard = createArcStrip(cx, cz, rIn - 0.01 - GUARD_T, rIn - 0.01, Math.PI / 2, Math.PI, BELT_Y, BELT_Y + GUARD_H, 14, matFrame);
-      conveyorGroup.add(innerGuard);
-
-      // Mid-curve support leg
-      legPositions.push({ x: cx - R_MERGE * 0.707, z: cz + R_MERGE * 0.707, rotY: Math.PI / 4 });
-    }
-
-    // -------------------------------------------------------------------------
-    // 7. BUILD COLLECTOR CONVEYOR (ALONG X AT Z = 0) + 90° TURN INTO +Z
-    // -------------------------------------------------------------------------
-    const colMidX = (COL_X_START + COL_X_END) / 2;
-    const colFrame = new THREE.Mesh(new THREE.BoxGeometry(COL_STRAIGHT_LEN, FRAME_H, BELT_W + 0.08), matFrame);
-    colFrame.position.set(colMidX, BELT_Y - 0.025 - FRAME_H / 2, 0);
-    colFrame.castShadow = true;
-    colFrame.receiveShadow = true;
-    conveyorGroup.add(colFrame);
-
-    // Collector top belt (rotate so UV.y scrolls along +X)
-    const colBeltGeo = new THREE.PlaneGeometry(BELT_W, COL_STRAIGHT_LEN);
-    colBeltGeo.rotateX(-Math.PI / 2);
-    colBeltGeo.rotateY(Math.PI / 2);
-    const colBelt = new THREE.Mesh(colBeltGeo, matBeltCol);
-    colBelt.position.set(colMidX, BELT_Y, 0);
-    colBelt.receiveShadow = true;
-    conveyorGroup.add(colBelt);
-
-    // Collector +Z side guard (continuous along entire collector)
-    const colGuardPosZ = new THREE.Mesh(new THREE.BoxGeometry(COL_STRAIGHT_LEN, GUARD_H, GUARD_T), matFrame);
-    colGuardPosZ.position.set(colMidX, BELT_Y + GUARD_H / 2, BELT_W / 2 + GUARD_T / 2 + 0.01);
-    colGuardPosZ.castShadow = true;
-    conveyorGroup.add(colGuardPosZ);
-
-    const colCapPosZ = new THREE.Mesh(new THREE.BoxGeometry(COL_STRAIGHT_LEN, 0.014, GUARD_T + 0.008), matDarkSteel);
-    colCapPosZ.position.set(colMidX, BELT_Y + GUARD_H + 0.007, BELT_W / 2 + GUARD_T / 2 + 0.01);
-    conveyorGroup.add(colCapPosZ);
-
-    // Collector -Z side guard (segmented between the 6 merge openings so cartons never clip guards!)
-    const negGuardSegments = [];
-    for (let i = 0; i < INFEED_XS.length; i++) {
-      const segStart = INFEED_XS[i] + R_MERGE;
-      const segEnd = i < INFEED_XS.length - 1 ? INFEED_XS[i + 1] - BELT_W / 2 : COL_X_END;
-      if (segEnd - segStart > 0.15) {
-        negGuardSegments.push([segStart, segEnd]);
-      }
-    }
-    for (const [x0, x1] of negGuardSegments) {
-      const segLen = x1 - x0;
-      const segMid = (x0 + x1) / 2;
-      const gMesh = new THREE.Mesh(new THREE.BoxGeometry(segLen, GUARD_H, GUARD_T), matFrame);
-      gMesh.position.set(segMid, BELT_Y + GUARD_H / 2, -(BELT_W / 2 + GUARD_T / 2 + 0.01));
-      gMesh.castShadow = true;
-      conveyorGroup.add(gMesh);
-
-      const cMesh = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.014, GUARD_T + 0.008), matDarkSteel);
-      cMesh.position.set(segMid, BELT_Y + GUARD_H + 0.007, -(BELT_W / 2 + GUARD_T / 2 + 0.01));
-      conveyorGroup.add(cMesh);
-    }
-
-    // End cap at start of collector (X = COL_X_START)
-    const colStartCap = new THREE.Mesh(new THREE.BoxGeometry(GUARD_T, GUARD_H, BELT_W + 0.06), matFrame);
-    colStartCap.position.set(COL_X_START, BELT_Y + GUARD_H / 2, 0);
-    conveyorGroup.add(colStartCap);
-
-    // Collector rollers & legs
-    rollerSpecs.push({ x: COL_X_START + 0.03, y: BELT_Y - 0.03, z: 0, rotY: 0, width: BELT_W });
-    rollerSpecs.push({ x: COL_X_END - 0.03, y: BELT_Y - 0.03, z: 0, rotY: 0, width: BELT_W });
-    for (let lx = COL_X_START + 0.5; lx <= COL_X_END - 0.3; lx += 3.0) {
-      legPositions.push({ x: lx, z: 0, rotY: Math.PI / 2 });
-    }
-
-    // 90° Collector Turn (center at (COL_X_END, +R_TURN), angle -PI/2 to 0)
-    const tCx = COL_X_END;
-    const tCz = R_TURN;
-    const tRIn = R_TURN - BELT_W / 2;
-    const tROut = R_TURN + BELT_W / 2;
-
-    conveyorGroup.add(createArcStrip(tCx, tCz, tRIn - 0.04, tROut + 0.04, -Math.PI / 2, 0, BELT_Y - 0.025 - FRAME_H, BELT_Y - 0.025, 18, matFrame));
-    conveyorGroup.add(createArcStrip(tCx, tCz, tRIn, tROut, -Math.PI / 2, 0, BELT_Y - 0.025, BELT_Y - 0.002, 18, matBeltCurve));
-    conveyorGroup.add(createArcStrip(tCx, tCz, tROut + 0.01, tROut + 0.01 + GUARD_T, -Math.PI / 2, 0, BELT_Y, BELT_Y + GUARD_H, 18, matFrame));
-    conveyorGroup.add(createArcStrip(tCx, tCz, tRIn - 0.01 - GUARD_T, tRIn - 0.01, -Math.PI / 2, 0, BELT_Y, BELT_Y + GUARD_H, 18, matFrame));
-    legPositions.push({ x: tCx + R_TURN * 0.707, z: tCz - R_TURN * 0.707, rotY: -Math.PI / 4 });
-
-    // -------------------------------------------------------------------------
-    // 8. BUILD 3 GAPPING BELTS + TRANSFER ROLLERS + 6 M MAIN CONVEYOR
-    // -------------------------------------------------------------------------
-    addStraightConveyorZ(RUN_X, Z_B1_START, Z_B1_END, matBelt1, true);
-    addStraightConveyorZ(RUN_X, Z_B2_START, Z_B2_END, matBelt2, true);
-    addStraightConveyorZ(RUN_X, Z_B3_START, Z_B3_END, matBelt3, true);
-    addStraightConveyorZ(RUN_X, Z_MAIN_START, Z_MAIN_END, matBeltMain, true);
-
-    // Prominent transfer rollers & orange pinch guards in the 0.10 m gaps between belts
-    for (const gapZ of [Z_B1_END + GAP_LEN / 2, Z_B2_END + GAP_LEN / 2, Z_B3_END + GAP_LEN / 2]) {
-      rollerSpecs.push({ x: RUN_X, y: BELT_Y - 0.025, z: gapZ, rotY: Math.PI / 2, width: BELT_W + 0.04 });
-      for (const side of [-1, 1]) {
-        const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.10), matOrange);
-        bracket.position.set(RUN_X + side * (BELT_W / 2 + 0.045), BELT_Y - 0.02, gapZ);
-        conveyorGroup.add(bracket);
-      }
-    }
-
-    // -------------------------------------------------------------------------
-    // 9. INSTANCED SUPPORT LEGS & ROLLERS
-    // -------------------------------------------------------------------------
-    const legH = BELT_Y - 0.025 - FRAME_H; // ~0.735 m
-    const legGeo = new THREE.BoxGeometry(0.06, legH, 0.06);
-    const crossGeo = new THREE.BoxGeometry(BELT_W + 0.04, 0.045, 0.045);
-
-    const legPostInst = new THREE.InstancedMesh(legGeo, matSteel, legPositions.length * 2);
-    const legCrossInst = new THREE.InstancedMesh(crossGeo, matSteel, legPositions.length);
-    legPostInst.castShadow = true;
-    legPostInst.frustumCulled = false;
-    legCrossInst.frustumCulled = false;
-
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < legPositions.length; i++) {
-      const lp = legPositions[i];
-      const cosR = Math.cos(lp.rotY);
-      const sinR = Math.sin(lp.rotY);
-      for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
-        const s = sideIdx === 0 ? -1 : 1;
-        const off = s * (BELT_W / 2 - 0.02);
-        dummy.position.set(lp.x + off * cosR, legH / 2, lp.z - off * sinR);
-        dummy.rotation.set(0, lp.rotY, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        legPostInst.setMatrixAt(i * 2 + sideIdx, dummy.matrix);
-      }
-      dummy.position.set(lp.x, 0.22, lp.z);
-      dummy.rotation.set(0, lp.rotY, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      legCrossInst.setMatrixAt(i, dummy.matrix);
-    }
-    legPostInst.instanceMatrix.needsUpdate = true;
-    legCrossInst.instanceMatrix.needsUpdate = true;
-    conveyorGroup.add(legPostInst, legCrossInst);
-
-    const rollerGeo = new THREE.CylinderGeometry(0.028, 0.028, 1.0, 12);
-    rollerGeo.rotateX(Math.PI / 2);
-    const rollerInst = new THREE.InstancedMesh(rollerGeo, matRoller, rollerSpecs.length);
-    rollerInst.frustumCulled = false;
-    for (let i = 0; i < rollerSpecs.length; i++) {
-      const r = rollerSpecs[i];
-      dummy.position.set(r.x, r.y, r.z);
-      dummy.rotation.set(0, r.rotY, 0);
-      dummy.scale.set(1, 1, r.width);
-      dummy.updateMatrix();
-      rollerInst.setMatrixAt(i, dummy.matrix);
-    }
-    rollerInst.instanceMatrix.needsUpdate = true;
-    conveyorGroup.add(rollerInst);
-
-    // -------------------------------------------------------------------------
-    // 10. PATH EVALUATION (INFEEDS & MAIN COLLECTOR/GAPPING LINE)
-    // -------------------------------------------------------------------------
-    // Returns { x, z, yaw } where yaw aligns carton local +X with travel direction
-    function sampleInfeedPath(infeedIdx, s) {
-      const ix = INFEED_XS[infeedIdx];
-      if (s <= INFEED_STRAIGHT_LEN) {
-        return { x: ix, z: INFEED_Z_START + s, yaw: -Math.PI / 2 };
-      }
-      const arcS = Math.min(INFEED_CURVE_LEN, s - INFEED_STRAIGHT_LEN);
-      const frac = arcS / INFEED_CURVE_LEN;
-      const a = Math.PI - frac * (Math.PI / 2); // PI -> PI/2
-      const cx = ix + R_MERGE;
-      const cz = -R_MERGE;
-      const x = cx + R_MERGE * Math.cos(a);
-      const z = cz + R_MERGE * Math.sin(a);
-      // Tangent: dx/d(-a) = +sin(a), dz/d(-a) = -cos(a) -> yaw = atan2(-dz, dx)
-      const tx = Math.sin(a);
-      const tz = -Math.cos(a);
-      return { x, z, yaw: Math.atan2(-tz, tx) };
-    }
-
-    function sampleMainPath(s) {
-      if (s <= S_TURN_START) {
-        return { x: COL_X_START + s, z: 0.0, yaw: 0.0 };
-      }
-      if (s <= S_B1_START) {
-        const arcS = s - S_TURN_START;
-        const frac = arcS / TURN_LEN;
-        const a = -Math.PI / 2 + frac * (Math.PI / 2); // -PI/2 -> 0
-        const x = COL_X_END + R_TURN * Math.cos(a);
-        const z = R_TURN + R_TURN * Math.sin(a);
-        const tx = -Math.sin(a);
-        const tz = Math.cos(a);
-        return { x, z, yaw: Math.atan2(-tz, tx) };
-      }
-      const z = R_TURN + (s - S_B1_START);
-      return { x: RUN_X, z, yaw: -Math.PI / 2 };
-    }
-
-    // -------------------------------------------------------------------------
-    // 11. DETERMINISTIC CARTON SIMULATION & INSTANCED RENDERING
-    // -------------------------------------------------------------------------
-    const MAX_CARTONS = 140;
-    const cartonGeo = new THREE.BoxGeometry(1, 1, 1);
-    const barcodeGeo = new THREE.PlaneGeometry(0.14, 0.09);
-    barcodeGeo.rotateX(-Math.PI / 2);
-
-    const cartonInst = new THREE.InstancedMesh(cartonGeo, matCarton, MAX_CARTONS);
-    cartonInst.castShadow = true;
-    cartonInst.receiveShadow = true;
-    cartonInst.frustumCulled = false;
-
-    const barcodeInst = new THREE.InstancedMesh(barcodeGeo, matBarcode, MAX_CARTONS);
-    barcodeInst.frustumCulled = false;
-
-    scene.add(cartonInst, barcodeInst);
-
-    const kraftA = new THREE.Color(0xC9A27A);
-    const kraftB = new THREE.Color(0xB58A5F);
-
-    // Deterministic pseudo-random generator for reproducible carton sizes & arrivals
-    let rngSeed = 4217;
-    function nextRand() {
-      rngSeed = (rngSeed * 1664525 + 1013904223) >>> 0;
-      return rngSeed / 4294967296;
-    }
-
-    const cartons = []; // active cartons
-    const infeedTimers = INFEED_XS.map((_, i) => 0.4 + i * 0.55);
-
-    const state = {
-      playing: true,
-      speed: 1.0,
-      simTime: 0.0,
-      stepStopAt: null,
-      labelsOn: true,
-      activeInfeeds: 6,
-      belt3Speed: 0.75,
-    };
-
-    function getNominalBeltSpeed(s) {
-      if (s < S_B1_END + GAP_LEN * 0.5) return V_B1;
-      if (s < S_B2_END + GAP_LEN * 0.5) return V_B2;
-      return state.belt3Speed;
-    }
-
-    function spawnCartonOnInfeed(infeedIdx) {
-      if (cartons.length >= MAX_CARTONS) return;
-      // Check clear room at infeed entrance
-      for (const c of cartons) {
-        if (c.lane === infeedIdx && c.s < 0.72) return;
-      }
-      const len = CARTON_L_AVG * (0.90 + nextRand() * 0.20); // 0.44 m ± 10%
-      const wid = 0.34 * (0.90 + nextRand() * 0.20);
-      const hei = 0.28 * (0.90 + nextRand() * 0.20);
-      const color = kraftA.clone().lerp(kraftB, nextRand());
-      cartons.push({
-        lane: infeedIdx, // 0..5 for infeed, -1 for main collector/gapping line
-        s: 0.0,
-        len,
-        wid,
-        hei,
-        color,
-      });
-    }
-
-    function stepSimulation(dt) {
-      state.simTime += dt;
-
-      // 1. Spawn cartons on active infeeds (staggered cadence so collector fills steadily)
-      const spawnInterval = Math.max(2.1, 1.35 * state.activeInfeeds * 0.48);
-      for (let i = 0; i < INFEED_XS.length; i++) {
-        if (i >= state.activeInfeeds) continue;
-        infeedTimers[i] -= dt;
-        if (infeedTimers[i] <= 0) {
-          spawnCartonOnInfeed(i);
-          infeedTimers[i] = spawnInterval * (0.75 + nextRand() * 0.50);
-        }
-      }
-
-      // 2. Advance main collector + gapping line cartons (sorted front-to-back so followers never touch leaders)
-      const mainCartons = cartons.filter((c) => c.lane === -1).sort((a, b) => b.s - a.s);
-      for (let i = 0; i < mainCartons.length; i++) {
-        const c = mainCartons[i];
-        const vNom = getNominalBeltSpeed(c.s);
-        let nextS = c.s + vNom * dt;
-
-        // Enforce non-overlap with the carton ahead
-        if (i > 0) {
-          const ahead = mainCartons[i - 1];
-          const minCenterDist = (c.len + ahead.len) * 0.5 + NOSE_TO_TAIL_GAP;
-          const maxAllowedS = ahead.s - minCenterDist;
-          if (nextS > maxAllowedS) {
-            nextS = Math.max(c.s, maxAllowedS);
-          }
-        }
-        c.s = nextS;
-      }
-
-      // Remove cartons that exit the end of the 6 m main conveyor
-      for (let i = cartons.length - 1; i >= 0; i--) {
-        if (cartons[i].lane === -1 && cartons[i].s > S_MAIN_END + 0.25) {
-          cartons.splice(i, 1);
-        }
-      }
-
-      // 3. Advance infeed cartons with merge-clearance waiting logic
-      const mainAfter = cartons.filter((c) => c.lane === -1);
-      for (let lane = 0; lane < INFEED_XS.length; lane++) {
-        const laneCartons = cartons.filter((c) => c.lane === lane).sort((a, b) => b.s - a.s);
-        const mergeCollectorS = (INFEED_XS[lane] + R_MERGE) - COL_X_START;
-        // Wait point just before the curved merge encroaches on the collector lane
-        const sWait = INFEED_STRAIGHT_LEN + INFEED_CURVE_LEN * 0.42;
-
-        for (let i = 0; i < laneCartons.length; i++) {
-          const c = laneCartons[i];
-          let canMove = true;
-
-          // If carton is approaching the collector merge zone, verify collector has room
-          if (c.s >= sWait - 0.15 && c.s < INFEED_TOTAL_S) {
-            const neededClearBack = c.len * 0.5 + 0.34;
-            const neededClearFront = c.len * 0.5 + 0.30;
-            for (const mc of mainAfter) {
-              const dist = mc.s - mergeCollectorS;
-              if (dist > -neededClearBack && dist < neededClearFront) {
-                canMove = false;
-                break;
-              }
-            }
-          }
-
-          let nextS = c.s + (canMove ? V_COL * dt : 0);
-
-          // Prevent touching carton ahead on same infeed
-          if (i > 0) {
-            const ahead = laneCartons[i - 1];
-            const minDist = (c.len + ahead.len) * 0.5 + NOSE_TO_TAIL_GAP;
-            const maxS = ahead.s - minDist;
-            if (nextS > maxS) nextS = Math.max(c.s, maxS);
-          }
-
-          c.s = nextS;
-
-          // Transfer cleanly onto collector path at end of curved merge
-          if (c.s >= INFEED_TOTAL_S) {
-            c.lane = -1;
-            c.s = mergeCollectorS + (c.s - INFEED_TOTAL_S);
-            mainAfter.push(c);
-          }
-        }
-      }
-
-      // 4. Scroll each belt texture proportionally to its true surface velocity
-      texInfeed.offset.y = (texInfeed.offset.y - V_COL * dt * 1.5) % 1.0;
-      texCollector.offset.y = (texCollector.offset.y - V_COL * dt * 1.5) % 1.0;
-      texCurve.offset.y = (texCurve.offset.y - V_COL * dt * 1.5) % 1.0;
-      texBelt1.offset.y = (texBelt1.offset.y - V_B1 * dt * 1.5) % 1.0;
-      texBelt2.offset.y = (texBelt2.offset.y - V_B2 * dt * 1.5) % 1.0;
-      texBelt3.offset.y = (texBelt3.offset.y - state.belt3Speed * dt * 1.5) % 1.0;
-      texMain.offset.y = (texMain.offset.y - state.belt3Speed * dt * 1.5) % 1.0;
-    }
-
-    // Update InstancedMesh transforms for all active cartons and their top barcode labels
-    const gapAnchorPos = new THREE.Vector3(RUN_X, BELT_Y + 0.04, Z_B3_END - 0.45);
-    function syncCartonMeshes() {
-      let bestGapZ = null;
-      const gappingMain = cartons
-        .filter((c) => c.lane === -1 && c.s >= S_B3_START && c.s <= S_MAIN_START + 2.5)
-        .sort((a, b) => a.s - b.s);
-
-      // Find a visible gap between two consecutive cartons on Belt 3 / Main for the "Gap" label
-      for (let i = 0; i < gappingMain.length - 1; i++) {
-        const back = gappingMain[i];
-        const front = gappingMain[i + 1];
-        const clearGap = (front.s - back.s) - (front.len + back.len) * 0.5;
-        if (clearGap > 0.12) {
-          const midS = (back.s + back.len * 0.5 + front.s - front.len * 0.5) * 0.5;
-          bestGapZ = R_TURN + (midS - S_B1_START);
-          break;
-        }
-      }
-      if (bestGapZ !== null) {
-        gapAnchorPos.set(RUN_X, BELT_Y + 0.03, bestGapZ);
-      } else {
-        gapAnchorPos.set(RUN_X, BELT_Y + 0.03, Z_B3_END - 0.45);
-      }
-
-      for (let i = 0; i < MAX_CARTONS; i++) {
-        if (i < cartons.length) {
-          const c = cartons[i];
-          const pose = c.lane === -1 ? sampleMainPath(c.s) : sampleInfeedPath(c.lane, c.s);
-
-          // Carton body sitting flush on belt surface (BELT_Y)
-          dummy.position.set(pose.x, BELT_Y + c.hei * 0.5, pose.z);
-          dummy.rotation.set(0, pose.yaw, 0);
-          dummy.scale.set(c.len, c.hei, c.wid);
-          dummy.updateMatrix();
-          cartonInst.setMatrixAt(i, dummy.matrix);
-          cartonInst.setColorAt(i, c.color);
-
-          // White barcode label flush on top face of carton
-          dummy.position.set(pose.x, BELT_Y + c.hei + 0.002, pose.z);
-          dummy.rotation.set(0, pose.yaw, 0);
-          dummy.scale.set(1, 1, 1);
-          dummy.updateMatrix();
-          barcodeInst.setMatrixAt(i, dummy.matrix);
-        } else {
-          dummy.position.set(0, -100, 0);
-          dummy.scale.set(0, 0, 0);
-          dummy.updateMatrix();
-          cartonInst.setMatrixAt(i, dummy.matrix);
-          barcodeInst.setMatrixAt(i, dummy.matrix);
-        }
-      }
-      cartonInst.instanceMatrix.needsUpdate = true;
-      if (cartonInst.instanceColor) cartonInst.instanceColor.needsUpdate = true;
-      barcodeInst.instanceMatrix.needsUpdate = true;
-    }
-
-    // -------------------------------------------------------------------------
-    // 12. 3D LABELS (NON-OVERLAPPING)
-    // -------------------------------------------------------------------------
-    const labelsSvg = document.getElementById('labels-svg');
-    const labelsContainer = document.getElementById('labels-container');
-
-    const labelDefs = [
-      { id: 'infeeds', text: 'Boom infeed (x6)', anchor: new THREE.Vector3(-2.0, 1.05, -2.8), offsetY: -46 },
-      { id: 'collector', text: 'Collector conveyor', anchor: new THREE.Vector3(4.0, 1.05, 0.0), offsetY: -50 },
-      { id: 'gb1', text: 'Gapping belt 1 (slow)', anchor: new THREE.Vector3(RUN_X, 1.02, (Z_B1_START + Z_B1_END) / 2), offsetY: -44 },
-      { id: 'gb2', text: 'Gapping belt 2 (faster)', anchor: new THREE.Vector3(RUN_X, 1.02, (Z_B2_START + Z_B2_END) / 2), offsetY: -44 },
-      { id: 'gb3', text: 'Gapping belt 3 (fastest)', anchor: new THREE.Vector3(RUN_X, 1.02, (Z_B3_START + Z_B3_END) / 2), offsetY: -44 },
-      { id: 'gap', text: 'Gap', anchor: gapAnchorPos, offsetY: 42 },
-    ];
-
-    const labelEls = labelDefs.map((def) => {
-      const el = document.createElement('div');
-      el.className = 'scene-label';
-      el.textContent = def.text;
-      labelsContainer.appendChild(el);
-
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('stroke', '#8A939C');
-      line.setAttribute('stroke-width', '1.2');
-      labelsSvg.appendChild(line);
-
-      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      dot.setAttribute('r', '3');
-      dot.setAttribute('fill', '#1F2933');
-      labelsSvg.appendChild(dot);
-
-      return { def, el, line, dot, sx: 0, sy: 0, lx: 0, ly: 0, w: 100, h: 24 };
-    });
-
-    const _proj = new THREE.Vector3();
-    function updateLabels() {
-      if (!state.labelsOn) {
-        labelsSvg.style.display = 'none';
-        labelsContainer.style.display = 'none';
-        return;
-      }
-      labelsSvg.style.display = 'block';
-      labelsContainer.style.display = 'block';
-
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const panelRect = document.getElementById('control-panel').getBoundingClientRect();
-
-      const active = [];
-      for (const item of labelEls) {
-        _proj.copy(item.def.anchor).project(camera);
-        if (_proj.z > 1.0) {
-          item.el.style.transform = 'translate3d(-9999px, -9999px, 0)';
-          item.line.setAttribute('visibility', 'hidden');
-          item.dot.setAttribute('visibility', 'hidden');
-          continue;
-        }
-        item.sx = (_proj.x * 0.5 + 0.5) * w;
-        item.sy = (-_proj.y * 0.5 + 0.5) * h;
-        item.w = item.el.offsetWidth || 110;
-        item.h = item.el.offsetHeight || 24;
-        item.lx = Math.max(panelRect.right + 12, Math.min(w - item.w - 12, item.sx - item.w / 2));
-        item.ly = Math.max(12, Math.min(h - item.h - 44, item.sy + item.def.offsetY));
-        active.push(item);
-      }
-
-      // Iterative separation so labels never overlap each other
-      const pad = 6;
-      for (let pass = 0; pass < 8; pass++) {
-        for (let i = 0; i < active.length; i++) {
-          for (let j = i + 1; j < active.length; j++) {
-            const a = active[i];
-            const b = active[j];
-            const overlapX = a.lx < b.lx + b.w + pad && a.lx + a.w + pad > b.lx;
-            const overlapY = a.ly < b.ly + b.h + pad && a.ly + a.h + pad > b.ly;
-            if (overlapX && overlapY) {
-              const push = (a.h + pad - Math.abs(a.ly - b.ly)) * 0.55;
-              if (a.ly <= b.ly) {
-                a.ly = Math.max(12, a.ly - push);
-                b.ly = Math.min(h - b.h - 44, b.ly + push);
-              } else {
-                b.ly = Math.max(12, b.ly - push);
-                a.ly = Math.min(h - a.h - 44, a.ly + push);
-              }
-            }
-          }
-        }
-      }
-
-      for (const item of active) {
-        item.el.style.transform = `translate3d(${item.lx.toFixed(1)}px, ${item.ly.toFixed(1)}px, 0)`;
-        const cx = item.lx + item.w / 2;
-        const cy = item.ly + (item.sy > item.ly + item.h / 2 ? item.h : 0);
-        item.line.setAttribute('x1', item.sx.toFixed(1));
-        item.line.setAttribute('y1', item.sy.toFixed(1));
-        item.line.setAttribute('x2', cx.toFixed(1));
-        item.line.setAttribute('y2', cy.toFixed(1));
-        item.line.setAttribute('visibility', 'visible');
-
-        item.dot.setAttribute('cx', item.sx.toFixed(1));
-        item.dot.setAttribute('cy', item.sy.toFixed(1));
-        item.dot.setAttribute('visibility', 'visible');
-      }
-    }
-
-    // -------------------------------------------------------------------------
-    // 13. UI CONTROLS & LIVE GAP READOUT
-    // -------------------------------------------------------------------------
-    const elReadout = document.getElementById('cycle-readout');
-    const btnPlay = document.getElementById('btn-play');
-    const btnStep = document.getElementById('btn-step');
-    const btnReset = document.getElementById('btn-reset');
-    const btnLabels = document.getElementById('btn-labels');
-    const sliderInfeeds = document.getElementById('slider-infeeds');
-    const valInfeeds = document.getElementById('val-infeeds');
-    const sliderB3 = document.getElementById('slider-b3');
-    const valB3 = document.getElementById('val-b3');
-    const elGapReadout = document.getElementById('gap-readout');
-    const speedBtns = document.querySelectorAll('.speed-btn');
-
-    function computeTheoreticalGap(v3) {
-      // Nose-to-tail pitch on belt 1: P1 = L_avg + nose_to_tail_gap
-      // Pitch on belt 3: P3 = P1 * (v3 / V_B1); clear gap = P3 - L_avg
-      const p1 = CARTON_L_AVG + NOSE_TO_TAIL_GAP;
-      return Math.max(0.02, p1 * (v3 / V_B1) - CARTON_L_AVG);
-    }
-
-    function syncUI() {
-      btnPlay.textContent = state.playing ? 'Pause' : 'Play';
-      btnPlay.classList.toggle('active', state.playing);
-
-      btnLabels.textContent = state.labelsOn ? 'On' : 'Off';
-      btnLabels.classList.toggle('on', state.labelsOn);
-
-      speedBtns.forEach((b) => {
-        b.classList.toggle('active', parseFloat(b.dataset.speed) === state.speed);
-      });
-
-      valInfeeds.textContent = `${state.activeInfeeds}`;
-      valB3.textContent = `${state.belt3Speed.toFixed(2)} m/s`;
-
-      const gapM = computeTheoreticalGap(state.belt3Speed);
-      elGapReadout.textContent = `Gap ~${gapM.toFixed(2)} m at ${state.belt3Speed.toFixed(2)} m/s`;
-
-      // Update infeed status LEDs
-      for (let i = 0; i < infeedStatusLeds.length; i++) {
-        const active = i < state.activeInfeeds;
-        infeedStatusLeds[i].color.setHex(active ? 0x1FB37A : 0x8A939C);
-        infeedStatusLeds[i].emissive.setHex(active ? 0x1FB37A : 0x000000);
-        infeedStatusLeds[i].emissiveIntensity = active ? 0.9 : 0.0;
-      }
-    }
-
-    btnPlay.addEventListener('click', () => {
-      state.playing = !state.playing;
-      state.stepStopAt = null;
-      syncUI();
-    });
-
-    btnStep.addEventListener('click', () => {
-      state.playing = true;
-      state.stepStopAt = state.simTime + STEP_CYCLE_SEC;
-      syncUI();
-    });
-
-    btnReset.addEventListener('click', () => {
-      camera.position.copy(DEFAULT_CAM_POS);
-      controls.target.copy(DEFAULT_CAM_TARGET);
-      controls.update();
-    });
-
-    speedBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.speed = parseFloat(btn.dataset.speed);
-        syncUI();
-      });
-    });
-
-    btnLabels.addEventListener('click', () => {
-      state.labelsOn = !state.labelsOn;
-      syncUI();
-    });
-
-    sliderInfeeds.addEventListener('input', () => {
-      state.activeInfeeds = parseInt(sliderInfeeds.value, 10);
-      syncUI();
-    });
-
-    sliderB3.addEventListener('input', () => {
-      state.belt3Speed = parseFloat(sliderB3.value);
-      syncUI();
-    });
-
-    // -------------------------------------------------------------------------
-    // 14. RESIZE & MAIN ANIMATION LOOP
-    // -------------------------------------------------------------------------
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    const FIXED_DT = 1 / 60;
-    let accum = 0;
-    let lastTime = performance.now();
-
-    function animate(now) {
-      requestAnimationFrame(animate);
-      const frameDt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
-
-      if (state.playing) {
-        accum += frameDt * state.speed;
-        while (accum >= FIXED_DT) {
-          stepSimulation(FIXED_DT);
-          accum -= FIXED_DT;
-          if (state.stepStopAt !== null && state.simTime >= state.stepStopAt) {
-            state.playing = false;
-            state.stepStopAt = null;
-            accum = 0;
-            syncUI();
-            break;
-          }
-        }
-        elReadout.textContent = `${(state.simTime % 60).toFixed(1)} s`;
-        syncCartonMeshes();
-      }
-
-      // Clamp camera & target above floor
-      if (controls.target.y < 0.4) controls.target.y = 0.4;
-      if (camera.position.y < 0.45) camera.position.y = 0.45;
-      controls.update();
-
-      renderer.render(scene, camera);
-      updateLabels();
-    }
-
-    // Pre-warm simulation so the collector and gapping belts are already populated on load
-    window.onload = function () {
-      for (let i = 0; i < 60 * 65; i++) {
-        stepSimulation(FIXED_DT);
-      }
-      state.simTime = 0.0;
-      syncCartonMeshes();
-      syncUI();
-      lastTime = performance.now();
-      requestAnimationFrame(animate);
-    };
-  </script>
+// S3E02 collector and gapping: six boom infeeds merge onto a collector; three belts at rising speeds pull a gap before the scan tunnel.
+// Synthetic DC-2 data. Each boom sends a case every 4.6 s (780 an hour). The collector carries cases nose to tail (0.448 m pitch at 0.4 m/s).
+import { THREE, setup, setAniso, materials, box, cyl, bake, boxes, rollerConveyor, beltConveyor, fenceRun, cartonMats, person, labeller, floor, floorLine, lamp, V, lerp, ease, mod, TAG_CSS } from '../assets/ow3d.js';
+
+const { renderer, scene, cam, sun, labelR, orbit, aniso } = setup({ background: 0xedf2f5, shadowBox: 24, sunPos: [10, 26, 16] });
+setAniso(aniso); document.getElementById('canvas-container').appendChild(renderer.domElement); document.body.appendChild(labelR.domElement);
+document.head.insertAdjacentHTML('beforeend', `<style>${TAG_CSS}.lbls{position:fixed;z-index:10}</style>`);
+sun.target.position.set(15, 0, -3);
+const M = materials(), S = new THREE.Group(), DYN = new THREE.Group(); scene.add(S, DYN); const RL = [];
+
+// ---------------------------------------------------------------- layout
+const NB = 6, BX = (i) => 1 + i * 4, ZD = -10, Y = 0.85, VC = 0.4, VIN = 0.5, PITCH = 0.448, DT = PITCH / VC, CASE = 0.44, PER = 4.6;
+const XC0 = -1.5, XG1 = 24, XG2 = 26.5, XG3 = 29, XEND = 34, V1 = 0.5, V2 = 0.6;
+let k = 6, v3 = 0.75;
+floor(scene, -6, 40, -14, 8, (g, X, Y2, ppm) => { floorLine(g, X, Y2, ppm, -5, 2.2, 38, 2.2); floorLine(g, X, Y2, ppm, -5, 3.4, 38, 3.4); g.fillStyle = '#2a3442'; g.fillRect(X(-6), Y2(-13.8), 46 * ppm, 3.2 * ppm); }, { ppm: 34 });
+box(46, 5, 0.3, M.white, 17, 2.5, -10.9, S);                                             // dock wall
+for (let i = 0; i < NB; i++) {
+  const x = BX(i); box(3.0, 3.2, 0.32, M.dark, x, 1.6, -10.9, S); box(3.2, 0.2, 0.36, M.yellow, x, 3.25, -10.9, S);
+  rollerConveyor(S, M, RL, x, ZD + 0.2, x, -0.45, 0.62, Y, { pitch: 0.1, guide: true, legs: 1.8 });
+  box(1.0, 0.7, 1.2, M.white, x, Y + 0.1, ZD - 0.3, S, { round: 0.03 });                 // end of the boom, through the door
+  box(0.12, 1.9, 0.12, M.grey, x + 0.6, 0.95, -1.2, S);
+}
+const boomLamps = Array.from({ length: NB }, (_, i) => { const g = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 14), lamp(0x1fb37a)), r = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 14), lamp(0xffc323)); g.position.set(BX(i) + 0.6, 2.0, -1.2); r.position.set(BX(i) + 0.6, 1.87, -1.2); DYN.add(g, r); return { g, r }; });
+const belts = [
+  { b: beltConveyor(S, DYN, M, XC0, 0, XG1, 0, 0.7, Y, { legs: 2 }), v: () => VC },
+  { b: beltConveyor(S, DYN, M, XG1 + 0.03, 0, XG2, 0, 0.7, Y), v: () => V1 },
+  { b: beltConveyor(S, DYN, M, XG2 + 0.03, 0, XG3, 0, 0.7, Y), v: () => V2 },
+  { b: beltConveyor(S, DYN, M, XG3 + 0.03, 0, XEND, 0, 0.7, Y), v: () => v3 },
+];
+for (const x of [XG1, XG2, XG3]) { box(0.14, 0.05, 0.9, M.yellow, x, Y + 0.02, 0, S); for (const z of [-0.45, 0.45]) { box(0.06, 0.4, 0.06, M.ink, x - 0.2, Y + 0.2, z, S); } box(0.03, 0.03, 0.9, M.red, x - 0.2, Y + 0.12, 0, S, { cast: false }); }
+{ const x0 = XEND, x1 = XEND + 2.8; for (const z of [-0.8, 0.8]) box(x1 - x0, 1.9, 0.05, M.frame, (x0 + x1) / 2, 0.95, z, S); box(x1 - x0, 0.06, 1.65, M.frame, (x0 + x1) / 2, 1.9, 0, S); for (const z of [-0.8, 0.8]) box(0.07, 1.9, 0.07, M.yellow, x0, 0.95, z, S); box(0.07, 0.07, 1.65, M.yellow, x0, 1.9, 0, S); }
+fenceRun(S, M, -1, 1.1, XEND, 1.1, { max: 2.6, h: 1.2 });
+bake(S);
+for (const x of [6, 19]) { const p = person(M); p.position.set(x, 0.015, 2.8); p.rotation.y = Math.PI / 2; DYN.add(p); }
+
+// ---------------------------------------------------------------- plan: every boom case in arrival order takes the first free collector slot
+// slot j passes x at time j*DT + (x - XC0)/VC; a case reaching the collector at x waits on its infeed until a free slot comes by.
+const LIN = -0.45 - (ZD + 0.2);                                           // infeed run, metres
+let plan = [], planTo = 0, taken = new Set();
+function rebuild() {
+  plan = []; taken = new Set(); planTo = 0;
+}
+function extend(T) {
+  // generate arrivals up to T, then assign
+  const arr = [];
+  for (let i = 0; i < k; i++) { const off = i * 0.77; for (let n = Math.ceil((planTo - off) / PER); n * PER + off < T; n++) if (n >= 0) arr.push({ i, tB: n * PER + off }); }
+  arr.sort((a, b) => a.tB - b.tB);
+  for (const c of arr) {
+    const tA = c.tB + LIN / VIN, x = BX(c.i); let j = Math.ceil((tA - (x - XC0) / VC) / DT); while (taken.has(j)) j++;
+    taken.add(j); c.slot = j; c.tM = j * DT + (x - XC0) / VC; c.tA = tA; c.x = x; plan.push(c);
+  }
+  planTo = T;
+}
+const tAt = (x0, tM, t) => {                                              // x position of a case on the collector and gapping belts, from its merge at (x0, tM)
+  let x = x0 + VC * (t - tM); if (x <= XG1) return x;
+  const t1 = tM + (XG1 - x0) / VC; x = XG1 + V1 * (t - t1); if (x <= XG2) return x;
+  const t2 = t1 + (XG2 - XG1) / V1; x = XG2 + V2 * (t - t2); if (x <= XG3) return x;
+  const t3 = t2 + (XG3 - XG2) / V2; return XG3 + v3 * (t - t3);
+};
+const cases = boxes(500, cartonMats('#c49a6c', 41), DYN);
+const dims = (n) => [CASE, 0.24 + 0.1 * ((n * 7) % 5) / 5, 0.3 + 0.08 * ((n * 3) % 4) / 4];
+function pose(t) {
+  if (t + 60 > planTo) extend(t + 120);
+  cases.begin();
+  const live = [], wait = Array.from({ length: NB }, () => []);
+  for (let n = plan.length - 1; n >= 0; n--) { const c = plan[n]; if (c.tB > t) continue; if (c.tM + (XEND + 4 - c.x) / VC < t - 30) break; live.push(n); if (t >= c.tA && t < c.tM) wait[c.i].push(c); }
+  wait.forEach((w) => w.sort((a, b) => a.tA - b.tA)); const qIdx = new Map(); wait.forEach((w) => w.forEach((c, q) => qIdx.set(c, q)));
+  for (const n of live) {
+    const c = plan[n], [lx, ly, lz] = dims(n);
+    if (t < c.tA) { const z = Math.min(ZD + 0.2 + VIN * (t - c.tB), -0.75 - 0.5 * wait[c.i].length); cases.put(c.x, Y + ly / 2, z, Math.PI / 2, lx, ly, lz); }
+    else if (t < c.tM) cases.put(c.x, Y + ly / 2, -0.45 - 0.5 * qIdx.get(c) - 0.05, Math.PI / 2, lx, ly, lz);          // waiting at the merge
+    else if (t < c.tM + 1.0) { const e = ease(t - c.tM); cases.put(c.x + VC * (t - c.tM) * e, Y + ly / 2, lerp(-0.45, 0, e), Math.PI / 2 * (1 - e), lx, ly, lz); }
+    else { const x = tAt(c.x, c.tM, t); if (x < XEND + 2.6) cases.put(x, Y + ly / 2, 0, 0, lx, ly, lz); }
+  }
+  cases.end();
+  belts.forEach(({ b, v }) => { b.material.map.offset.x = -((v() * t / 0.5) % 1); });
+  boomLamps.forEach((l, i) => { const on = i < k; l.g.material.emissiveIntensity = on ? 2 : 0; l.r.material.emissiveIntensity = on ? 0 : 2; });
+}
+
+// ---------------------------------------------------------------- labels, camera, UI
+const lab = labeller(scene);
+for (let i = 0; i < NB; i++) lab.add(`Boom ${i + 1}`, V(BX(i), 2.3, -9.6), 2);
+lab.add('Collector · 0.40 m/s, nose to tail', V(10, Y + 0.9, 0), 0);
+const tB1 = lab.add('Belt 1 · 0.50 m/s', V((XG1 + XG2) / 2, Y + 0.7, 0), 1), tB2 = lab.add('Belt 2 · 0.60 m/s', V((XG2 + XG3) / 2, Y + 0.9, 0), 1), tB3 = lab.add('Belt 3', V((XG3 + XEND) / 2, Y + 0.7, 0), 0);
+lab.add('To the scan tunnel', V(XEND + 1.4, 2.3, 0), 1); lab.add('Photo-eye', V(XG3 - 0.2, Y + 0.65, -0.45), 3);
+const panel = document.getElementById('control-panel');
+function reset() {
+  const w = innerWidth, h = innerHeight, a = w / h, por = a < 1; renderer.setSize(w, h); labelR.setSize(w, h);
+  cam.aspect = a; cam.fov = por ? 55 : 38; cam.updateProjectionMatrix();
+  if (por) { cam.position.set(16, 30, 28); orbit.target.set(16, 0, -3); } else { cam.position.set(12, 15, 17); orbit.target.set(22, 0, -2.5); }
+  cam.setViewOffset(w, h, por ? 0 : -130, por ? -60 : 0, w, h); orbit.update();
+}
+orbit.minDistance = 2; orbit.maxDistance = 70;
+const $ = (id) => document.getElementById(id);
+let t = 0, play = true, speed = 1, labelsOn = true, last = performance.now();
+$('btn-play').onclick = () => { play = !play; $('btn-play').textContent = play ? 'Pause' : 'Play'; $('btn-play').classList.toggle('active', play); };
+$('btn-step').onclick = () => { play = false; $('btn-play').textContent = 'Play'; $('btn-play').classList.remove('active'); t += DT; };
+$('btn-reset').onclick = reset;
+document.querySelectorAll('.speed-btn').forEach((b) => { b.onclick = () => { speed = +b.dataset.speed; document.querySelectorAll('.speed-btn').forEach((x) => x.classList.toggle('active', x === b)); }; });
+$('btn-labels').onclick = () => { labelsOn = !labelsOn; $('btn-labels').classList.toggle('on', labelsOn); $('btn-labels').textContent = labelsOn ? 'On' : 'Off'; };
+function readout() {
+  const gap = PITCH * v3 / VC - CASE, send = k * 780, take = Math.round(3600 / DT / 100) * 100;
+  $('val-b3').textContent = `${v3.toFixed(2)} m/s`; $('val-infeeds').textContent = k;
+  $('gap-readout').innerHTML = `Gap ~${gap.toFixed(2)} m at ${v3.toFixed(2)} m/s<br>${k} boom${k > 1 ? 's' : ''} send ${send.toLocaleString('en-GB')} cases/h · the collector takes about ${take.toLocaleString('en-GB')}/h${send > take ? ' · <b style="color:#bc302c">over capacity: booms queue</b>' : ''}`;
+  tB3.el.textContent = `Belt 3 · ${v3.toFixed(2)} m/s`;
+}
+$('slider-infeeds').oninput = () => { k = +$('slider-infeeds').value; rebuild(); readout(); };
+$('slider-b3').oninput = () => { v3 = +$('slider-b3').value; readout(); };
+readout();
+function render() {
+  pose(t); orbit.update(); cam.updateMatrixWorld();
+  lab.layout(cam, innerWidth, innerHeight, panel.getBoundingClientRect(), labelsOn, 80);
+  $('cycle-readout').textContent = `${t.toFixed(1)} s`;
+  renderer.render(scene, cam); labelR.render(scene, cam);
+}
+function frame(now) { const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; if (play && !document.hidden) t += dt * speed; render(); requestAnimationFrame(frame); }
+addEventListener('resize', reset); document.addEventListener('visibilitychange', () => { last = performance.now(); });
+reset();
+window.__m = { setT: (x) => { t = x; }, pause: () => { play = false; }, render, cam, orbit, setK: (v) => { k = v; rebuild(); readout(); }, plan: () => plan, info: () => renderer.info.render };
+requestAnimationFrame(frame);
+
+</script>
 </body>
 </html>
