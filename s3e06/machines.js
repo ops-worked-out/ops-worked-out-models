@@ -241,7 +241,7 @@ function buildCube() {
   box(0.66, 0.95, 0.8, M.ink, PX + 0.05, 0.475, PZ, S); box(0.7, 0.04, 0.84, M.blue, PX + 0.05, 0.97, PZ, S);
   for (const k of [-1, 1]) { box(0.6, 0.8, 0.03, M.white, PX + 0.05, 1.37, PZ + k * 0.41, S); box(0.05, 0.75, 0.05, M.yellow, PX + 0.33, 1.37, PZ + k * 0.4, S); }
   box(0.02, 0.5, 0.012, M.red, PX + 0.35, 1.37, PZ - 0.38, S, { cast: false }); box(0.02, 0.5, 0.012, M.red, PX + 0.35, 1.37, PZ + 0.38, S, { cast: false });
-  box(0.66, 0.04, 0.84, M.white, PX + 0.05, 1.78, PZ, S);
+  box(0.08, 0.06, 0.84, M.white, PX + 0.34, 1.78, PZ, S); for (const k of [-1, 1]) box(0.66, 0.04, 0.1, M.white, PX + 0.05, 1.78, PZ + k * 0.37, S);   // frame round the shaft opening
   screen(S, PX + 0.42, 1.95, PZ + 0.3, Math.PI / 2 - 0.3, 'BIN 0412');
   const bcn = beacon(S, PX + 0.3, 1.8, PZ - 0.32);
   // perimeter guard: people stay outside the grid
