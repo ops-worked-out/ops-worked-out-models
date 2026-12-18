@@ -38,7 +38,7 @@ export const isMobile = Math.min(innerWidth, innerHeight) < 700 || /Android|iPho
 
 // ---------------------------------------------------------------- renderer, camera, light
 export function setup({ canvas = null, background = 0xeef1f4, shadowBox = 12, sunPos = [-7, 16, 11], fov = 36, exposure = 1.0, ortho = false } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+  const renderer = new THREE.WebGLRenderer({ canvas: canvas || undefined, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.6 : 1.8));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = exposure; renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -51,7 +51,7 @@ export function setup({ canvas = null, background = 0xeef1f4, shadowBox = 12, su
   Object.assign(sun.shadow.camera, { left: -shadowBox, right: shadowBox, top: shadowBox, bottom: -shadowBox, near: 1, far: 60 });
   sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.022; sun.shadow.radius = 3; scene.add(sun, sun.target);
   const labelR = new CSS2DRenderer(); labelR.domElement.className = 'lbls';
-  const orbit = new OrbitControls(cam, canvas || renderer.domElement);
+  const orbit = new OrbitControls(cam, renderer.domElement);
   orbit.enableDamping = true; orbit.dampingFactor = 0.09; orbit.maxPolarAngle = 1.53;
   return { renderer, scene, cam, sun, labelR, orbit, aniso: renderer.capabilities.getMaxAnisotropy() };
 }
@@ -274,7 +274,7 @@ export function labeller(parent) {
   const tags = [];
   return {
     tags,
-    add(name, pos, prio = 1) { const el = document.createElement('div'); el.className = 'tag'; el.textContent = name; const o = new CSS2DObject(el); o.position.copy(pos); parent.add(o); const t = { o, el, prio, name, on: true }; tags.push(t); return t; },
+    add(name, pos, prio = 1) { const el = document.createElement('div'); el.className = 'tag'; el.style.top = '0'; el.style.left = '0'; el.textContent = name; const o = new CSS2DObject(el); o.position.copy(pos); parent.add(o); const t = { o, el, prio, name, on: true }; tags.push(t); return t; },
     layout(cam, W, H, avoid = null, on = true, maxDist = 1e9) {
       const used = [], p = V();
       for (const t of tags.slice().sort((a, b) => a.prio - b.prio)) {
