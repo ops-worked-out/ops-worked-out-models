@@ -1,6 +1,8 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Case buffer: one aisle, a shuttle on every level</title>
+<meta name="description" content="Interactive 3D model from Ops, Worked Out S3E04: one DC-2 case buffer aisle, 60 m long, 17 levels, double-deep on both sides, a shuttle on every level and 2 lifts at the end. Synthetic DC-2 data.">
 <style>
+
 *{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#203348;font:14px system-ui;overflow:hidden}canvas{display:block}
 aside,footer{position:fixed;background:#fffffff0;z-index:1}aside{left:16px;top:16px;width:278px;padding:14px;border:1px solid #ced6df;border-radius:14px;box-shadow:0 5px 20px #263f5614}
 h1{font-size:19px;line-height:1.18;margin:0;letter-spacing:-.5px}p{white-space:nowrap;font-size:11.3px;color:#536479;margin:8px 0 13px}
@@ -12,10 +14,17 @@ header{display:flex;align-items:center;gap:11px}header img{border-radius:10px;wi
 header{margin-bottom:12px}button{font-size:11.7px}div span{width:50px}#isolate{background:#fff3dd;color:#88360f;border-color:#e8c388;width:100%;margin-top:7px}#isolate[aria-pressed=true]{background:#bc302c;color:white;border-color:#a12422}#views{display:grid;grid-template-columns:1fr 1fr}#visionLabel{width:108px}aside{max-height:calc(100dvh - 78px);overflow:auto}button:disabled{opacity:.56}
 @media(max-width:720px),(max-height:520px){aside{padding:8px;top:5px;left:5px;width:255px}header{margin-bottom:4px}div,section{margin-top:3px}button{height:28px;font-size:11px}#isolate{margin-top:4px}hr{margin:4px 0}#views{display:flex}#views button{padding:0 3px}}
 @media(max-width:530px) and (orientation:portrait){aside{width:calc(100% - 10px);max-width:280px}}
-header{margin-bottom:3px}header h1{font-size:16px}header img{width:46px;height:46px}p{margin:4px 0 10px;font-weight:600;color:#445c68}div span{width:67px}#liftmode button:first-child{flex:1.65}button{padding:0 4px;font-size:11.5px}select{font:600 12px system-ui;background:#eef2f6;border:1px solid #dce3ea;border-radius:7px;color:#203348;min-width:76px;height:32px;padding:0 6px}label{flex:1;font-size:12px;font-weight:600}#views{display:grid;grid-template-columns:1fr 1fr 1fr}#views button:nth-child(4){grid-column:span 2}
-@media(max-width:720px),(max-height:520px){header h1{font-size:13px}header img{width:36px;height:36px}p{margin:3px 0 4px}button,select{height:27px;font-size:11px}#views{gap:3px}div span{width:62px}aside{max-height:calc(100dvh - 71px)}}
+
+canvas{position:fixed;inset:0;z-index:0}
+aside,footer{z-index:2!important}
+.lbls{position:fixed!important;inset:0;margin:0!important;pointer-events:none;z-index:1}
+.lbls div.tag{display:block;margin:0;font:600 11.5px system-ui;color:#193653;background:#ffffffef;border:1px solid #acbac7;border-radius:8px;padding:3px 8px;white-space:nowrap;box-shadow:0 2px 6px #263f5614;transform:translateY(-14px)}
+#status{white-space:normal;min-height:2.5em;margin:0 0 8px;font-size:11.5px;color:#36506a}
+@media(max-width:720px),(max-height:520px){.lbls div.tag{font-size:10px;padding:2px 6px}#status{min-height:2.4em;margin:0 0 4px;font-size:10.5px}}
+select{flex:1;font:600 12px system-ui;height:34px;border:1px solid #dce3ea;border-radius:7px;background:#eef2f6;color:inherit}div label{font-size:12px;font-weight:600;white-space:nowrap}
 </style>
-<aside><header><img alt="" src="data:image/webp;base64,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"><h1>Case buffer: one aisle, a shuttle on every level</h1></header><p>17 levels · double-deep · 2 lifts</p><section><button id="play">Pause</button><button id="restart">Restart</button></section>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<aside><header><img alt="" src="data:image/webp;base64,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"><h1>Case buffer: one aisle, a shuttle on every level</h1></header><p>17 levels · double-deep · 2 lifts</p><p id="status" aria-live="polite"></p><section><button id="play">Pause</button><button id="restart">Restart</button></section>
 <section><button id="labels">Labels on</button><button id="reset">Reset view</button></section><hr>
 <div><span>Lift mode</span></div>
 <section id="liftmode"><button id="paired">Store and retrieve</button><button id="store">Store only</button></section>
@@ -25,434 +34,347 @@ header{margin-bottom:3px}header h1{font-size:16px}header img{width:46px;height:4
 <div><span>Speed</span><button id="slow">Slow</button><button id="normal">Normal</button></div>
 <hr><section id="views"><button id="section">Section</button><button id="lifts">Lifts</button><button id="side">Side</button><button id="loading">Tray loading</button><button id="fence">Fence</button></section></aside>
 <footer>Ops, Worked Out · S3E04 · Synthetic DC-2 data</footer>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
-import * as T from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-const V=T.Vector3,scene=new T.Scene(),cam=new T.OrthographicCamera(-10,10,10,-10,.01,240),r=new T.WebGLRenderer({antialias:true});
-document.body.append(r.domElement);r.setClearColor(0xf4f5f7);
-const orbit=new OrbitControls(cam,r.domElement);orbit.maxPolarAngle=Math.PI/2;orbit.minDistance=.65;orbit.maxDistance=160;orbit.minZoom=.28;orbit.maxZoom=22;
-const sun=new T.DirectionalLight(0xffffff,2);sun.position.set(-14,22,16);scene.add(sun,new T.HemisphereLight(0xffffff,0xe6e8eb,1.2));
-const frame=0xc9ced3,steel=0x8a939c,belt=0x3c4855,roller=0xb8bec5,orange=0xf07c1b,arm=0xd3d8dd,blue=0x2f6fd6,A=0xc9a27a,B=0xb58a5f,yellow=0xffc323,dark=0x2c343d,green=0x1fb37a,red=0xe5484d,tray=0x465360;
-const cube=new T.BoxGeometry(),cyl=new T.CylinderGeometry(.5,.5,1,15),d=new T.Object3D(),Y=new V(0,1,0),mats={},groups=new Map(),moving=new Map(),rack=[],meshMat=new T.MeshBasicMaterial({color:0x9caab3,transparent:true,opacity:.82,side:T.DoubleSide});
-const mat=c=>typeof c==='object'?c:mats[c]??=new T.MeshStandardMaterial({color:c,roughness:c===A||c===B?.8:.65,metalness:c===A||c===B?.02:.12});
-let dyn=false,bank=0,chunk=0;
-const paint=new T.Color(),neutral=new T.MeshStandardMaterial({roughness:.69,metalness:.09});
-function box(c,x,y,z,w,h,l,g=cube,q=null){
- const solid=typeof c==='number',key=[solid?'colour':c.uuid,g.id,bank,chunk].join('/'),map=dyn?moving:groups;
- let a=map.get(key);
- if(!a){a={g,b:bank,level:chunk,solid,n:0,parts:[],m:solid?neutral:c};map.set(key,a)}
- d.position.set(x,y,z);d.scale.set(w,h,l);d.quaternion.identity();if(q)d.quaternion.copy(q);d.updateMatrix();
- if(a.o){a.o.setMatrixAt(a.n,d.matrix);if(solid)a.o.setColorAt(a.n,paint.setHex(c));a.n++}
- else a.parts.push([d.matrix.clone(),c])
+// S3E04 case buffer: one aisle. 60 m, 17 levels, double-deep both sides (6,256 tray locations), a shuttle on every level, 2 lifts.
+// Synthetic DC-2 data. Everything is a pure function of time t since the last restart.
+import { THREE, setup, setAniso, materials, box, cyl, bake, boxes, rollers, fenceRun, fencePanel, cartonMats, person, labeller, floor, floorHatch, floorLine,
+  lamp, V, lerp, ease, clamp01, trap, mod, rng, isMobile } from '../assets/ow3d.js';
+
+const { renderer, scene, cam, sun, labelR, orbit, aniso } = setup({ background: 0xf4f5f7, shadowBox: 36, sunPos: [10, 26, 18] });
+setAniso(aniso); document.body.appendChild(renderer.domElement); document.body.appendChild(labelR.domElement);
+sun.position.set(38, 30, 22); sun.target.position.set(28, 0, 0); sun.shadow.camera.far = 90; sun.shadow.camera.updateProjectionMatrix();
+const M = materials();
+
+// ---------------------------------------------------------------- dimensions
+const SLOT = 0.65, NS = 92, LEN = NS * SLOT, LV = 17, PITCH = 0.6, Y0 = 0.36, AW = 0.8;   // rack faces at z = ±0.4
+const yL = (L) => Y0 + L * PITCH;                                       // tray seat height at level L
+const zD = (side, d) => side * (AW / 2 + 0.25 + d * 0.45);              // lane centre, depth 0 (front) or 1 (back)
+const xS = (s) => SLOT * (s + 0.5);
+const TR = { L: 0.6, W: 0.4, H: 0.06 }, X_BUF = -0.45, X_LIFT = -1.25, Y_BASE = 0.8, X_CONV = -7.5;
+const FILL = 0.9, rnd = (a, b, c) => { let h = (a * 73856093) ^ (b * 19349663) ^ (c * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const full0 = (L, side, s, d) => rnd(L * 4 + (side > 0 ? 2 : 0) + d, s, 7) < FILL;
+const caseDim = (k) => [0.42 + 0.12 * rnd(k, 1, 3), 0.16 + 0.15 * rnd(k, 2, 5), 0.3 + 0.06 * rnd(k, 3, 9)];   // x, y, z of the case on a tray
+
+// ---------------------------------------------------------------- floor
+floor(scene, -12, LEN + 4, -5, 6, (g, X, Y, ppm, w, h) => {
+  floorLine(g, X, Y, ppm, -12, 2.6, LEN + 3, 2.6); floorLine(g, X, Y, ppm, -12, -2.6, LEN + 3, -2.6);
+  floorHatch(g, X, Y, ppm, w, h, -3.3, -2.35, -3.15, 2.35); floorHatch(g, X, Y, ppm, w, h, -2.7, 2.45, -1.6, 3.1);
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `bold ${0.32 * ppm}px Inter, Arial`; g.textAlign = 'center';
+  for (const x of [8, 30, 52]) g.fillText('KEEP OUT · AISLE RUNS UNATTENDED', X(x), Y(3.4));
+}, { ppm: isMobile ? 18 : 26 });
+
+// ---------------------------------------------------------------- racks: each side its own group so the near one can be faded
+const sideMats = (side) => ({ up: M.blueD.clone(), beam: M.orange.clone(), rail: M.galv.clone(), tray: M.tray.clone(), ctn: cartonMats(side > 0 ? '#c49a6c' : '#bf9466', side > 0 ? 11 : 17) });
+const SIDES = [-1, 1].map((side) => {
+  const g = new THREE.Group(), mt = sideMats(side); scene.add(g);
+  const nUp = Math.round(LEN / (2 * SLOT)) + 1, up = boxes(nUp * 2, mt.up, g); up.begin();
+  for (let k = 0; k < nUp; k++) for (const z of [side * AW / 2, side * (AW / 2 + 0.95)]) up.put(k * 2 * SLOT, (yL(LV - 1) + 0.55) / 2, z, 0, 0.08, yL(LV - 1) + 0.55, 0.06);
+  up.end();
+  const rails = boxes(LV * 6 + 4, mt.rail, g), beams = boxes(LV * 2 + 2, mt.beam, g); rails.begin(); beams.begin();
+  for (let L = 0; L < LV; L++) {
+    const y = yL(L);
+    for (const z of [0.47, 0.83, 0.92, 1.28]) rails.put(LEN / 2, y - 0.02, side * z, 0, LEN, 0.04, 0.04);
+    rails.put(LEN / 2 - 0.4, y - 0.07, side * (AW / 2 - 0.03), 0, LEN + 0.8, 0.06, 0.05);      // shuttle running rail, out to the transfer
+    beams.put(LEN / 2, y - 0.08, side * (AW / 2 + 0.04), 0, LEN, 0.07, 0.04);
+  }
+  for (const y of [0.04, yL(LV - 1) + 0.55]) beams.put(LEN / 2, y, side * (AW / 2 + 0.47), 0, LEN, 0.06, 0.98);
+  rails.end(); beams.end();
+  // trays and cases: base pattern 90% full
+  const idx = new Map(); let n = 0;
+  const trays = new THREE.InstancedMesh(new THREE.BoxGeometry(TR.L, TR.H, TR.W), mt.tray, NS * LV * 2);
+  const ctns = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mt.ctn, NS * LV * 2);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = V(), sc = V();
+  for (let L = 0; L < LV; L++) for (let s = 0; s < NS; s++) for (let d = 0; d < 2; d++) {
+    const key = (L * NS + s) * 2 + d, [cx, cy, cz] = caseDim(key * 2 + (side > 0 ? 1 : 0));
+    m4.compose(p.set(xS(s), yL(L) + TR.H / 2, zD(side, d)), q, sc.set(1, 1, 1)); trays.setMatrixAt(n, m4);
+    m4.compose(p.set(xS(s), yL(L) + TR.H + cy / 2, zD(side, d)), q, sc.set(cx, cy, cz)); ctns.setMatrixAt(n, m4);
+    idx.set(key, { n, on: full0(L, side, s, d), mt: [trays.instanceMatrix.array.slice(n * 16, n * 16 + 16), ctns.instanceMatrix.array.slice(n * 16, n * 16 + 16)] }); n++;
+  }
+  trays.count = ctns.count = n; trays.castShadow = ctns.castShadow = true; trays.receiveShadow = ctns.receiveShadow = true; g.add(trays, ctns);
+  const ZERO = new Float32Array(16);
+  const show = (key, on) => { const r = idx.get(key); trays.instanceMatrix.array.set(on ? r.mt[0] : ZERO, r.n * 16); ctns.instanceMatrix.array.set(on ? r.mt[1] : ZERO, r.n * 16); };
+  for (const k of idx.keys()) show(k, idx.get(k).on);
+  return { side, g, mt, idx, show, trays, ctns, shown: new Map() };
+});
+const sideOf = (side) => SIDES[side > 0 ? 1 : 0];
+
+// ---------------------------------------------------------------- lifts, level transfers, conveyors (static parts)
+const S = new THREE.Group(); scene.add(S); const RL = [];
+for (const side of [-1, 1]) {
+  const zc = side * 0.875;
+  for (const dz of [-0.55, 0.55]) for (const dx of [-0.42, 0.42]) box(0.1, yL(LV - 1) + 1.0, 0.1, M.grey, X_LIFT + dx, (yL(LV - 1) + 1.0) / 2, zc + dz, S);
+  box(0.94, 0.1, 1.2, M.grey, X_LIFT, yL(LV - 1) + 1.0, zc, S); box(0.5, 0.35, 0.4, M.motor, X_LIFT, yL(LV - 1) + 1.25, zc, S); cyl(0.12, 0.12, 0.4, M.motor, X_LIFT + 0.35, yL(LV - 1) + 1.25, zc, S, 'x', 16);
+  box(0.03, yL(LV - 1) + 0.9, 0.06, M.black, X_LIFT - 0.4, (yL(LV - 1) + 0.9) / 2 + 0.1, zc, S);
+  for (let L = 0; L < LV; L++) for (const d of [0, 1]) {                     // level transfer conveyors, in (front) and out (back)
+    const y = yL(L) - 0.02, z = zD(side, d);
+    for (const k of [-1, 1]) box(0.62, 0.05, 0.03, M.ink, X_BUF, y - 0.03, z + k * 0.21, S);
+    for (let i = 0; i < 6; i++) RL.push([X_BUF - 0.25 + i * 0.1, y, z, 0.4, 'z', 0.018]);
+  }
+  // infeed (front lane) and outfeed (back lane) at the lift base
+  for (const d of [0, 1]) {
+    const z = zD(side, d);
+    for (const k of [-1, 1]) box(Math.abs(X_CONV - X_LIFT) + 0.5, 0.1, 0.035, M.ink, (X_CONV + X_LIFT) / 2 - 0.25, Y_BASE - 0.07, z + k * 0.22, S);
+    for (let x = X_CONV - 0.3; x < X_LIFT - 0.45; x += 0.1) RL.push([x, Y_BASE - 0.02, z, 0.42, 'z', 0.022]);
+    for (let x = X_CONV - 0.2; x < X_LIFT; x += 1.3) for (const k of [-1, 1]) box(0.045, Y_BASE - 0.1, 0.045, M.steel, x, (Y_BASE - 0.1) / 2, z + k * 0.2, S);
+  }
 }
-function flush(map){
- for(let a of map.values()){
- if(!a.o){
- let o=a.o=new T.InstancedMesh(a.g,a.m,map===moving?(a.b===0?640:220):a.parts.length);
- scene.add(o);
- for(let [v,c] of a.parts){o.setMatrixAt(a.n,v);if(a.solid)o.setColorAt(a.n,paint.setHex(c));a.n++}
- a.parts=null;
- if(map===moving){o.frustumCulled=false;o.instanceMatrix.setUsage(T.DynamicDrawUsage);if(o.instanceColor)o.instanceColor.setUsage(T.DynamicDrawUsage)}else o.computeBoundingSphere()
- }
- if(a.n>a.o.instanceMatrix.count)throw Error('Instance allocation exceeded');
- a.o.count=a.n;a.o.instanceMatrix.needsUpdate=true;if(a.o.instanceColor)a.o.instanceColor.needsUpdate=true;a.n=0
- }}
-const rot=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z)),rz=rot(Math.PI/2,0,0),rx=rot(0,0,Math.PI/2);
-const rod=(c,a,b,w,h=w,g=cube)=>{let v=b.clone().sub(a),p=a.clone().lerp(b,.5);box(c,p.x,p.y,p.z,w,v.length(),h,g,new T.Quaternion().setFromUnitVectors(Y,v.normalize()))};
-const sides=[-1,1],cl=u=>Math.min(1,Math.max(0,u)),ease=u=>(u=cl(u),u*u*(3-2*u)),mod=(a,b=44)=>((a%b)+b)%b,mix=(a,b,t)=>a+(b-a)*t;
-box(0xe6e8eb,28,-.09,-19,380,.18,380);
-const grid=new T.GridHelper(220,220,0xd5d9de,0xd5d9de);grid.material.transparent=true;grid.material.opacity=.45;grid.position.y=.002;scene.add(grid);
-const cloth=document.createElement('canvas');cloth.width=cloth.height=64;let pen=cloth.getContext('2d');pen.fillStyle='#fff';pen.fillRect(0,0,4,64);pen.fillRect(0,0,64,3);
-const net=new T.CanvasTexture(cloth);net.wrapS=net.wrapT=T.RepeatWrapping;
-const fabrics=new Map();
-const P=(x,y,z)=>new V(x,y,z),J=0x627283,light=0xf7fafb,ink=0x223143;
-const mint=new T.MeshBasicMaterial({color:0x1ee3c4}),glow=c=>new T.MeshBasicMaterial({color:c}),lit=[glow(0x19ec87),glow(0xffbc25),glow(0xff3029)];
-function post(x,z,h=2.2){
- box(yellow,x,h/2,z,.073,h,.073);box(dark,x,h+.009,z,.078,.018,.078);box(steel,x,.04,z,.16,.08,.16)
+rollers(RL, M.galv, S);
+// fence: front end with an interlocked gate, both long sides, rear end
+const fenceG = new THREE.Group(); scene.add(fenceG);
+const FZ = 2.35, FX0 = -3.2;
+for (const sg of [-1, 1]) {                                                // front fence: openings where the conveyors pass, headers over them
+  fenceRun(fenceG, M, FX0, sg * FZ, FX0, sg * 1.4, { h: 2.2 }); fencePanel(fenceG, M, FX0, sg * 1.4, FX0, sg * 0.36, { y0: 1.3, y1: 2.2 });
+  fencePanel(fenceG, M, FX0, sg * 1.4, FX0, sg * 0.36, { y0: 0.09, y1: 0.55 });
+  for (const z of [0.36, 1.4]) box(0.065, 2.3, 0.065, M.yellow, FX0, 1.15, sg * z, fenceG);
 }
-function mesh(x,z,L,along,base=.09,top=2.15,gate=false){
- let h=top-base,n=Math.ceil(L/1.57),w=L/n;
- function part(c,u,y,b,k,l){box(c,x+(along?u:0),y,z+(along?0:u),along?b:l,k,along?l:b)}
- for(let i=0;i<n;i++){
- let u=w*(i+.5);
- if(i)post(x+(along?i*w:0),z+(along?0:i*w));
- let key=w+' '+h,f=fabrics.get(key);
- if(!f){f=meshMat.clone();f.depthWrite=false;f.map=net.clone();f.map.repeat.set(w*17,h*14);f.map.needsUpdate=true;fabrics.set(key,f)}
- part(f,u,base+h/2,w-.05,h-.035,.004);
- for(let y of [base,top])part(gate?yellow:steel,u,y,w-.05,.036,.04);
- for(let j of sides)part(gate?yellow:steel,u+j*(w/2-.054),base+h/2,.036,h,.038)
- }}
-const LX=-1.23,SX=-.405,F=-2.32,I=.88,O=.28,R=1.12,Q=-7.55,D=-5.18;
-const level=l=>O+.6*l,slot=b=>(b+.5)*2/3,H=[5,13,8,10,3,15,6,12];
-const side=n=>mod(n,2)===0?1:-1,job=n=>mod(n,8),target=n=>H[job(n)],pitch=32;
-let only=false,near=false,guard=false,highlight=-1,view='section',slow=false,playing=true,labelsOn=true;
-const paired=n=>!only||[2,7].includes(job(n));
-function location(n,k){
- let i=job(n),b=3+mod(13*k+4*i+Math.floor(k/3),39),rear=(i+k)%3===1,j=(i+k)%2?1:-1;
- return {b,j,rear,z:j*(rear?1.30:.85),x:slot(b)}
+fencePanel(fenceG, M, FX0, -0.36, FX0, 0.36, { y1: 2.2 });
+fenceRun(fenceG, M, FX0, FZ, -2.7, FZ, { h: 2.2 }); fenceRun(fenceG, M, -1.6, FZ, LEN + 1, FZ, { max: 2.6, h: 2.2 });
+fenceRun(fenceG, M, FX0, -FZ, LEN + 1, -FZ, { max: 2.6, h: 2.2 }); fenceRun(fenceG, M, LEN + 1, -FZ, LEN + 1, FZ, { h: 2.2 });
+const gate = new THREE.Group(); gate.position.set(-2.68, 0, FZ); fenceG.add(gate); fencePanel(gate, M, 0, 0, 1.06, 0, { y1: 2.1 });
+box(0.065, 2.3, 0.065, M.yellow, -1.6, 1.15, FZ, fenceG);
+box(0.1, 0.26, 0.18, M.yellow, -1.5, 1.25, FZ + 0.1, fenceG); box(0.05, 0.1, 0.08, M.red, -1.5, 1.3, FZ + 0.2, fenceG);
+box(0.16, 0.34, 0.26, M.ink, FX0 - 0.1, 1.4, 1.85, fenceG); cyl(0.05, 0.05, 0.05, M.red, FX0 - 0.2, 1.42, 1.85, fenceG, 'x', 16);
+const gateLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.08, 16), lamp(0x1fb37a)); gateLamp.position.set(-1.5, 1.46, FZ + 0.1); scene.add(gateLamp); gateLamp.material.emissiveIntensity = 1.6;
+bake(S);
+
+// ---------------------------------------------------------------- moving parts
+const lifts = [-1, 1].map((side) => {
+  const g = new THREE.Group(); scene.add(g);
+  box(0.82, 0.06, 1.12, M.ink, 0, -0.06, 0, g); for (const k of [-1, 1]) box(0.06, 0.3, 1.12, M.orange, k * 0.42, 0.06, 0, g); box(0.2, 0.14, 0.4, M.motor, -0.2, -0.16, 0, g);
+  for (let i = 0; i < 7; i++) for (const d of [-0.225, 0.225]) cyl(0.018, 0.018, 0.4, M.galv, -0.3 + i * 0.1, -0.02, d, g, 'z', 10);
+  bake(g); g.position.set(X_LIFT, Y_BASE, side * 0.875); return g;
+});
+const shuttles = []; const hiMat = M.mint;
+for (let L = 0; L < LV; L++) {
+  const g = new THREE.Group(), arm = new THREE.Group(); scene.add(g); g.add(arm);
+  box(0.74, 0.12, 0.66, M.white, 0, 0.0, 0, g, { round: 0.02 }); const lid = box(0.6, 0.02, 0.5, M.orange, 0, 0.07, 0, g);
+  for (const k of [-1, 1]) box(0.7, 0.03, 0.05, M.dark, 0, -0.05, k * 0.36, g);
+  for (const k of [-1, 1]) box(0.02, 0.06, 0.95, M.yellow, k * 0.33, 0.09, 0, arm);                  // telescopic arms, slide along z
+  const fingers = []; for (const k of [-1, 1]) for (const e of [-1, 1]) { const f = box(0.04, 0.05, 0.02, M.yellow, k * 0.31, 0.09, e * 0.47, arm); fingers.push(f); }
+  shuttles.push({ g, arm, lid, L });
 }
-const vacancies=new Set(),hole=(l,j,b,k)=>[l,j,b,k].join('/');
-for(let n=0;n<8;n++)for(let k=0;k<34;k++){
- let {b,j,rear}=location(n,k);
- vacancies.add(hole(target(n),j,b,0));if(rear)vacancies.add(hole(target(n),j,b,1))
+const dynT = boxes(120, M.tray, scene, new THREE.BoxGeometry(TR.L, TR.H, TR.W)), dynC = boxes(120, cartonMats('#c9a070', 29), scene);
+const hiStrip = new THREE.Mesh(new THREE.BoxGeometry(LEN + 0.9, 0.02, 0.06), M.mint); hiStrip.visible = false; scene.add(hiStrip);
+
+// ---------------------------------------------------------------- schedule (pure functions of t)
+let C = 14.8, PAIRED = true;                                              // lift cycle: store and retrieve, or store only
+const liftT = (y) => trap(Math.max(0.01, Math.abs(y - Y_BASE)), 6, 6);
+const XFER = 1.6;
+const levelOf = (n, j) => mod(7 * n + (j ? 12 : 0), LV);
+const cycleStart = (n, j) => n * C + j * C / 2;
+function liftY(n, j, t) {                                                  // carriage height during cycle n
+  const ph = liftPhases(n, j), yl = yL(ph.L), sg = Math.sign(yl - Y_BASE);
+  if (t < ph.ta) return Y_BASE; if (t < ph.tl) return Y_BASE + sg * ph.tr.s(t - ph.ta); if (t < ph.td) return yl; if (t < ph.te) return yl - sg * ph.tr.s(t - ph.td); return Y_BASE;
 }
-let seed=404;
-function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-while(vacancies.size<612){
- let b=Math.floor(rand()*89)+1;
- vacancies.add(hole(Math.floor(rand()*17),rand()<.5?1:-1,b,rand()<.5?1:0))
+function liftPhases(n, j) {                                                // phase times of cycle n of lift j
+  const L = levelOf(n, j), T0 = cycleStart(n, j), base = PAIRED ? 2 * XFER : XFER, tr = liftT(yL(L));
+  const ta = T0 + base, tl = ta + tr.T, tlev = PAIRED ? 2 * XFER : XFER, td = tl + tlev;
+  return { L, T0, ta, tl, td, te: td + tr.T, tr, n, j };
 }
-function size(n){return [.427+mod(n*37,137)*.001,.223+mod(41*n,97)*.001,.251+mod(17*n,101)*.001]}
-function carton(x,y,z,n){
- let [w,h,l]=size(n);
- box(n%2?B:A,x,y+h/2,z,w,h,l);
- box(0xd6b893,x,y+h+.0005,z,w-.004,.001,.031)
+const rackKey = (L, sl) => ((L * NS + sl.s) * 2 + sl.d) * 2 + (sl.side > 0 ? 1 : 0);
+const shT = (d) => trap(Math.max(0.01, d), 4, 2);
+const ARM = 1.2;                                                           // extend or retract the arms
+// the slot a visit works on: filled, reachable (depth 1, or depth 0 empty in front of a depth-1 tray)
+function slotFor(L, n, j) {
+  for (let i = 0; i < 400; i++) {
+    const s = Math.floor(rnd(L, n * 3 + j, i) * NS), side = rnd(L, n, i + 9) < 0.5 ? -1 : 1, d = rnd(n, L, i + 4) < 0.35 ? 1 : 0;
+    if (!full0(L, side, s, d)) continue; if (d === 1 && full0(L, side, s, 0)) continue;
+    return { s, side, d };
+  }
+  return { s: 5, side: 1, d: 0 };
 }
-function base(x,y,z){
- box(tray,x,y+.03,z,.609,.06,.404);
- for(let j of sides)box(dark,x+j*.286,y+.018,z,.016,.034,.406)
+// store-only: each level fills its empty, reachable slots in order (back lane first)
+const EMPTY = []; for (let L = 0; L < LV; L++) { const e = []; for (let s = 0; s < NS; s++) for (const side of [-1, 1]) { if (!full0(L, side, s, 1) && !full0(L, side, s, 0)) e.push({ s, side, d: 1 }); if (!full0(L, side, s, 0)) e.push({ s, side, d: 0 }); } e.sort((a, b) => rnd(L, a.s, a.side + 3) - rnd(L, b.s, b.side + 3)); EMPTY.push(e); }
+// visits to level L: cycles n with levelOf(n, j) = L. 7n ≡ L - c (mod 17), 7⁻¹ = 5.
+const visitN = (L, j, k) => mod(5 * (L - (j ? 12 : 0)), LV) + LV * k;
+function visitsAround(L, t) {
+  const out = [];
+  for (const j of [0, 1]) { const k0 = Math.floor((t - j * C / 2) / (LV * C)); for (let k = k0 - 1; k <= k0 + 1; k++) { const n = visitN(L, j, k); if (n >= 0) out.push(liftPhases(n, j)); } }
+  return out.sort((a, b) => a.tl - b.tl);
 }
-function load(x,y,z,n){base(x,y,z);carton(x,y+.06,z,n)}
-for(let l=0;l<17;l++){
- let y=level(l);chunk=l;
- for(let j of sides){
- bank=j===1?1:2;
- for(let b=0;b<=90;b+=3)for(let v of [.564,1.575])box(0x3679da,b*2/3,y+.021,j*v,.047,.60,.059);
- for(let v of [.625,1.076,1.52])box(0xf59e0b,30,y-.078,j*v,60,.079,.073);
- for(let b=0;b<90;b++){
- let x=slot(b);
- for(let k of sides)box(steel,x+.282*k,y-.019,j*1.075,.034,.038,.913);
- for(let k=0;k<2;k++)if(!vacancies.has(hole(l,j,b,k)))load(x,y,j*(.85+.45*k),b*7+l*89+k*17+(j>0?13:0))
- }
- bank=3;
- box(steel,29.564,y-.15,j*.43,60.872,.04,.041);
- box(J,29.564,y-.18,j*.452,60.872,.024,.046);
- bank=4;
- for(let k of sides)box(frame,SX+k*.279,y-.033,j*R,.041,.066,.656);
- for(let k=-3;k<=3;k++)box(roller,SX+k*.08,y-.022,j*R,.044,.445,.044,cyl,rz);
- box(steel,SX,y-.094,j*1.416,.736,.131,.056);
- box(orange,SX,y-.067,j*.825,.665,.049,.038)
- }}
-bank=chunk=0;
-for(let j of sides){
- let z=j*R;
- for(let k of sides){
- let u=LX+k*.362;
- box(orange,u,5.14,z+j*.371,.093,10.28,.108);
- box(steel,u,5.14,z+j*.302,.043,10.28,.034);
- box(J,u,5.14,z+j*.436,.028,10.28,.026);
- box(steel,u,.057,z+j*.371,.195,.114,.186);
- box(J,u,10.401,z+j*.371,.197,.113,.197,cyl,rz);
- box(frame,u,10.401,z+j*.371,.108,.139,.108,cyl,rz)
- }
- box(steel,LX,10.29,z+j*.371,.88,.121,.173);box(orange,LX,10.462,z+j*.371,.337,.228,.263);
- box(steel,SX,5.1,j*1.53,.074,10.2,.075);
- // Offset each trip history to keep both visible in the oblique lift view.
- box(ink,LX-.708,6.18,z+j*.408,.363,6.36,.063);
- for(let y of [3.04,9.32])box(steel,LX-.492,y,z+j*.408,.326,.061,.06)
+function shuttleJobs(ph) {                                                 // the shuttle's work for one lift visit
+  const L = ph.L, sl = PAIRED ? slotFor(L, ph.n, ph.j) : EMPTY[L][mod(storesBefore(L, ph), EMPTY[L].length)];
+  const tr = shT(xS(sl.s) - X_BUF), sideL = ph.j ? 1 : -1, jobs = [];
+  if (PAIRED) {                                                            // fetch the out tray before the lift arrives
+    const end = ph.tl + XFER - 0.2, st = end - (2 * tr.T + 4 * ARM);
+    jobs.push({ kind: 'pre', st, end, tr, sl, sideL });
+  }
+  const st2 = ph.tl + XFER + 0.1; jobs.push({ kind: 'post', st: st2, end: st2 + 2 * tr.T + 4 * ARM, tr, sl, sideL });
+  return jobs;
 }
-function beltLine(x,X,z,y,w=.65){
- let length=X-x,mid=(x+X)/2;box(belt,mid,y-.043,z,length,.086,w-.061);
- for(let j of sides){
- box(steel,mid,y-.061,z+j*(w/2-.019),length,.112,.038);
- box(frame,mid,y-.012,z+j*(w/2-.019),length,.012,.04)
- }}
-function legs(x,z,y,w=.65){
- for(let j of sides){
- let v=z+j*(w/2-.036);
- box(steel,x,(y-.072)/2,v,.052,y-.072,.05);box(dark,x,.021,v,.105,.042,.108)
- }
- box(steel,x,.115,z,.041,.046,w-.066)
+function storesBefore(L, ph) {                                             // store-only: visits to L that started before this one
+  let cnt = 0; for (const j of [0, 1]) for (let k = 0; ; k++) { const n = visitN(L, j, k); if (cycleStart(n, j) >= ph.T0) break; cnt++; }
+  return cnt;
 }
-function hood(x,z,y,w){
- box(frame,x-.94,y,z,1.88,.073,w+.11);box(steel,x-1.88,y/2,z,.07,y,w+.11);
- for(let j of sides)box(frame,x-.94,y/2,z+j*(w/2+.026),1.88,y,.052)
+// shuttle state at t: x, arm offset (z), carried case key, and the slot it holds empty
+function shuttleAt(L, t) {
+  const st = { x: X_BUF, arm: 0, carry: null, empty: [], bufIn: {}, bufOut: {} };
+  for (const ph of visitsAround(L, t)) {
+    for (const jb of shuttleJobs(ph)) {
+      const keyIn = `${ph.n}-${ph.j}-in`, keyOut = `${ph.n}-${ph.j}-out`, slotKey = (L * NS + jb.sl.s) * 2 + jb.sl.d;
+      const zs = jb.sl.side * (0.25 + jb.sl.d * 0.45), zIn = jb.sideL * 0.25, zOut = jb.sideL * 0.7, x1 = xS(jb.sl.s), T = jb.tr.T, ck = rackKey(L, jb.sl);
+      if (jb.kind === 'pre') {
+        if (PAIRED && t >= jb.st + T + ARM && t < Infinity) st.empty.push({ key: slotKey, side: jb.sl.side, until: null, from: jb.st + T + ARM, ph });
+        if (t < jb.st || t >= jb.end) continue;
+        const u = t - jb.st;
+        if (u < T) { st.x = X_BUF + jb.tr.s(u); }
+        else if (u < T + 2 * ARM) { st.x = x1; const e = u - T; st.arm = zs * (e < ARM ? ease(e / ARM) : 1 - ease((e - ARM) / ARM)); if (e >= ARM) st.carry = { case: ck, z: st.arm }; else st.carry = null; }
+        else if (u < 2 * T + 2 * ARM) { st.x = x1 - jb.tr.s(u - T - 2 * ARM); st.carry = { case: ck, z: 0 }; }
+        else { st.x = X_BUF; const e = u - 2 * T - 2 * ARM; st.arm = zOut * (e < ARM ? ease(e / ARM) : 1 - ease((e - ARM) / ARM)); if (e < ARM) st.carry = { case: ck, z: st.arm }; }
+      } else {
+        if (t < jb.st || t >= jb.end) continue;
+        const u = t - jb.st;
+        if (u < 2 * ARM) { st.x = X_BUF; st.arm = zIn * (u < ARM ? ease(u / ARM) : 1 - ease((u - ARM) / ARM)); if (u >= ARM) st.carry = { case: 'in' + keyIn, z: st.arm }; }
+        else if (u < 2 * ARM + T) { st.x = X_BUF + jb.tr.s(u - 2 * ARM); st.carry = { case: 'in' + keyIn, z: 0 }; }
+        else if (u < 4 * ARM + T) { st.x = x1; const e = u - 2 * ARM - T; st.arm = zs * (e < ARM ? ease(e / ARM) : 1 - ease((e - ARM) / ARM)); if (e < ARM) st.carry = { case: 'in' + keyIn, z: st.arm }; }
+        else { st.x = x1 - jb.tr.s(u - 4 * ARM - T); }
+      }
+    }
+  }
+  return st;
 }
-for(let j of sides){
- beltLine(-12.05,LX-.403,j*R,O);
- beltLine(D+.334,LX-.403,j*R,I);
- for(let x of [-11.53,-9.45,-7.67,-6.1])legs(x,j*R,O);
- for(let x of [-4.68,-3.43,-1.86])legs(x,j*R,I);
- hood(-10.28,j*R,.775,.686)
+
+// ---------------------------------------------------------------- per-frame pose
+const tmpEmpty = new Set();
+function caseKeyNum(k) { if (typeof k === 'number') return k; let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
+function putTray(x, y, z, key) { dynT.put(x, y + TR.H / 2, z); const [cx, cy, cz] = caseDim(caseKeyNum(key)); dynC.put(x, y + TR.H + cy / 2, z, 0, cx, cy, cz); }
+let hiLevel = -1;
+function pose(t) {
+  dynT.begin(); dynC.begin(); tmpEmpty.clear();
+  const filled = new Map();                                                 // store-only: slots filled so far
+  // lifts and the trays they carry
+  const V_CONV = 0.6, X_HEAD = X_LIFT - 0.9, D_IN = (X_HEAD - X_CONV + 0.4) / V_CONV;
+  for (const j of [0, 1]) {
+    const side = j ? 1 : -1, zi = zD(side, 0), zo = zD(side, 1), n = Math.max(0, Math.floor((t - j * C / 2) / C));
+    const y = liftY(n, j, t); lifts[j].position.y = y;
+    for (let m = n - 2; m <= n + 1; m++) {
+      if (m < 0) continue;
+      const ph = liftPhases(m, j), tIn = ph.T0 + (PAIRED ? XFER : 0), kin = 'in' + m + '-' + j;
+      // in tray: rides the infeed, onto the carriage, up, onto the level transfer
+      if (t >= tIn - D_IN && t < tIn) putTray(X_HEAD - V_CONV * (tIn - t), Y_BASE, zi, kin);
+      else if (t >= tIn && t < tIn + XFER) putTray(lerp(X_HEAD, X_LIFT, ease((t - tIn) / XFER)), Y_BASE, zi, kin);
+      else if (t >= tIn + XFER && t < ph.tl) putTray(X_LIFT, liftY(m, j, t), zi, kin);
+      else if (t >= ph.tl && t < ph.tl + XFER) putTray(lerp(X_LIFT, X_BUF, ease((t - ph.tl) / XFER)), yL(ph.L), zi, kin);
+      if (!PAIRED) continue;
+      // out tray: off the level transfer, down, off at the start of the next cycle, away on the outfeed
+      const ko = rackKey(ph.L, slotFor(ph.L, ph.n, ph.j)), nx = ph.T0 + C;
+      if (t >= ph.tl + XFER && t < ph.td) putTray(lerp(X_BUF, X_LIFT, ease((t - ph.tl - XFER) / XFER)), yL(ph.L), zo, ko);
+      else if (t >= ph.td && t < nx) putTray(X_LIFT, liftY(m, j, t), zo, ko);
+      else if (t >= nx && t < nx + XFER) putTray(lerp(X_LIFT, X_HEAD, ease((t - nx) / XFER)), Y_BASE, zo, ko);
+      else if (t >= nx + XFER) { const x = X_HEAD - V_CONV * (t - nx - XFER); if (x > X_CONV - 0.4) putTray(x, Y_BASE, zo, ko); }
+    }
+    for (let m = n - 8; m < n - 2; m++) { if (m < 0 || !PAIRED) continue; const ph = liftPhases(m, j), nx = ph.T0 + C, x = X_HEAD - V_CONV * (t - nx - XFER); if (x > X_CONV - 0.4) putTray(x, Y_BASE, zo, rackKey(ph.L, slotFor(ph.L, ph.n, ph.j))); }
+  }
+  // shuttles, level transfers, slot changes
+  for (let L = 0; L < LV; L++) {
+    const st = shuttleAt(L, t), sh = shuttles[L], y = yL(L);
+    sh.g.position.set(st.x, y - 0.02, 0); sh.arm.position.z = st.arm; sh.lid.material = L === hiLevel ? hiMat : M.orange;
+    if (st.carry) putTray(st.x, y + 0.03, st.carry.z, st.carry.case);
+    for (const e of st.empty) { const ph = e.ph, jbs = shuttleJobs(ph), post = jbs.find((q) => q.kind === 'post'); const back = post.st + 3 * ARM + post.tr.T; if (t >= e.from && t < back) tmpEmpty.add(`${e.side}|${e.key}`); }
+    // level transfer contents
+    for (const ph of visitsAround(L, t)) {
+      const side = ph.j ? 1 : -1, jbs = shuttleJobs(ph), post = jbs.find((q) => q.kind === 'post'), pre = jbs.find((q) => q.kind === 'pre'), key = `${ph.n}-${ph.j}`;
+      if (t >= ph.tl + XFER && t < post.st + ARM) putTray(X_BUF, y, zD(side, 0), 'in' + key + '-in');
+      if (pre && t >= pre.end - ARM && t < ph.tl + XFER) putTray(X_BUF, y, zD(side, 1), rackKey(L, pre.sl));
+    }
+  }
+  // store-only: show stores completed so far at each level
+  if (!PAIRED) for (let L = 0; L < LV; L++) {
+    let cnt = 0; for (const j of [0, 1]) for (let k = 0; ; k++) { const n = visitN(L, j, k), ph = liftPhases(n, j); const post = shuttleJobs(ph)[0]; if (post.st + 3 * ARM + post.tr.T > t) break; cnt++; }
+    const E = EMPTY[L]; for (let i = 0; i < Math.min(cnt, E.length); i++) filled.set(`${E[i].side}|${(L * NS + E[i].s) * 2 + E[i].d}`, true);
+  }
+  // apply slot visibility changes
+  for (const S2 of SIDES) {
+    let dirty = false;
+    for (const [k, was] of S2.shown) { const want = tmpEmpty.has(`${S2.side}|${k}`) ? false : filled.has(`${S2.side}|${k}`) ? true : S2.idx.get(k).on; if (want !== was) { S2.show(k, want); dirty = true; } if (want === S2.idx.get(k).on) S2.shown.delete(k); else S2.shown.set(k, want); }
+    for (const id of tmpEmpty) { const [sd, k] = id.split('|'); if (+sd !== S2.side) continue; const key = +k; if (!S2.shown.has(key)) { S2.show(key, false); S2.shown.set(key, false); dirty = true; } }
+    for (const id of filled.keys()) { const [sd, k] = id.split('|'); if (+sd !== S2.side) continue; const key = +k; if (!S2.shown.has(key)) { S2.show(key, true); S2.shown.set(key, true); dirty = true; } }
+    if (dirty) { S2.trays.instanceMatrix.needsUpdate = true; S2.ctns.instanceMatrix.needsUpdate = true; }
+  }
+  dynT.end(); dynC.end();
 }
-beltLine(-12.05,D-.334,0,I);
-beltLine(-12.05,Q+.345,.749,I+.06,.548);
-hood(-10.28,.369,1.55,1.475);
-for(let x of [-9.74,-8.42,-7.32,-5.95])legs(x,0,I);
-for(let x of [-9.74,-8.42,-7.32]){
- box(steel,x,.773,.628,.065,.063,.832);
- box(steel,x,.42,.49,.059,.84,.058);
- box(ink,x,.022,.49,.13,.044,.125)
-}
-box(steel,Q,I+.03,.395,.67,.06,.157);
-for(let j of sides){
- box(steel,Q+j*.407,1.13,1.54,.074,.089,.96);
- box(steel,Q+j*.407,.544,1.898,.079,1.088,.079);
- box(dark,Q+j*.407,.025,1.898,.18,.05,.18)
-}
-box(frame,Q,1.13,1.779,.93,.201,.221);
-box(orange,Q,1.13,1.957,.255,.231,.192);
-box(steel,D,I-.118,0,.665,.133,2.86);
-for(let k=-15;k<=15;k++)box(roller,D,I-.041,k*.09,.082,.644,.082,cyl,rx);
-for(let x of [D-.282,D+.282])for(let j of sides)box(steel,x,.395,j*.58,.049,.79,.048);
-const gap=.402;
-mesh(F,-.718,1.436,false,.09,2.12,true);
-for(let j of sides){
- let z=j*R;
- post(F,j*.718);post(F,j*1.522);post(F,j*2.31);
- mesh(F,z-gap,2*gap,false,1.405,2.13);
- mesh(F,j===1?1.522:-2.31,.788,false);
- box(yellow,F,1.396,z,.086,.057,.81);
- box(steel,F,.764,z,.074,.049,.787);
- for(let k of sides)box(dark,F,.725,z+k*.361,.077,1.338,.039);
-}
-box(dark,F-.069,1.51,-.718,.106,.261,.169);
-box(yellow,F-.126,1.51,-.718,.017,.19,.126);
-box(red,F-.105,1.506,-.605,.053,.042,.179);
-box(J,F-.075,1.506,-.531,.073,.128,.104);
-box(dark,F-.135,1.067,-.506,.047,.293,.046);
-for(let j of sides){box(steel,F-.076,1.067+j*.123,-.506,.109,.036,.037);box(J,F-.055,1.14+j*.743,.676,.077,.17,.165)}
-flush(groups);dyn=true;
-const ramp=(v,a,b)=>ease((v-a)/(b-a));
-const shuttles=Array(17),cars=[];
-function vehicle(l,x,e){
- bank=3;chunk=l;
- const y=level(l);
- shuttles[l]=P(x,y,0);
- box(frame,x,y-.063,0,.80,.098,.724);box(orange,x,y-.058,0,.808,.032,.735);
- for(let j of sides){
- for(let k of sides)box(dark,x+j*.283,y-.102,k*.415,.078,.056,.056);
- box(J,x+j*.20,y-.022,e*.5,.032,.019,.591+Math.abs(e));
- box(steel,x+j*.20,y-.007,e,.032,.014,.505);
- box(orange,x+j*.2,y-.013,e+.242,.034,.025,.025);
- box(orange,x+j*.2,y-.013,e-.242,.034,.025,.025);
- box(belt,x+j*.403,y-.063,0,.014,.044,.214)
- }
- box(green,x-.416,y-.029,0,.026,.023,.039);
- if(highlight===l){
- for(let j of sides){
- box(mint,x,y-.058,j*.377,.815,.061,.012);
- box(mint,x+j*.412,y-.058,0,.014,.061,.747);
- for(let k of sides)box(mint,x+j*.404,y-.068,k*.374,.025,.123,.022)
- }
- }
- bank=chunk=0
-}
-function liftY(n,v){
- let a=level(target(n)),b=level(target(n-4)),pair=paired(n);
- if(v<.52)return I;
- if(v<3.32)return mix(I,a,ramp(v,.52,2.59));
- if(!pair)return mix(a,I,ramp(v,3.36,6.94));
- if(v<4.92)return mix(a,b,ramp(v,3.33,4.214));
- if(v<7.63)return mix(b,O,ramp(v,4.92,6.98));
- return mix(O,I,ramp(v,7.63,7.991))
-}
-function carriage(n,v){
- let j=side(n),y=liftY(n,v),z=j*R;
- cars[j>0?0:1]=P(LX,y,z);
- box(frame,LX,y-.094,z,.752,.091,.662);box(orange,LX,y-.093,z,.762,.032,.678);
- for(let k=-3;k<=3;k++)box(roller,LX+k*.103,y-.03,z,.06,.574,.06,cyl,rz);
- for(let k of sides){
- box(steel,LX+k*.331,y-.038,z+j*.315,.074,.167,.066);
- box(ink,LX+k*.328,y+.046,z+j*.302,.073,.056,.073,cyl,rz)
- }
- // The newest completed trip enters at the bottom.
- let end=paired(n)?7.605:6.94;
- 
- let s=ramp(v,end,end+.20);
- for(let i=0;i<18;i++){
- let idx=n-2*i,h=3.296+.332*(i-1+s);
- if(h<3.13||h>9.22)continue;
- let w=paired(idx)?.313:.1565;
- for(let k of sides)box(mint,LX-.708-.1565+w/2,h,z+j*.408+k*.035,w,.117,.01)
- }
-}
-function loader(t){
- let next=Math.ceil((t+4.08)/4),v=t-4*next;
- const contact=.749+size(job(next)*13+2)[2]/2+.0225;
- const engage=ramp(v,-5.78,-5.55)-ramp(v,-4.76,-4.12);
- let push=(1.013-contact)*engage+.749*(ramp(v,-5.55,-4.78)-ramp(v,-4.76,-4.12));
- box(orange,Q,1.057,1.013-push,.473,.184,.045);
- box(steel,Q,1.057,1.355-push/2,.073,.073,.639+push);
- for(let j of sides)box(J,Q+j*.166,1.077,1.355-push/2,.033,.033,.639+push)
-}
-// Each unpaired delivery gets a new accessible home on successive passes.
-// Paired deliveries free their slot before it is needed again.
-function destination(n){
- const k=paired(n+4)?1:Math.floor(n/8)+1;
- return location(n,k)
-}
-// Relative time follows one tray from induction through the later return trip.
-function trip(n,v){
- let j=side(n),z=j*R,l=target(n),y=level(l),out=paired(n+4),p=destination(n),id=job(n)*13+2;
- if(v< -8.4)return;
- if(v< -4.78){
- let x=mix(-11.25,Q,ramp(v,-8.4,-5.62));
- base(x,I,0);carton(x,I+.06,.749*(1-ramp(v,-5.55,-4.78)),id);return
- }
- if(v<.5){
- let x=Q+(D-Q)*ramp(v,-4.71,-3.46)+(LX-D)*ramp(v,-2.54,.50);
- load(x,I,z*ramp(v,-3.44,-2.56),id);return
- }
- if(v<3.32){load(mix(LX,SX,ramp(v,2.62,3.29)),liftY(n,v),z,id);return}
- if(v<19.55){
- let f=(a,b)=>ramp(v,a,b),sx=SX+(p.x-SX)*(f(4.87,9.17)-f(13.1,17.82));
- let grab=f(4.05,4.84),put=f(9.2,10.09),take=out?f(12.2,13.06):0,drop=out?f(17.88,18.69):0;
- let fork=z*(f(3.34,4.05)-grab+drop-(out?f(18.7,19.53):0))+p.z*(put-f(10.10,10.87)+(out?f(11.4,12.2):0)-take);
- vehicle(l,sx,fork);
- if(v>=10.09&&(!out||v<=12.20)){bank=p.j>0?1:2;chunk=l}
- else {bank=3;chunk=l}
- load(!out&&v>=10.09?p.x:sx,y,z*(1-grab+drop)+p.z*(put-take),id);
- bank=chunk=0;return
- }
- if(!out){
- bank=p.j>0?1:2;chunk=l;load(p.x,y,p.z,id);bank=chunk=0;return
- }
- if(v<20.92){load(mix(SX,LX,ramp(v,20.25,20.88)),y,z,id);return}
- if(v<23){load(LX,liftY(n+4,v-16),z,id);return}
- let u=v-23;
- if(u<6.25){
- // Match the linear discharge belt after a short acceleration.
- let d=u<.24?1.69*u*u/.48:1.69*(u-.12);
- if(d<10.06)load(LX-d,O,z,id)
- }
-}
-function animatePlant(t){
- shuttles.fill(null);
- for(let j=0;j<2;j++){
- let n=2*Math.floor((t-j*4)/8)+j;
- carriage(n,t-4*n)
- }
- loader(t);
- for(let n=only?-7:Math.floor(t/4)-8;n<=Math.floor(t/4)+3;n++)trip(n,t-4*n);
- for(let l=0;l<17;l++)if(!shuttles[l]){
- let v=mod(t/32+l*.293,1);
- vehicle(l,H.includes(l)?SX:slot(2)+55*ease(2*Math.min(v,1-v)),0)
- }
- flush(moving)
-}
-const tags=[],gLabels=new T.Group();scene.add(gLabels);
-function tag(name,x,y,z,dx=0,dy=-30){
- let c=document.createElement('canvas'),p=c.getContext('2d');p.font='600 28px system-ui';let w=c.width=Math.ceil(p.measureText(name).width)+40;c.height=54;p.font='600 28px system-ui';p.fillStyle='#ffffffef';p.beginPath();p.roundRect(1,1,w-2,52,12);p.fill();p.strokeStyle='#acbac7';p.lineWidth=2;p.stroke();p.fillStyle='#193653';p.fillText(name,20,37);
- let map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
- let s=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false}));s.renderOrder=102;
- let a=new V(x,y,z),l=new T.Line(new T.BufferGeometry().setFromPoints([a,a]),new T.LineBasicMaterial({color:0x57718a,transparent:true,depthTest:false,depthWrite:false}));l.frustumCulled=false;l.renderOrder=101;s.layers.set(2);l.layers.set(2);gLabels.add(s,l);tags.push({s,l,a,w:w/2,dx,dy})
-}
-const $=id=>document.getElementById(id),press=(id,v)=>$(id).setAttribute('aria-pressed',String(v));
-function labelLayout(){
- if(!labelsOn)return;
- const used=[],factor=W<750?.74:.91;
- for(let {s,l,a,w,dx,dy} of tags){
- let p=a.clone().project(cam),x=(1+p.x)*W/2,y=(1-p.y)*Ht/2,h=14*factor,b=w*factor/2;s.visible=l.visible=false;
- if(!allowed.has(s)||p.z< -1||x<0||y<0||x>W||y>Ht-60||p.z>1)continue;
- for(let n of [0,-1,1,-2,2,-3,3,-4,4,-5,5,-6,6]){
- let u=Math.max(b+4,Math.min(W-b-4,x+dx*factor)),v=y+dy*factor+n*(2*h+4);
- if(v<h+2||v>Ht-64-h||u-b<panel.right+4&&v-h<panel.bottom+4||used.some(q=>Math.abs(q.u-u)<q.b+b+4&&Math.abs(q.v-v)<h*2+3))continue;
- used.push({u,v,b});s.visible=l.visible=true;
- s.position.set(u*2/W-1,1-v*2/Ht,p.z).unproject(cam);
- let scale=2/(Ht*cam.projectionMatrix.elements[5]);s.scale.set(2*b*scale,2*h*scale,1);
- let pos=l.geometry.attributes.position;pos.setXYZ(1,...s.position.toArray());pos.needsUpdate=true;break
- }}
-}
-let panel;
-let W,Ht,left,top,avail,high;
-tag('Shuttle (one per level)',0,5,0,157,-12);
-tag('Lift',LX,6,1.12,48,-35);tag('Lift',LX,4,-1.12,-50,-31);
-tag('Transfer shelf',SX,7.48,1.12,86,29);
-tag('Front slot',.33,7.63,.85,109,-29);tag('Rear slot',.33,8.83,1.30,104,-17);
-tag('Tray',.33,3.33,-1.3,-85,9);
-tag('Tray loading',Q,1.14,.53,66,-57);tag('In conveyor',-3.53,.9,1.12,62,27);
-tag('Out conveyor',-3.87,.34,1.12,25,53);tag('To goods-to-person',-10.23,.42,1.12,-49,44);
-tag('Interlocked gate',F-.1,1.51,-.67,-85,-34);
-tag('60 m',30,-.56,1.66,0,0);tag('about 10.2 m',.16,5.08,-2.06,-60,0);
-const allowed=new Set(),dims=new T.Group();scene.add(dims);
-const sideLine=new T.Group(),upright=new T.Group();dims.add(sideLine,upright);
-function dim(parent,a,b,w=.025){
- let v=b.clone().sub(a),o=new T.Mesh(cube,new T.MeshBasicMaterial({color:0x415d78,transparent:true,depthTest:false,depthWrite:false}));
- o.layers.set(2);o.renderOrder=90;o.scale.set(w,v.length(),w);o.position.copy(a).lerp(b,.5);o.quaternion.setFromUnitVectors(Y,v.normalize());parent.add(o)
-}
-dim(sideLine,P(0,-.56,1.66),P(60,-.56,1.66),.052);
-for(let x of [0,60])dim(sideLine,P(x,-.95,1.66),P(x,-.12,1.66),.05);
-dim(upright,P(.16,0,-2.06),P(.16,10.2,-2.06));
-for(let y of [0,10.2])dim(upright,P(.16,y,-1.85),P(.16,y,-2.27));
-const choices={
- section:[P(0,5.12,0),P(-1,0,0),7.32,11.3,[0,4,5,6,13]],
- lifts:[P(-.94,5.07,.1),P(-1.43,.10,1),9.6,11.85,[1,2,3,8,9,11]],
- side:[P(28.8,4.84,0),P(0,0,1),65.8,13.8,[0,1,12]],
- loading:[P(-6.65,.83,.19),P(-.25,1.19,1),9.84,5.95,[7,8,9,10]],
- fence:[P(F,1.36,0),P(-1,.22,.22),6.92,4.42,[8,9,11]]
+
+// ---------------------------------------------------------------- labels, views, panel layout
+const lab = labeller(scene);
+lab.add('Lift 1', V(X_LIFT, 0, -0.875), 0); lab.add('Lift 2', V(X_LIFT, 0, 0.875), 0);
+lab.add('Shuttle', V(0, 0, 0), 1); lab.add('Double-deep storage, both sides', V(14, yL(LV - 1) + 0.9, 1.0), 2);
+lab.add('Level transfer', V(X_BUF, yL(12) + 0.4, -0.9), 3); lab.add('In from the depal cells', V(X_CONV + 0.6, Y_BASE + 0.45, -0.65), 2);
+lab.add('Out to the GTP stations', V(X_CONV + 0.6, Y_BASE + 0.45, 1.1), 2); lab.add('Interlocked gate', V(-2.15, 2.4, FZ), 1); lab.add('Isolator', V(FX0 - 0.2, 1.75, 1.85), 3);
+lab.add('Aisle runs 60 m', V(LEN - 2, yL(LV - 1) + 0.9, -1.0), 3);
+const [tL1, tL2, tSh] = lab.tags;
+const VIEWS = {
+  section: [V(2.5, 4.8, 0), V(-1, 0.28, 0.38), 23],
+  lifts: [V(-1.2, 4.8, 0), V(-1, 0.22, 0.62), 13],
+  side: [V(30, 5.6, 0), V(0, 0.12, 1), 74],
+  loading: [V(-1.9, 1.0, 0), V(-1, 0.55, 0.95), 6.2],
+  fence: [V(-2.4, 1.4, 0), V(-6.5, 1.8, 4.5), 8.5],
 };
-function fit(){
- let [point,dir,w,h,ids]=choices[view],u=Math.max(w/avail,h/high);
- allowed.clear();for(let i of ids)allowed.add(tags[i].s);
- sideLine.visible=view==='side';upright.visible=view==='section';
- cam.zoom=1;cam.left=-u*W/2;cam.right=-cam.left;cam.top=u*Ht/2;cam.bottom=-cam.top;
- cam.position.copy(point).addScaledVector(dir.clone().normalize(),80);
- orbit.target.copy(point);cam.lookAt(point);orbit.update();cam.setViewOffset(W,Ht,-left/2,(60-top)/2,W,Ht);cam.updateProjectionMatrix();
+let view = 'section', W = innerWidth, Ht = innerHeight, left = 0, top = 0, avail = W, high = Ht, panelR;
+function fit() {
+  const scale = Math.min(avail / 850, high / 645), [pt, ray, dist] = VIEWS[view];
+  cam.clearViewOffset(); cam.aspect = W / Ht; cam.fov = 36; cam.updateProjectionMatrix();
+  orbit.target.copy(pt); cam.position.copy(pt).addScaledVector(ray.clone().normalize(), dist * Ht / (645 * scale));
+  cam.lookAt(pt); orbit.update(); cam.setViewOffset(W, Ht, -left / 2, (60 - top) / 2, W, Ht);
 }
-function resize(){
- W=innerWidth;Ht=innerHeight;panel=document.querySelector('aside').getBoundingClientRect();
- let portrait=W<Ht*.99;left=portrait?0:Math.max(panel.right+6,W*.315);top=portrait?panel.bottom+5:0;avail=Math.max(W-left,120);high=Math.max(100,Ht-60-top);
- r.setPixelRatio(Math.min(devicePixelRatio,1.6));r.setSize(W,Ht);fit()
+function resize() {
+  W = innerWidth; Ht = innerHeight; panelR = document.querySelector('aside').getBoundingClientRect();
+  const portrait = W < Ht * 0.99; left = portrait ? 0 : Math.max(panelR.right + 6, W * 0.303); top = portrait ? panelR.bottom + 5 : 0;
+  avail = W - left; high = Math.max(85, Ht - top - 60);
+  renderer.setSize(W, Ht); labelR.setSize(W, Ht); fit();
 }
-for(let l=0;l<17;l++)$('level').add(new Option(l+1,l));
-let elapsed=0,epoch=performance.now(),anchor=0;
-function sync(){
- for(let k in choices)press(k,k===view);
- for(let [a,b,state] of [['store','paired',only],['fade','solid',near],['mesh','guard',guard],['slow','normal',slow]]){press(a,state);press(b,!state)}
- $('play').textContent=playing?'Pause':'Play';$('labels').textContent=labelsOn?'Labels on':'Labels off';
- gLabels.visible=dims.visible=labelsOn;
- for(let f of fabrics.values())f.opacity=guard?.30:.82
+orbit.minDistance = 1.5; orbit.maxDistance = 140; orbit.maxPolarAngle = 1.53;
+
+// ---------------------------------------------------------------- UI
+const $ = (id) => document.getElementById(id);
+const press = (ids, on) => ids.forEach((id) => $(id).setAttribute('aria-pressed', id === on));
+let t = 0, play = true, slow = false, labelsOn = true, last = performance.now();
+const sel = $('level'); for (let L = 0; L < LV; L++) { const o = document.createElement('option'); o.value = L; o.textContent = `Level ${L + 1}`; sel.appendChild(o); }
+function status() {
+  const out = [];
+  for (const j of [0, 1]) {
+    const n = Math.max(0, Math.floor((t - j * C / 2) / C)), ph = liftPhases(n, j), L = ph.L + 1;
+    const what = t < ph.ta ? (PAIRED ? 'swaps trays at the base' : 'takes a tray at the base') : t < ph.tl ? `rises to level ${L}` : t < ph.td ? (PAIRED ? `stores and retrieves at level ${L}` : `stores at level ${L}`) : t < ph.te ? 'returns to the base' : 'waits';
+    out.push(`Lift ${j + 1} ${what}`);
+  }
+  return out.join(' · ') + `. ${PAIRED ? 'Store and retrieve' : 'Store only'}: ${C} s a cycle.`;
 }
-function clock(){epoch=performance.now();anchor=elapsed;sync()}
-for(let k in choices)$(k).onclick=()=>{view=k;near=k==='side'||k==='lifts';fit();sync()};
-$('reset').onclick=()=>{view='section';near=false;fit();sync()};
-$('play').onclick=()=>{if(elapsed>=1024)elapsed=0;playing=!playing;clock()};
-$('restart').onclick=()=>{elapsed=0;playing=true;clock()};
-$('labels').onclick=()=>{labelsOn=!labelsOn;sync()};
-$('level').onchange=e=>{highlight=Number(e.target.value)};
-for(let k of ['slow','normal','guard','mesh','solid','fade','paired','store'])$(k).onclick=()=>{
- if(k==='slow'||k==='normal')slow=k==='slow';
- if(k==='solid'||k==='fade')near=k==='fade';
- if(k==='guard'||k==='mesh')guard=k==='mesh';
- if((k==='store'||k==='paired')&&only!==(k==='store')){only=k==='store';elapsed=0}
- clock()
-};
-// Resolve the faded rack into one layer so stacked cartons do not compound opacity.
-const layer=new T.WebGLRenderTarget(1,1),screen=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,2);
-const cover=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map:layer.texture,transparent:true,opacity:.2,depthTest:false,depthWrite:false}));screen.add(cover);
-for(let o of scene.children)if(o.isLight)o.layers.enable(1);
-function render(now){
- if(playing)elapsed=anchor+Math.max(0,now-epoch)/1000*(slow?.38:1);
- if(only&&elapsed>=1024){elapsed=1024;playing=false;clock()}
- let t=only?elapsed:mod(elapsed,pitch);
- animatePlant(t);
- orbit.update();
- let dir=cam.getWorldDirection(new V()),cut=view==='section'&&dir.x>.96;
- let nearPlane=cut?Math.max(.02,-cam.position.x/dir.x-.817):.02;
- if(view==='fence'&&dir.x>.9)nearPlane=(F-1.92-cam.position.x)/dir.x;
- cam.near=Math.max(.02,nearPlane);cam.updateProjectionMatrix();cam.updateMatrixWorld();
- let foreground=dir.z>0?2:1;
- for(let map of [groups,moving])for(let a of map.values()){
- a.o.visible=!(cut&&a.b===4);let fade=a.b>0&&((highlight>=0&&a.level!==highlight)||(near&&a.b===foreground));
- a.o.layers.set(fade?1:0)
- }
- tags[0].a.copy(shuttles[highlight<0?8:highlight]);
- if(cut)tags[0].a.x=.1;
- tags[8].a.x=tags[9].a.x=view==='fence'?-2.88:-3.55;
- tags[1].a.copy(cars[0]);tags[2].a.copy(cars[1]);
- if(view==='lifts'){tags[1].dx=102;tags[2].dx=-73}else tags[1].dx=48;
- labelLayout();
- r.autoClear=true;
- let translucent=near||highlight>=0;
- if(translucent){
- let sz=r.getDrawingBufferSize(new V());layer.setSize(sz.x,sz.y);cam.layers.set(1);r.setRenderTarget(layer);r.setClearColor(0,0);r.render(scene,cam);r.setRenderTarget(null)
- }
- cam.layers.set(0);r.setClearColor(0xf4f5f7,1);r.render(scene,cam);
- r.autoClear=false;if(translucent)r.render(screen,flat);
- if(labelsOn){cam.layers.set(2);r.render(scene,cam)}
- requestAnimationFrame(render)
+function setMode(paired) { PAIRED = paired; C = paired ? 14.8 : 8.8; press(['paired', 'store'], paired ? 'paired' : 'store'); t = 0; for (const S2 of SIDES) { for (const k of S2.shown.keys()) S2.show(k, S2.idx.get(k).on); S2.shown.clear(); S2.trays.instanceMatrix.needsUpdate = S2.ctns.instanceMatrix.needsUpdate = true; } }
+function setNear(fade) {
+  press(['solid', 'fade'], fade ? 'fade' : 'solid'); const S2 = SIDES[1];
+  for (const m of [S2.mt.up, S2.mt.beam, S2.mt.rail, S2.mt.tray, ...S2.mt.ctn]) { m.transparent = fade; m.opacity = fade ? 0.12 : 1; m.depthWrite = !fade; m.needsUpdate = true; }
+  S2.g.traverse((o) => { if (o.isMesh) o.castShadow = !fade; });
 }
-window.addEventListener('resize',resize);resize();sync();clock();requestAnimationFrame(render)
-</script></html>
+function setFence(mesh) { press(['guard', 'mesh'], mesh ? 'mesh' : 'guard'); fenceG.traverse((o) => { if (o.isMesh) { o.material = o.material; } }); M.mesh.opacity = mesh ? 0.18 : 1; M.mesh.needsUpdate = true; }
+function setView(v) { view = v; press(['section', 'lifts', 'side', 'loading', 'fence'], v); if (v === 'side') setNear(false); fit(); }
+$('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Play'; };
+$('restart').onclick = () => { t = 0; play = true; $('play').textContent = 'Pause'; };
+$('labels').onclick = () => { labelsOn = !labelsOn; $('labels').textContent = labelsOn ? 'Labels on' : 'Labels off'; };
+$('reset').onclick = () => fit();
+$('paired').onclick = () => setMode(true); $('store').onclick = () => setMode(false);
+$('solid').onclick = () => setNear(false); $('fade').onclick = () => setNear(true);
+$('guard').onclick = () => setFence(false); $('mesh').onclick = () => setFence(true);
+$('slow').onclick = () => { slow = true; press(['slow', 'normal'], 'slow'); }; $('normal').onclick = () => { slow = false; press(['slow', 'normal'], 'normal'); };
+sel.onchange = () => { hiLevel = +sel.value; hiStrip.visible = hiLevel >= 0; if (hiLevel >= 0) hiStrip.position.set(LEN / 2 - 0.45, yL(hiLevel) - 0.12, 0); };
+for (const v of Object.keys(VIEWS)) $(v).onclick = () => setView(v);
+setMode(true); setNear(false); setFence(false); press(['slow', 'normal'], 'normal'); press(['section', 'lifts', 'side', 'loading', 'fence'], 'section');
+function render() {
+  pose(t);
+  tL1.o.position.set(X_LIFT, lifts[0].position.y + 0.55, -0.875); tL2.o.position.set(X_LIFT, lifts[1].position.y + 0.55, 0.875);
+  const Lh = hiLevel >= 0 ? hiLevel : 9; tSh.o.position.set(shuttles[Lh].g.position.x, yL(Lh) + 0.35, 0); tSh.el.textContent = `Shuttle, level ${Lh + 1}`;
+  orbit.update(); cam.updateMatrixWorld();
+  lab.layout(cam, W, Ht, panelR, labelsOn, view === 'side' ? 200 : 60);
+  $('status').textContent = status();
+  renderer.render(scene, cam); labelR.render(scene, cam);
+}
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (play && !document.hidden) t += dt * (slow ? 0.4 : 1);
+  render(); requestAnimationFrame(frame);
+}
+addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { last = performance.now(); });
+resize();
+window.__m = { EMPTY, storesBefore, visitN, slotFor, setT: (x) => { t = x; }, pause: () => { play = false; }, render, setView, setMode, setNear, cam, orbit, shuttleAt, liftPhases, shuttleJobs, visitsAround, info: () => renderer.info.render, yL, xS, consts: { C: () => C, LEN, X_BUF, X_LIFT } };
+requestAnimationFrame(frame);
+
+</script>
+</html>
