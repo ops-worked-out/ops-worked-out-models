@@ -1,417 +1,188 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ops, Worked Out · Sliding-Shoe Parcel Sorter</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parcel sorter and outbound lanes · Ops, Worked Out</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Interactive 3D model from Ops, Worked Out S3E01: a DC-2 sliding-shoe parcel sorter. Parcels are scanned, shoes divert each one into its outbound lane, full cages roll to the east dock, and no-reads or closed lanes recirculate or go to exception. Synthetic DC-2 data.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#203348;font:14px system-ui;overflow:hidden}canvas{display:block}
+aside,footer{position:fixed;background:#fffffff0;z-index:1}aside{left:16px;top:16px;width:286px;padding:14px;border:1px solid #ced6df;border-radius:14px;box-shadow:0 5px 20px #263f5614}
+h1{font-size:16.5px;line-height:1.24;margin:0;letter-spacing:-.4px}p{white-space:nowrap;font-size:11.3px;color:#536479;margin:8px 0 10px}
+section,div.row{display:flex;gap:5px;margin-top:6px;align-items:center}button{flex:1;font:600 11.7px system-ui;color:inherit;background:#eef2f6;border:1px solid #dce3ea;border-radius:7px;height:34px;white-space:nowrap;cursor:pointer;padding:0 6px}button:hover{border-color:#7391ac}button[aria-pressed=true]{color:white;background:#14252c;border-color:#14252c}div.row span,div.row label{font-size:12px;font-weight:600;white-space:nowrap}hr{border:0;border-top:1px solid #dae1e8;margin:11px 0}footer{bottom:0;width:100%;height:52px;display:grid;place-items:center;border-top:1px solid #dce3ea;white-space:nowrap;font-size:clamp(11px,3.4vw,14px);font-weight:500}
+header{display:flex;align-items:center;gap:11px;margin-bottom:8px}header img{border-radius:10px;width:52px;height:52px;object-fit:cover;background:#e6e8eb}
+#play{color:#14252c;background:#1ee3c4;border-color:#12cfb5}#estop{background:#fff3dd;color:#88360f;border-color:#e8c388;width:100%;margin-top:7px}#estop[aria-pressed=true]{background:#bc302c;color:white;border-color:#a12422}
+#views{display:grid;grid-template-columns:1fr 1fr}aside{max-height:calc(100dvh - 70px);overflow:auto}button:disabled{opacity:.56}
+select{flex:1;font:600 12px system-ui;height:34px;border:1px solid #dce3ea;border-radius:7px;background:#eef2f6;color:inherit;min-width:0}
+input[type=range]{flex:1;accent-color:#214565;cursor:pointer}
+.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin:4px 0 2px}
+.kpis div{background:#eef2f6;border:1px solid #dce3ea;border-radius:7px;padding:4px 6px}
+.kpis b{display:block;font-size:13px;font-variant-numeric:tabular-nums}.kpis span{font-size:10px;color:#536479;font-weight:600}
+#status{white-space:normal;min-height:2.6em;margin:0 0 8px;font-size:11.5px;color:#36506a}
+canvas{position:fixed;inset:0;z-index:0}aside,footer{z-index:2!important}
+.lbls{position:fixed!important;inset:0;margin:0!important;pointer-events:none;z-index:1}
+.lbls div.tag{display:block;margin:0;font:600 11.5px system-ui;color:#193653;background:#ffffffef;border:1px solid #acbac7;border-radius:8px;padding:3px 8px;white-space:nowrap;box-shadow:0 2px 6px #263f5614;transform:translateY(-14px)}
+.range-val{font-size:12px;font-weight:700;min-width:14px;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:720px),(max-height:520px){aside{padding:8px;top:5px;left:5px;width:258px}header{margin-bottom:4px;gap:9px}header img{width:35px;height:35px;border-radius:7px}header h1{font-size:14px}div.row,section{margin-top:3px}button{height:28px;font-size:11px}hr{margin:4px 0}#views{display:grid;grid-template-columns:1fr 1fr}#views button{padding:0 3px}#status{min-height:2.4em;margin:0 0 4px;font-size:10.5px}.lbls div.tag{font-size:10px;padding:2px 6px}p{margin:3px 0;font-size:10.7px}}
+@media(max-width:530px) and (orientation:portrait){aside{width:calc(100% - 10px);max-width:286px}}
+@media(max-height:335px){aside{transform:scale(.8);transform-origin:top left}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<aside>
+<header><img alt="" src="img/sorter.jpg"><h1>Parcel sorter and outbound lanes</h1></header>
+<p>Sliding-shoe sorter · 8 lanes · recirculation</p>
+<p id="status" aria-live="polite"></p>
+<div class="kpis"><div><span>Sorted</span><b id="cnt-sorted">0</b></div><div><span>Recirc.</span><b id="cnt-recirc">0</b></div><div><span>No-read</span><b id="cnt-nr">0</b></div></div>
+<section><button id="play">Pause</button><button id="restart">Restart</button><button id="step">Step</button></section>
+<section><button id="labels">Labels on</button><button id="reset">Reset view</button></section>
+<hr>
+<div class="row"><span>Follow</span><button id="follow">One parcel</button></div>
+<div class="row"><span>Lanes</span><input id="rng-lanes" type="range" min="2" max="8" step="1" value="8"><span class="range-val" id="val-lanes">8</span></div>
+<div class="row"><label for="sel-lane">Focus lane</label><select id="sel-lane"><option value="-1">All lanes</option></select></div>
+<div class="row"><span>No-reads</span><button id="nr-off">Rare</button><button id="nr-demo">Demo 1 in 8</button></div>
+<div class="row"><span>Lane 3</span><button id="full-off">Open</button><button id="full-on">Hold full</button></div>
+<div class="row"><span>Housing</span><button id="solid">Solid</button><button id="fade">See-through</button><button id="cut">Cutaway</button></div>
+<div class="row"><span>Speed</span><button id="slow">Slow</button><button id="normal">Normal</button><button id="fast">Fast</button></div>
+<button id="estop">E-stop</button>
+<hr>
+<section id="views">
+<button id="overview">Overview</button><button id="above">Above</button>
+<button id="side">Side</button><button id="induction">Induction</button>
+<button id="diverter">Diverter</button><button id="chute">Chute</button>
+<button id="recirc">Recirc.</button><button id="dock">Dock</button>
+</section>
+</aside>
+<footer>Ops, Worked Out · S3E01 · Synthetic DC-2 data</footer>
+<script type="module">
+// ============================================================================
+// S3E01 parcel sorter and outbound lanes. Metres; x east along the sorter,
+// z south, y up. Synthetic DC-2 data.
+//
+// A parcel leaves packing, is gapped on the induction belt, read in the scan
+// tunnel, then rides the sliding-shoe sorter. Shoes switch onto a diagonal
+// track and push the parcel off into its chute. Closed or full lanes send the
+// parcel round the recirculation loop once; a second miss, or a no-read, goes
+// to the exception chute. Full roll cages are pushed to the east dock.
+//
+// Routing is planned in order from t = 0, so counters stay exact after a
+// control change: the plan is rebuilt from a recent slot, not from scratch.
+// ============================================================================
+import { THREE, setup, setAniso, materials, box, cyl, bake, boxes, rollers, rollerConveyor, beltConveyor, fenceRun,
+  cartonMats, person, labeller, floor, floorHatch, floorLine, lamp, ctex, path, arcPts, V, lerp, ease, mod, isMobile, TAG_CSS } from '../assets/ow3d.js';
 
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #F4F5F7;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 12px;
-      color: #1F2933;
-      user-select: none;
-    }
-
-    #canvas-container {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-
-    /* Compact Control Panel Top-Left (~222px, 25% reduced HUD) */
-    #control-panel {
-      position: fixed;
-      top: 12px;
-      left: 12px;
-      z-index: 20;
-      width: 222px;
-      max-width: calc(100vw - 24px);
-      background: rgba(255, 255, 255, 0.96);
-      border: 1px solid #D5D9DE;
-      border-radius: 8px;
-      padding: 8px 10px;
-      box-shadow: 0 3px 12px rgba(31, 41, 51, 0.08);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid #E6E8EB;
-      padding-bottom: 5px;
-      gap: 6px;
-    }
-
-    .panel-title {
-      font-size: 12px;
-      font-weight: 700;
-      color: #1F2933;
-      letter-spacing: -0.01em;
-    }
-
-    .cycle-badge {
-      font-size: 10px;
-      font-weight: 600;
-      color: #3C4855;
-      background: #F4F5F7;
-      border: 1px solid #D5D9DE;
-      border-radius: 5px;
-      padding: 1px 5px;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-
-    .counters-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 5px;
-    }
-
-    .counter-card {
-      background: #F4F5F7;
-      border: 1px solid #E2E6EA;
-      border-radius: 6px;
-      padding: 4px 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-    }
-
-    .counter-label {
-      font-size: 10px;
-      color: #52606D;
-      font-weight: 500;
-    }
-
-    .counter-val {
-      font-size: 13px;
-      font-weight: 700;
-      color: #1F2933;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .btn-row {
-      display: flex;
-      gap: 4px;
-    }
-
-    button {
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 600;
-      color: #1F2933;
-      background: #FFFFFF;
-      border: 1px solid #C9CED3;
-      border-radius: 6px;
-      padding: 4.5px 6px;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, color 0.15s;
-      flex: 1;
-      text-align: center;
-    }
-
-    button:hover {
-      background: #F4F5F7;
-      border-color: #8A939C;
-    }
-
-    button.active {
-      background: #1F2933;
-      color: #FFFFFF;
-      border-color: #1F2933;
-    }
-
-    .speed-row {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .speed-label {
-      font-size: 11px;
-      color: #52606D;
-      font-weight: 600;
-      margin-right: 2px;
-    }
-
-    .speed-row button {
-      padding: 3.5px 5px;
-      font-size: 10.5px;
-    }
-
-    .field-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-
-    .field-row label {
-      font-size: 11px;
-      font-weight: 600;
-      color: #3C4855;
-      white-space: nowrap;
-    }
-
-    select {
-      font-family: inherit;
-      font-size: 11px;
-      color: #1F2933;
-      background: #FFFFFF;
-      border: 1px solid #C9CED3;
-      border-radius: 5px;
-      padding: 3px 5px;
-      flex: 1;
-      min-width: 0;
-      cursor: pointer;
-    }
-
-    .range-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex: 1;
-    }
-
-    input[type="range"] {
-      flex: 1;
-      accent-color: #1F2933;
-      cursor: pointer;
-      height: 4px;
-    }
-
-    .range-val {
-      font-size: 11px;
-      font-weight: 700;
-      color: #1F2933;
-      min-width: 14px;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* 3D Projected Labels */
-    #labels-layer {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 10;
-      overflow: hidden;
-    }
-
-    .part-label {
-      position: absolute;
-      top: 0;
-      left: 0;
-      transform: translate(-50%, -50%);
-      background: rgba(255, 255, 255, 0.94);
-      color: #1F2933;
-      border: 1px solid #C9CED3;
-      border-radius: 5px;
-      padding: 2px 6px;
-      font-size: 11px;
-      font-weight: 600;
-      white-space: nowrap;
-      box-shadow: 0 2px 5px rgba(31, 41, 51, 0.08);
-    }
-
-    /* Bottom-Left Navigation Tips */
-    #nav-tips {
-      position: fixed;
-      bottom: 10px;
-      left: 12px;
-      z-index: 20;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid #D5D9DE;
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 10.5px;
-      color: #52606D;
-      box-shadow: 0 2px 6px rgba(31, 41, 51, 0.05);
-    }
-
-    /* Bottom-Right Compact Footer */
-    #footer {
-      position: fixed;
-      bottom: 10px;
-      right: 12px;
-      z-index: 20;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid #D5D9DE;
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 10.5px;
-      font-weight: 500;
-      color: #3C4855;
-      box-shadow: 0 2px 6px rgba(31, 41, 51, 0.05);
-    }
-
-    @media (max-width: 640px) {
-      #nav-tips {
-        display: none;
-      }
-    }
-  </style>
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-    }
-  }
-  </script>
-</head>
-<body>
-  <div id="canvas-container"></div>
-  
-
-  <div id="control-panel">
-    <div class="panel-header">
-      <span class="panel-title">Sliding-Shoe Sorter</span>
-      <span class="cycle-badge" id="time-badge">000.0s</span>
-    </div>
-
-    <div class="counters-grid">
-      <div class="counter-card">
-        <span class="counter-label">Sorted</span>
-        <span id="cnt-sorted" class="counter-val">0</span>
-      </div>
-      <div class="counter-card">
-        <span class="counter-label">Recirculated</span>
-        <span id="cnt-recirc" class="counter-val">0</span>
-      </div>
-    </div>
-
-    <div class="btn-row">
-      <button id="btn-play" class="active">Pause</button>
-      <button id="btn-step">Step</button>
-      <button id="btn-reset-view">Reset view</button>
-    </div>
-
-    <div class="speed-row">
-      <span class="speed-label">Speed</span>
-      <button class="btn-speed" data-speed="0.5">0.5x</button>
-      <button class="btn-speed active" data-speed="1">1x</button>
-      <button class="btn-speed" data-speed="2">2x</button>
-    </div>
-
-    <div class="field-row">
-      <label for="rng-lanes">Lanes active</label>
-      <div class="range-wrap">
-        <input id="rng-lanes" type="range" min="2" max="8" step="1" value="8" />
-        <span id="val-lanes" class="range-val">8</span>
-      </div>
-    </div>
-
-    <div class="field-row">
-      <label for="sel-highlight">Highlight</label>
-      <select id="sel-highlight">
-        <option value="-1">All lanes</option>
-        <option value="0">Lane 1 (Blue)</option>
-        <option value="1">Lane 2 (Orange)</option>
-        <option value="2">Lane 3 (Green)</option>
-        <option value="3">Lane 4 (Amber)</option>
-        <option value="4">Lane 5 (Sky)</option>
-        <option value="5">Lane 6 (Purple)</option>
-        <option value="6">Lane 7 (Rose)</option>
-        <option value="7">Lane 8 (Olive)</option>
-      </select>
-    </div>
-
-    <div class="btn-row">
-      <button id="btn-labels" class="active">Labels</button>
-    </div>
-  </div>
-
-  <div id="nav-tips">Left-drag: Orbit &middot; Right-drag: Pan &middot; Scroll: Zoom</div>
-  <div id="footer">Ops, Worked Out &middot; S3E01 Automated warehouse overview &middot; Synthetic DC-2 data</div>
-
-  <!-- ow3d --><script type="module">
-// S3E01 sliding-shoe parcel sorter and outbound lanes. Synthetic DC-2 data.
-// Parcels are worked out in order from the start, so the counters, recirculation and cage changes stay exact for any time t.
-import { THREE, setup, setAniso, materials, box, cyl, bake, boxes, rollers, rollerConveyor, beltConveyor, fenceRun, fencePanel, cartonMats, person,
-  labeller, floor, floorHatch, floorLine, lamp, ctex, path, arcPts, V, lerp, ease, mod, isMobile, TAG_CSS } from '../assets/ow3d.js';
-
-const { renderer, scene, cam, sun, labelR, orbit, aniso } = setup({ background: 0xf4f5f7, shadowBox: 26, sunPos: [6, 26, 14] });
-setAniso(aniso); document.getElementById('canvas-container').appendChild(renderer.domElement); document.body.appendChild(labelR.domElement);
-document.head.insertAdjacentHTML('beforeend', `<style>${TAG_CSS}.lbls{position:fixed;z-index:10}</style>`);
-sun.target.position.set(10, 0, -2);
+const { renderer, scene, cam, sun, labelR, orbit, aniso } = setup({ background: 0xf4f5f7, shadowBox: 28, sunPos: [8, 26, 16] });
+setAniso(aniso); document.body.appendChild(renderer.domElement); document.body.appendChild(labelR.domElement);
+document.head.insertAdjacentHTML('beforeend', `<style>${TAG_CSS}</style>`);
+sun.target.position.set(10, 0, -2); sun.shadow.camera.far = 80; sun.shadow.camera.updateProjectionMatrix();
 const M = materials();
-const S = new THREE.Group(), DYN = new THREE.Group(); scene.add(S, DYN); const RL = [];
+const S = new THREE.Group(), DYN = new THREE.Group(), HOUSE = new THREE.Group(), FENCE = new THREE.Group();
+scene.add(S, DYN, HOUSE, FENCE);
+const RL = [];
 
 // ---------------------------------------------------------------- layout
-const NL = 8, LX = (d) => 4.6 + 2.6 * d, SX1 = 25, Y = 0.85, VS = 2.0, VI = 1.5, G = 1.2, XIN = -12;
+const NL = 8, LX = (d) => 4.6 + 2.6 * d, SX1 = 25, Y = 0.85, VS = 2.0, VI = 1.5, G = 1.2, XIN = -13.2;
 const LANE_COL = [0x2f6fd6, 0xf07c1b, 0x1fb37a, 0xffc323, 0x39b6e8, 0x8a5cd6, 0xe05a8a, 0x7f8f2f];
 const LANE_NAME = ['Blue', 'Orange', 'Green', 'Amber', 'Sky', 'Purple', 'Rose', 'Olive'];
 const CH_Z = -3.0, LANE_Z = -6.4, CAGE_Z = -7.35, LANE_Y = 0.62, CAGE_N = 12, DOCK_X = 33;
+const SCAN0 = -9.4, SCAN1 = -7.2, MERGE = 1.0, P2T = (MERGE + 4) / VI;
 const hash = (n) => { let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const destOf = (n) => Math.floor(hash(n * 3 + 1) * NL);
 const pdim = (n) => { const r = hash(n * 7 + 5); return r < 0.3 ? [0.42, 0.1, 0.32, 1] : [0.28 + 0.24 * hash(n), 0.16 + 0.18 * hash(n + 11), 0.22 + 0.16 * hash(n + 23), 0]; };
 
-// ---------------------------------------------------------------- floor and building edge
-floor(scene, -16, 38, -14, 8, (g, X, Y2, ppm, w, h) => {
+// Routing controls, recorded against sim time so a slider move does not rewrite history.
+let hist = [{ t: 0, lanes: 8, demoNR: false, holdFull: false }];
+const ctrlAt = (t) => { let v = hist[0]; for (const h of hist) if (h.t <= t) v = h; else break; return v; };
+const isNoRead = (m, t) => { const c = ctrlAt(t); return c.demoNR ? m % 8 === 7 : hash(m * 13 + 2) < 0.03; };
+
+// ---------------------------------------------------------------- floor, dock, people
+floor(scene, -18, 40, -14, 8, (g, X, Y2, ppm, w, h) => {
   for (let d = 0; d < NL; d++) { g.fillStyle = '#' + LANE_COL[d].toString(16).padStart(6, '0'); g.globalAlpha = 0.35; g.fillRect(X(LX(d) - 0.55), Y2(-8.4), 1.1 * ppm, 5.2 * ppm); g.globalAlpha = 1; }
   floorLine(g, X, Y2, ppm, 1.5, -9.0, DOCK_X - 1, -9.0); floorLine(g, X, Y2, ppm, 1.5, -10.4, DOCK_X - 1, -10.4);
   g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `bold ${0.35 * ppm}px Inter, Arial`; g.textAlign = 'center'; g.fillText('CAGES TO THE EAST DOCK', X(16), Y2(-9.55));
   floorHatch(g, X, Y2, ppm, w, h, DOCK_X - 1.2, -11.5, DOCK_X - 0.9, 4);
+  g.fillStyle = '#c4901a'; g.font = `bold ${0.22 * ppm}px Arial`; g.fillText('KEEP CLEAR · SORTER RUNNING', X(12), Y2(1.55));
 }, { ppm: isMobile ? 22 : 30 });
-// east dock wall with doors and a vehicle at the first door
 box(0.3, 6, 22, M.white, DOCK_X + 0.15, 3, -3.5, S);
 for (const z of [-9.7, -4.5]) { box(0.32, 3.0, 3.0, M.dark, DOCK_X + 0.15, 1.6, z, S); box(0.36, 0.12, 3.2, M.yellow, DOCK_X + 0.15, 3.15, z, S); box(1.4, 0.5, 3.2, M.ink, DOCK_X - 0.55, 0.25, z, S); }
-box(9, 3.2, 2.6, M.white, DOCK_X + 5, 2.0, -9.7, S); box(9.1, 0.5, 2.7, M.dark, DOCK_X + 5, 0.55, -9.7, S); for (const x of [DOCK_X + 2, DOCK_X + 7.5]) for (const z of [-10.85, -8.55]) cyl(0.45, 0.45, 0.3, M.black, x, 0.45, z, S, 'z', 18);
+box(9, 3.2, 2.6, M.white, DOCK_X + 5, 2.0, -9.7, S); box(9.1, 0.5, 2.7, M.dark, DOCK_X + 5, 0.55, -9.7, S);
+for (const x of [DOCK_X + 2, DOCK_X + 7.5]) for (const z of [-10.85, -8.55]) cyl(0.45, 0.45, 0.3, M.black, x, 0.45, z, S, 'z', 18);
 
-// ---------------------------------------------------------------- induction, sorter, chutes, lanes, recirculation
-const packTunnel = () => { const x0 = XIN - 1.5, x1 = XIN; for (const z of [-0.8, 0.8]) box(x1 - x0, 1.9, 0.05, M.frame, (x0 + x1) / 2, 0.95, z, S); box(x1 - x0, 0.05, 1.65, M.frame, (x0 + x1) / 2, 1.9, 0, S); for (const z of [-0.8, 0.8]) box(0.07, 1.9, 0.07, M.yellow, x1, 0.95, z, S); };
-packTunnel();
-const beltIn = beltConveyor(S, DYN, M, XIN, 0, -0.3, 0, 0.8, Y);
-// sorter: frame, scrolling slat bed with a row of shoes on the far side, drive at the end
+// ---------------------------------------------------------------- induction, scan tunnel, gapping
+const beltIn = beltConveyor(S, DYN, M, XIN, 0, SCAN0, 0, 0.8, Y);
+const beltScan = beltConveyor(S, DYN, M, SCAN0, 0, SCAN1, 0, 0.8, Y);
+const beltGap = beltConveyor(S, DYN, M, SCAN1, 0, 0, 0, 0.8, Y);
+// scan tunnel: hood, six readers, a light so the label is readable from every side
+const tunnel = new THREE.Group(); DYN.add(tunnel);
+const hoodMat = M.white.clone(); hoodMat.userData.keep = true;
+const glassHood = new THREE.MeshStandardMaterial({ color: 0x9ec6dc, transparent: true, opacity: 0.22, roughness: 0.08, metalness: 0.05, depthWrite: false });
+box(SCAN1 - SCAN0, 0.08, 1.7, hoodMat, (SCAN0 + SCAN1) / 2, 2.1, 0, tunnel);
+box(SCAN1 - SCAN0, 1.7, 0.05, hoodMat, (SCAN0 + SCAN1) / 2, 1.2, -0.85, tunnel);          // far wall, solid
+box(SCAN1 - SCAN0, 1.7, 0.04, glassHood, (SCAN0 + SCAN1) / 2, 1.2, 0.85, tunnel);         // near wall, glass so the readers stay visible
+box(SCAN1 - SCAN0 + 0.04, 0.06, 0.12, M.blue, (SCAN0 + SCAN1) / 2, 2.16, 0.82, tunnel);   // thin blue band, not a roof
+for (const x of [SCAN0, SCAN1]) for (const z of [-0.85, 0.85]) box(0.08, 2.1, 0.08, M.grey, x, 1.05, z, S);
+const READERS = [
+  ['Top', (SCAN0 + SCAN1) / 2, 1.95, 0], ['Bottom', (SCAN0 + SCAN1) / 2, 0.48, 0],
+  ['Side', (SCAN0 + SCAN1) / 2, 1.35, -0.72], ['Side', (SCAN0 + SCAN1) / 2, 1.35, 0.72],
+  ['Front', SCAN0 + 0.28, 1.55, -0.4], ['Back', SCAN1 - 0.28, 1.55, 0.4],
+];
+const beams = [];
+for (const [, x, y, z] of READERS) {
+  box(0.2, 0.14, 0.16, M.ink, x, y, z, S);
+  const g = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+  g.position.set(x, y - 0.22, z); DYN.add(g); beams.push(g);
+}
+box(0.28, 0.02, 0.7, M.glass, (SCAN0 + SCAN1) / 2, Y - 0.02, 0, S);                 // window for the bottom reader
+{ const L = new THREE.PointLight(0xffffff, 5, 3.5, 1.6); L.position.set((SCAN0 + SCAN1) / 2, 1.85, 0); scene.add(L); }
+// photo-eyes at induction and at the sorter infeed
+for (const x of [XIN + 0.4, -0.35]) { box(0.05, 1.15, 0.05, M.ink, x, 0.58, 0.52, S); box(0.05, 1.15, 0.05, M.ink, x, 0.58, -0.52, S); cyl(0.03, 0.03, 0.06, M.red, x, Y + 0.12, 0.5, S, 'z', 10); }
+
+// ---------------------------------------------------------------- sliding-shoe sorter
+// Aluminium slats carry a shoe on the +z side. To divert, the shoes switch onto a
+// diagonal track under the bed and walk across, pushing the parcel into the chute.
 const slatTex = ctex(256, 256, (g, w, h) => { g.fillStyle = '#c3cad1'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 32) { g.fillStyle = '#8d979f'; g.fillRect(x, 0, 3, h); g.fillStyle = '#2a3442'; g.fillRect(x + 8, h - 26, 16, 20); } }, { rep: true, srgb: true });
 slatTex.repeat.set((SX1 + 0.3) / 0.8, 1);
-const bed = new THREE.Mesh(new THREE.PlaneGeometry(SX1 + 0.3, 1.1), new THREE.MeshStandardMaterial({ map: slatTex, roughness: 0.45, metalness: 0.4 })); bed.rotation.x = -Math.PI / 2; bed.position.set((SX1 - 0.3) / 2, Y, 0); bed.receiveShadow = true; DYN.add(bed);
-for (const k of [-1, 1]) box(SX1 + 0.4, 0.32, 0.07, M.ink, (SX1 - 0.3) / 2, Y - 0.18, k * 0.6, S);
-box(SX1 + 0.3, 0.3, 1.15, M.dark, (SX1 - 0.3) / 2, Y - 0.38, 0, S);
-for (let x = 0.4; x < SX1; x += 2.2) for (const k of [-1, 1]) box(0.07, Y - 0.5, 0.07, M.steel, x, (Y - 0.5) / 2, k * 0.5, S);
+const bed = new THREE.Mesh(new THREE.PlaneGeometry(SX1 + 0.3, 1.1), new THREE.MeshStandardMaterial({ map: slatTex, roughness: 0.45, metalness: 0.4 }));
+bed.rotation.x = -Math.PI / 2; bed.position.set((SX1 - 0.3) / 2, Y, 0); bed.receiveShadow = true; DYN.add(bed);
+const houseMats = [M.ink.clone(), M.dark.clone(), M.steel.clone()];
+for (const k of [-1, 1]) box(SX1 + 0.4, 0.32, 0.07, houseMats[0], (SX1 - 0.3) / 2, Y - 0.18, k * 0.6, HOUSE);
+box(SX1 + 0.3, 0.3, 1.15, houseMats[1], (SX1 - 0.3) / 2, Y - 0.38, 0, HOUSE);
+for (let x = 0.4; x < SX1; x += 2.2) for (const k of [-1, 1]) box(0.07, Y - 0.5, 0.07, houseMats[2], x, (Y - 0.5) / 2, k * 0.5, HOUSE);
 box(0.7, 0.6, 1.3, M.motor, SX1 + 0.3, Y - 0.35, 0, S);
 for (let x = 0.2; x < SX1; x += 0.6) box(0.012, 0.012, 1.1, M.galv, x, Y + 0.005, 0, S, { cast: false });
-const laneLamps = [];
+// diagonal switch tracks, visible in cutaway: one under each divert
+const TRACKS = new THREE.Group(); DYN.add(TRACKS);
+for (let d = 0; d < NL; d++) {
+  const x = LX(d);
+  const rail = box(1.35, 0.03, 0.04, M.yellow, x + 0.15, Y - 0.22, 0, TRACKS); rail.rotation.y = 0.72;
+}
+TRACKS.visible = false;
+const laneLamps = [], laneCols = [];
 for (let d = 0; d < NL; d++) {
   const x = LX(d), col = new THREE.MeshStandardMaterial({ color: LANE_COL[d], roughness: 0.5 });
-  // divert chute: from the sorter edge down and out to the lane
+  laneCols.push(col);
   const a = V(x, Y - 0.04, -0.62), b = V(x, LANE_Y + 0.05, CH_Z);
   for (const k of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, a.distanceTo(b)), M.ink); m.position.set(x + k * 0.52, (a.y + b.y) / 2 + 0.04, (a.z + b.z) / 2); m.rotation.x = Math.atan2(a.y - b.y, a.z - b.z) * -1; m.castShadow = true; S.add(m); }
   const n = Math.round(a.distanceTo(b) / 0.1); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; RL.push([x, lerp(a.y, b.y, u) - 0.03, lerp(a.z, b.z, u), 1.0, 'x', 0.022]); }
   for (const z of [-1.4, -2.4]) { const yc = lerp(a.y, b.y, (a.z - z) / (a.z - b.z)) - 0.06; for (const k of [-1, 1]) box(0.05, yc, 0.05, M.steel, x + k * 0.45, yc / 2, z, S); }
   rollerConveyor(S, M, RL, x, CH_Z, x, LANE_Z, 1.0, LANE_Y, { pitch: 0.1, legs: 1.6, guide: true });
-  box(1.0, 0.04, 0.12, col, x, LANE_Y + 0.08, LANE_Z - 0.1, S);                                      // lane colour stop bar
-  // lane sign and stop lamp on a post
+  box(1.0, 0.04, 0.12, col, x, LANE_Y + 0.08, LANE_Z - 0.1, S);
   box(0.06, 2.6, 0.06, M.grey, x + 0.62, 1.3, -1.0, S); box(0.5, 0.32, 0.04, col, x + 0.62, 2.45, -1.0, S);
   const lp = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.09, 16), lamp(0x1fb37a)); lp.position.set(x + 0.62, 2.12, -0.97); DYN.add(lp);
   const lr = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.09, 16), lamp(0xe5484d)); lr.position.set(x + 0.62, 2.0, -0.97); DYN.add(lr);
   const gateBar = box(1.0, 0.06, 0.05, M.red, x, LANE_Y + 0.25, CH_Z + 0.25, DYN); gateBar.userData.keep = true;
-  laneLamps.push({ lp, lr, gateBar, col });
+  // photo-eye just upstream of the divert: the shoes fire when this beam breaks
+  box(0.04, 0.9, 0.04, M.ink, x - 0.55, 0.45, 0.58, S); cyl(0.025, 0.025, 0.05, M.red, x - 0.55, Y + 0.1, 0.54, S, 'z', 10);
+  laneLamps.push({ lp, lr, gateBar });
 }
-// recirculation loop: off the sorter end, round the south side, back into the induction
+// recirculation: off the sorter end, round the south side, back into induction
 const REC = path([[SX1 + 0.3, Y, 0], ...arcPts(SX1 + 0.3, Y, 2.2, 2.2, -Math.PI / 2, Math.PI / 2, 14).slice(1), [-4, Y, 4.4], ...arcPts(-4, Y, 2.2, 2.2, Math.PI / 2, Math.PI * 1.5, 14).slice(1)]);
 for (let i = 0; i < 60; i++) { const s0 = REC.len * i / 60, s1 = REC.len * (i + 1) / 60, p0 = REC.at(s0), p1 = REC.at(s1); const len = Math.hypot(p1.x - p0.x, p1.z - p0.z), m = box(len + 0.02, 0.14, 0.7, M.dark, (p0.x + p1.x) / 2, Y - 0.08, (p0.z + p1.z) / 2, S); m.rotation.y = -Math.atan2(p1.z - p0.z, p1.x - p0.x); if (i % 3 === 0) box(0.06, Y - 0.15, 0.06, M.steel, p0.x, (Y - 0.15) / 2, p0.z, S); }
-// exception chute at the far end
 box(1.4, 0.9, 1.2, M.ink, SX1 + 1.6, 0.45, -1.7, S); box(1.3, 0.05, 1.1, M.yellow, SX1 + 1.6, 0.93, -1.7, S);
+box(0.7, 0.55, 0.45, M.ink, SX1 + 2.5, 1.15, -1.7, S); box(0.32, 0.22, 0.04, M.screen, SX1 + 2.5, 1.22, -1.46, S);   // recode desk
 rollers(RL, M.galv, S);
-// guarding along the sorter's open side
-fenceRun(S, M, 1, 1.2, SX1 - 1, 1.2, { max: 2.4, h: 1.4 });
+fenceRun(FENCE, M, 1, 1.2, SX1 - 1, 1.2, { max: 2.4, h: 1.4 });
 bake(S);
+
+// status tower at the sorter infeed: green running, amber recirculating, red e-stop
+const tower = [0x1fb37a, 0xffc323, 0xe5484d].map((c, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 16), lamp(c)); m.position.set(-0.7, 2.15 + i * 0.14, 0.85); DYN.add(m); return m; });
+box(0.06, 2.1, 0.06, M.grey, -0.7, 1.05, 0.85, S);
 
 // ---------------------------------------------------------------- roll cages
 function cageMesh() {
@@ -426,135 +197,288 @@ const CAGES = []; for (let i = 0; i < NL * 3; i++) { const c = cageMesh(); c.vis
 const pushers = []; for (let i = 0; i < 4; i++) { const p = person(M); p.visible = false; DYN.add(p); pushers.push(p); }
 { const p = person(M); p.position.set(SX1 + 2.6, 0.015, -1.7); p.rotation.y = Math.PI; DYN.add(p); const p2 = person(M); p2.position.set(DOCK_X - 2, 0.015, -6.6); p2.rotation.y = 0; DYN.add(p2); }
 
-// ---------------------------------------------------------------- the parcel plan, worked out in order
-let hist = [[0, 8]];                                                     // (sim time, active lanes) from each slider move
-const activeAt = (t) => { let v = hist[0][1]; for (const [ht, hv] of hist) if (ht <= t) v = hv; else break; return v; };
+// ---------------------------------------------------------------- parcel plan
 const tDiv = (d) => LX(d) / VS;
-const MERGE = 1.0, P2T = (MERGE + 4) / VI;                               // a recirculated parcel waits 1 m before the merge, then rejoins the induction
 let plan = [], planUpTo = -1, newCount = 0, pending = [];
-function rebuild(fromN = 0) { plan.length = Math.min(plan.length, fromN); planUpTo = plan.length - 1; newCount = 0; pending = [];
+function rebuild(fromN = 0) {
+  plan.length = Math.min(plan.length, fromN); planUpTo = plan.length - 1; newCount = 0; pending = [];
   for (const p of plan) { if (p.kind === 'new') newCount = Math.max(newCount, p.m + 1); }
-  for (const p of plan) { if (p.rec && (p.slot == null || p.slot >= plan.length)) { p.slot = undefined; pending.push(p); } } }
-function planTo(N) {                                                     // slot n leaves the induction onto the sorter at n*G; recirculated parcels have priority
+  for (const p of plan) { if (p.rec && (p.slot == null || p.slot >= plan.length)) { p.slot = undefined; pending.push(p); } }
+}
+function laneOpen(d, t) {
+  const c = ctrlAt(t);
+  if (d >= c.lanes) return false;
+  if (c.holdFull && d === 2) return false;                                 // teaching hold: lane 3 stays full
+  return true;
+}
+function planTo(N) {
   while (planUpTo < N) {
     const n = ++planUpTo, slotT = n * G; let p;
-    if (pending.length && pending[0].recArrive <= slotT - P2T) { const q = pending.shift(); q.slot = n; p = { n, kind: 'again', src: q.n, m: q.m, d: q.d, t0: slotT }; }
-    else { const m = newCount++; p = { n, kind: 'new', m, d: destOf(m), t0: slotT }; }
+    if (pending.length && pending[0].recArrive <= slotT - P2T) { const q = pending.shift(); q.slot = n; p = { n, kind: 'again', src: q.n, m: q.m, d: q.d, t0: slotT, nr: q.nr }; }
+    else { const m = newCount++; p = { n, kind: 'new', m, d: destOf(m), t0: slotT, nr: isNoRead(m, slotT) }; }
     const td = p.t0 + tDiv(p.d);
-    if (p.d < activeAt(td)) { p.out = 'lane'; p.tDiv = td; }
+    if (p.nr) { p.out = 'exception'; p.tEnd = p.t0 + (SX1 + 0.3) / VS; }
+    else if (laneOpen(p.d, td)) { p.out = 'lane'; p.tDiv = td; }
     else if (p.kind === 'again') { p.out = 'exception'; p.tEnd = p.t0 + (SX1 + 0.3) / VS; }
     else { p.out = 'rec'; p.rec = true; p.recStart = p.t0 + (SX1 + 0.3) / VS; p.recArrive = p.recStart + (REC.len - MERGE) / VS; pending.push(p); }
     plan.push(p);
   }
 }
-// lane deliveries in order, for cage fill and cage changes
-function laneDeliveries(d, t) { let c = 0; for (const p of plan) { if (p.out === 'lane' && p.d === d && p.tDiv + 3.2 <= t) c++; if (p.t0 > t) break; } return c; }
 function laneTimes(d) { const out = []; for (const p of plan) if (p.out === 'lane' && p.d === d) out.push(p.tDiv + 3.2); return out; }
 
-// position of a parcel at t (null if not on screen)
 const PIN = path([[XIN, Y, 0], [0, Y, 0]]);
 function parcelAt(p, t) {
-  if (p.kind === 'new') { const ti = p.t0 - PIN.len / VI; if (t < ti) return null; if (t < p.t0) return { ...PIN.at(VI * (t - ti)), ry: 0 }; }
+  if (p.kind === 'new') { const ti = p.t0 - PIN.len / VI; if (t < ti) return null; if (t < p.t0) return { ...PIN.at(VI * (t - ti)), ry: 0, phase: VI * (t - ti) < (SCAN0 - XIN) ? 'induct' : VI * (t - ti) < (SCAN1 - XIN) ? 'scan' : 'gap' }; }
   else if (t < p.t0) return null;
   const x = VS * (t - p.t0);
   if (p.out === 'lane') {
-    if (t < p.tDiv) return { x, y: Y, z: 0, ry: 0 };
+    if (t < p.tDiv) return { x, y: Y, z: 0, ry: 0, phase: 'sorter' };
     const u = t - p.tDiv, xd = LX(p.d);
-    if (u < 0.7) { const e = ease(u / 0.7); return { x: xd + 0.25 * e, y: Y, z: -0.62 * e, ry: -0.5 * e, shoe: e }; }
-    if (u < 1.6) { const e = (u - 0.7) / 0.9; return { x: xd + 0.25 * (1 - e), y: lerp(Y, LANE_Y + 0.05, e), z: lerp(-0.62, CH_Z, e), ry: -0.5 * (1 - e) }; }
-    if (u < 3.2) return { x: xd, y: LANE_Y + 0.05, z: CH_Z - (CH_Z - LANE_Z) * (u - 1.6) / 1.6, ry: 0 };
-    return null;                                                          // in the cage
+    if (u < 0.7) { const e = ease(u / 0.7); return { x: xd + 0.25 * e, y: Y, z: -0.62 * e, ry: -0.5 * e, shoe: e, phase: 'divert' }; }
+    if (u < 1.6) { const e = (u - 0.7) / 0.9; return { x: xd + 0.25 * (1 - e), y: lerp(Y, LANE_Y + 0.05, e), z: lerp(-0.62, CH_Z, e), ry: -0.5 * (1 - e), phase: 'chute' }; }
+    if (u < 3.2) return { x: xd, y: LANE_Y + 0.05, z: CH_Z - (CH_Z - LANE_Z) * (u - 1.6) / 1.6, ry: 0, phase: 'lane' };
+    return null;
   }
-  if (p.out === 'exception') { if (t < p.tEnd) return { x, y: Y, z: 0, ry: 0 }; const u = t - p.tEnd; return u < 0.9 ? { x: SX1 + 0.3 + 1.2 * u, y: Y - 0.3 * u, z: -1.7 * ease(u / 0.9), ry: 0 } : null; }
-  if (t < p.recStart) return { x, y: Y, z: 0, ry: 0 };
-  if (p.slot != null) { const ts = plan[p.slot].t0; if (t >= ts) return null; if (t >= ts - P2T) { const P2 = path([[REC.at(REC.len - MERGE).x, Y, REC.at(REC.len - MERGE).z], [-4, Y, 0], [0, Y, 0]]), q = P2.at(VI * (t - ts + P2T)); return { x: q.x, y: Y, z: q.z, ry: -Math.atan2(q.dz, q.dx) }; } }
-  const sd = VS * (t - p.recStart); if (sd < REC.len - MERGE) { const q = REC.at(sd); return { x: q.x, y: Y, z: q.z, ry: -Math.atan2(q.dz, q.dx) }; }
+  if (p.out === 'exception') { if (t < p.tEnd) return { x, y: Y, z: 0, ry: 0, phase: p.nr ? 'noread' : 'sorter' }; const u = t - p.tEnd; return u < 0.9 ? { x: SX1 + 0.3 + 1.2 * u, y: Y - 0.3 * u, z: -1.7 * ease(u / 0.9), ry: 0, phase: 'exception' } : null; }
+  if (t < p.recStart) return { x, y: Y, z: 0, ry: 0, phase: 'sorter' };
+  if (p.slot != null) { const ts = plan[p.slot].t0; if (t >= ts) return null; if (t >= ts - P2T) { const P2 = path([[REC.at(REC.len - MERGE).x, Y, REC.at(REC.len - MERGE).z], [-4, Y, 0], [0, Y, 0]]), q = P2.at(VI * (t - ts + P2T)); return { x: q.x, y: Y, z: q.z, ry: -Math.atan2(q.dz, q.dx), phase: 'merge' }; } }
+  const sd = VS * (t - p.recStart); if (sd < REC.len - MERGE) { const q = REC.at(sd); return { x: q.x, y: Y, z: q.z, ry: -Math.atan2(q.dz, q.dx), phase: 'recirc' }; }
   let k = 0; for (let i = Math.max(0, p.n - 60); i < p.n; i++) { const o = plan[i]; if (o.rec && o.recArrive <= t && (o.slot == null || t < plan[o.slot].t0 - P2T)) k++; }
-  const q = REC.at(Math.max(0, REC.len - MERGE - 0.9 * k)); return { x: q.x, y: Y, z: q.z, ry: -Math.atan2(q.dz, q.dx) };
+  const q = REC.at(Math.max(0, REC.len - MERGE - 0.9 * k)); return { x: q.x, y: Y, z: q.z, ry: -Math.atan2(q.dz, q.dx), phase: 'wait' };
 }
+
 // ---------------------------------------------------------------- moving pieces
 const parc = boxes(260, cartonMats('#c49a6c', 51), DYN), bags = boxes(120, new THREE.MeshStandardMaterial({ color: 0xdfe7ee, roughness: 0.4 }), DYN);
 const tagGeo = new THREE.BoxGeometry(1, 1, 1), tags = LANE_COL.map((c) => boxes(120, new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }), DYN, tagGeo));
-const shoes = boxes(40, M.dark, DYN, new THREE.BoxGeometry(0.06, 0.05, 0.12));
+const nrTags = boxes(40, new THREE.MeshStandardMaterial({ color: 0xe5484d, roughness: 0.5 }), DYN, tagGeo);
+const shoes = boxes(80, M.dark, DYN, new THREE.BoxGeometry(0.06, 0.05, 0.12));
+const parkShoes = boxes(220, M.ink, DYN, new THREE.BoxGeometry(0.055, 0.045, 0.1));
 const inCage = boxes(NL * 3 * CAGE_N, cartonMats('#c9a070', 61), DYN);
-let hiLane = -1;
+const followRing = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.045, 8, 28), M.mint); followRing.rotation.x = Math.PI / 2; followRing.visible = false; DYN.add(followRing);
+const hiFrame = new THREE.Group(); DYN.add(hiFrame);
+for (const [w, d, x, z] of [[1.4, 0.06, 0, -2.6], [1.4, 0.06, 0, 2.6], [0.06, 5.2, -0.7, 0], [0.06, 5.2, 0.7, 0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, d), M.mint); b.position.set(x, 0, z); hiFrame.add(b); }
+
+let hiLane = -1, followOn = false, followM = null, followP = null, houseMode = 'solid', estop = false;
+function pickFollow(t) {
+  // Prefer a parcel still on induction or in the scan tunnel, so the learner sees the whole trip.
+  let fallback = null;
+  for (const p of plan) {
+    const q = parcelAt(p, t); if (!q) continue;
+    if (p.kind === 'new' && (q.phase === 'induct' || q.phase === 'scan' || q.phase === 'gap')) return p.m;
+    if (!fallback) fallback = p.m;
+  }
+  return fallback;
+}
 function pose(t) {
   planTo(Math.floor(t / G) + 6);
-  parc.begin(); bags.begin(); tags.forEach((b) => b.begin()); shoes.begin(); inCage.begin();
+  parc.begin(); bags.begin(); tags.forEach((b) => b.begin()); nrTags.begin(); shoes.begin(); parkShoes.begin(); inCage.begin();
   const n1 = Math.floor(t / G) + 6;
+  let scanning = false, diverting = false, recircNow = false;
+  followP = null;
+  if (followOn && followM == null) followM = pickFollow(t);
   for (let n = Math.max(0, n1 - 120); n <= n1; n++) {
     const p = plan[n]; const q = parcelAt(p, t); if (!q) continue;
     const [lx, ly, lz, bag] = pdim(p.m), dim = hiLane >= 0 && p.d !== hiLane ? 0.92 : 1;
     (bag ? bags : parc).put(q.x, q.y + ly / 2, q.z, q.ry || 0, lx * dim, ly, lz * dim);
-    tags[p.d].put(q.x, q.y + ly + 0.004, q.z, q.ry || 0, Math.min(0.14, lx * 0.5), 0.008, 0.08);
-    if (q.shoe != null) for (let i = 0; i < 4; i++) shoes.put(q.x - 0.18 + i * 0.12, Y + 0.02, lerp(0.52, -0.5, q.shoe), 0);
+    if (p.nr) nrTags.put(q.x, q.y + ly + 0.004, q.z, q.ry || 0, Math.min(0.14, lx * 0.5), 0.008, 0.08);
+    else tags[p.d].put(q.x, q.y + ly + 0.004, q.z, q.ry || 0, Math.min(0.14, lx * 0.5), 0.008, 0.08);
+    if (q.shoe != null) for (let i = 0; i < 5; i++) shoes.put(q.x - 0.22 + i * 0.11, Y + 0.02, lerp(0.52, -0.5, q.shoe), 0);
+    if (q.phase === 'scan') scanning = true;
+    if (q.phase === 'divert') diverting = true;
+    if (q.phase === 'recirc' || q.phase === 'wait') recircNow = true;
+    if (followOn && p.m === followM) followP = { p, q, ly };
   }
-  // cages: one at each lane, filling; a full one is pushed to the dock
+  if (followOn && !followP) { followM = pickFollow(t); if (followM != null) { const p = [...plan].reverse().find((q) => q.m === followM && parcelAt(q, t)); if (p) followP = { p, q: parcelAt(p, t), ly: pdim(p.m)[1] }; } }
+  // parked shoes ride the +z side of every slat until a divert pulls a group across
+  if (!estop) {
+    const pitch = 0.16, off = mod(VS * t, pitch);
+    for (let x = off; x < SX1; x += pitch) parkShoes.put(x, Y + 0.018, 0.5, 0);
+  }
   let ci = 0, pi = 0; CAGES.forEach((c) => { c.visible = false; }); pushers.forEach((p) => { p.visible = false; });
-  const act = activeAt(t);
+  const act = ctrlAt(t).lanes, hold = ctrlAt(t).holdFull;
   const fillCage = (x, z, n) => { for (let i = 0; i < n; i++) inCage.put(x - 0.19 + (i % 2) * 0.38, 0.32 + Math.floor(i / 4) * 0.34, z - 0.17 + (Math.floor(i / 2) % 2) * 0.34, 0, 0.33, 0.3, 0.3); };
   for (let d = 0; d < NL; d++) {
     const times = laneTimes(d); let k = 0; while (k < times.length && times[k] <= t) k++;
     const full = Math.floor(k / CAGE_N), tFull = full > 0 ? times[full * CAGE_N - 1] + 2 : -1, c = CAGES[ci++];
     c.visible = true; c.position.set(LX(d), 0, CAGE_Z);
-    if (full > 0 && t < tFull) fillCage(LX(d), CAGE_Z, CAGE_N);                        // full, about to leave
+    const held = hold && d === 2;
+    if (held) fillCage(LX(d), CAGE_Z, CAGE_N);
+    else if (full > 0 && t < tFull) fillCage(LX(d), CAGE_Z, CAGE_N);
     else {
       fillCage(LX(d), CAGE_Z, k - full * CAGE_N);
       const u = t - tFull, P = path([[LX(d), 0, CAGE_Z], [LX(d), 0, -9.7], [DOCK_X - 1.4, 0, -9.7]]), s2 = 0.9 * u;
       if (full > 0 && s2 < P.len && pi < pushers.length && ci < CAGES.length) {
-        if (u < 2.5) c.visible = false;                                                  // the empty cage comes in once the full one has cleared the lane
+        if (u < 2.5) c.visible = false;
         const q = P.at(s2), c2 = CAGES[ci++], L = Math.hypot(q.dx, q.dz) || 1, ux = q.dx / L, uz = q.dz / L;
         c2.visible = true; c2.position.set(q.x, 0, q.z); fillCage(q.x, q.z, CAGE_N);
         const ps = pushers[pi++]; ps.visible = true; ps.position.set(q.x - ux * 0.8, 0.015, q.z - uz * 0.8); ps.rotation.y = -Math.atan2(uz, ux);
       }
     }
-    const on = d < act; laneLamps[d].lp.material.emissiveIntensity = on ? 2.2 : 0; laneLamps[d].lr.material.emissiveIntensity = on ? 0 : 2.2; laneLamps[d].gateBar.visible = !on;
+    const on = d < act && !held; laneLamps[d].lp.material.emissiveIntensity = on ? 2.2 : 0; laneLamps[d].lr.material.emissiveIntensity = on ? 0 : 2.2; laneLamps[d].gateBar.visible = !on;
   }
-  parc.end(); bags.end(); tags.forEach((b) => b.end()); shoes.end(); inCage.end();
-  slatTex.offset.x = -((VS * t / 0.8) % 1); beltIn.material.map.offset.x = -((VI * t / 0.5) % 1);
+  parc.end(); bags.end(); tags.forEach((b) => b.end()); nrTags.end(); shoes.end(); parkShoes.end(); inCage.end();
+  if (!estop) {
+    slatTex.offset.x = -((VS * t / 0.8) % 1);
+    beltIn.material.map.offset.x = beltScan.material.map.offset.x = beltGap.material.map.offset.x = -((VI * t / 0.5) % 1);
+  }
+  beams.forEach((g) => { g.material.opacity = scanning && !estop ? 0.22 : 0; });
   hiFrame.visible = hiLane >= 0; if (hiLane >= 0) hiFrame.position.set(LX(hiLane), 0.02, (CH_Z + CAGE_Z) / 2 - 0.3);
+  followRing.visible = !!(followOn && followP); if (followP) followRing.position.set(followP.q.x, followP.q.y + 0.03, followP.q.z);
+  const blink = Math.sin(performance.now() / 180) > 0;
+  tower[0].material.emissiveIntensity = estop ? 0 : 2.1;
+  tower[1].material.emissiveIntensity = !estop && recircNow ? 2.2 : 0;
+  tower[2].material.emissiveIntensity = estop ? (blink ? 2.6 : 0.4) : 0;
+  return { scanning, diverting, recircNow };
 }
-const hiFrame = new THREE.Group(); DYN.add(hiFrame);
-for (const [w, d, x, z] of [[1.4, 0.06, 0, -2.6], [1.4, 0.06, 0, 2.6], [0.06, 5.2, -0.7, 0], [0.06, 5.2, 0.7, 0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, d), M.mint); b.position.set(x, 0, z); hiFrame.add(b); }
-function counts(t) { let sorted = 0, rec = 0; for (const p of plan) { if (p.t0 > t + 60) break; if (p.out === 'lane' && p.tDiv <= t) sorted++; if (p.rec && p.recStart <= t) rec++; } return { sorted, rec }; }
+function counts(t) { let sorted = 0, rec = 0, nr = 0; for (const p of plan) { if (p.t0 > t + 60) break; if (p.out === 'lane' && p.tDiv <= t) sorted++; if (p.rec && p.recStart <= t) rec++; if (p.nr && p.kind === 'new' && p.t0 <= t) nr++; } return { sorted, rec, nr }; }
+
+function phaseText(t) {
+  if (estop) return 'E-stop: sorter, induction and recirculation are stopped. Release E-stop to run again.';
+  if (followOn && followP) {
+    const { p, q } = followP, lane = `Lane ${p.d + 1} (${LANE_NAME[p.d]})`;
+    const map = {
+      induct: `Parcel ${p.m + 1} leaves packing on the induction belt.`,
+      scan: p.nr ? `Scan tunnel: no-read. Parcel ${p.m + 1} will ride to the exception chute.` : `Scan tunnel reads parcel ${p.m + 1}: destination ${lane}.`,
+      gap: `Gapping belt pulls a gap so the shoes can divert parcel ${p.m + 1} cleanly.`,
+      sorter: p.nr ? `No-read parcel ${p.m + 1} stays on the sorter: shoes do not fire.` : `Parcel ${p.m + 1} rides the slats toward ${lane}.`,
+      divert: `Shoes switch onto the diagonal track and push parcel ${p.m + 1} into ${lane}.`,
+      chute: `Parcel ${p.m + 1} drops down the chute into ${lane}.`,
+      lane: `Parcel ${p.m + 1} runs down ${lane} into the roll cage.`,
+      recirc: `Lane closed or full: parcel ${p.m + 1} recirculates for a second try.`,
+      wait: `Parcel ${p.m + 1} waits on the recirculation loop for a gap at the merge.`,
+      merge: `Parcel ${p.m + 1} merges back onto induction. Recirculated parcels have priority.`,
+      noread: `No-read parcel ${p.m + 1} stays on the sorter toward exception.`,
+      exception: `Parcel ${p.m + 1} drops into the exception chute to be recoded by hand.`,
+    };
+    return map[q.phase] || `Following parcel ${p.m + 1}.`;
+  }
+  const c = ctrlAt(t);
+  if (c.holdFull) return 'Lane 3 held full: its lamp is red, the gate is shut, and parcels for Lane 3 recirculate.';
+  if (c.lanes < 8) return `${c.lanes} lanes open. Parcels for a closed lane recirculate once, then go to exception.`;
+  if (c.demoNR) return 'Demo no-reads: every eighth parcel fails the scan and leaves on the exception chute.';
+  return 'Parcels are scanned, shoes divert each one into its lane, and full cages roll to the east dock.';
+}
 
 // ---------------------------------------------------------------- labels, camera, UI
 const lab = labeller(scene);
-lab.add('From packing', V(XIN - 0.7, 2.2, 0), 1); lab.add('Induction', V(-6, 1.5, 0), 2); lab.add('Sliding-shoe sorter', V(12.5, 1.5, 0.3), 0);
-lab.add('Divert chute', V(LX(1), 1.1, -1.8), 3); lab.add('Roll cage', V(LX(6), 2.0, CAGE_Z), 2); lab.add('Recirculation', V(12, 1.4, 4.4), 1);
-lab.add('Exception', V(SX1 + 1.6, 1.4, -1.7), 2); lab.add('East dock', V(DOCK_X - 0.2, 3.6, -7.1), 0);
-for (let d = 0; d < NL; d++) lab.add(`Lane ${d + 1}`, V(LX(d) + 0.62, 2.85, -1.0), 3);
-const panel = document.getElementById('control-panel');
-function reset() {
-  const w = innerWidth, h = innerHeight, a = w / h, por = a < 1; renderer.setSize(w, h); labelR.setSize(w, h);
-  cam.aspect = a; cam.fov = por ? 55 : 38; cam.updateProjectionMatrix();
-  if (por) { cam.position.set(10, 30, 26); orbit.target.set(10, 0, -2.5); } else { cam.position.set(3, 21, 22); orbit.target.set(12, 0, -3.2); }
-  cam.setViewOffset(w, h, por ? 0 : -110, por ? -40 : 0, w, h); orbit.update();
+lab.add('From packing', V(XIN - 0.4, 2.2, 0), 1);
+lab.add('Induction and gapping', V(-4.2, 1.55, 0), 2);
+lab.add('Scan tunnel', V((SCAN0 + SCAN1) / 2, 2.45, 0), 0);
+lab.add('Sliding-shoe sorter', V(12.5, 1.55, 0.3), 0);
+lab.add('Shoes park on this side', V(8, 1.25, 0.85), 3);
+lab.add('Divert chute', V(LX(1), 1.15, -1.8), 3);
+lab.add('Roll cage', V(LX(6), 2.05, CAGE_Z), 2);
+lab.add('Recirculation loop', V(12, 1.45, 4.4), 1);
+lab.add('Exception / recode', V(SX1 + 1.6, 1.45, -1.7), 2);
+lab.add('East dock', V(DOCK_X - 0.2, 3.6, -7.1), 0);
+lab.add('Status tower', V(-0.7, 2.7, 0.85), 3);
+for (let d = 0; d < NL; d++) lab.add(`Lane ${d + 1} · ${LANE_NAME[d]}`, V(LX(d) + 0.62, 2.85, -1.0), 3);
+
+const VIEWS = {
+  overview: [V(11, 0.4, -2.6), V(-0.42, 0.52, 0.74), 30],
+  above: [V(10, 0, -2.4), V(-0.12, 1.35, 0.28), 26],
+  side: [V(13, 1.15, -2.4), V(0.08, 0.2, -0.98), 17],
+  induction: [V(-8.2, 1.15, 0.15), V(-0.85, 0.28, 0.45), 6.4],
+  diverter: [V(LX(2), 1.15, -0.15), V(-0.42, 0.5, 0.76), 5.0],
+  chute: [V(LX(2), 0.85, -4.6), V(0.12, 0.34, -0.93), 6.8],
+  recirc: [V(16, 1.15, 4.3), V(-0.92, 0.26, 0.28), 9.5],
+  dock: [V(30.2, 1.5, -8.2), V(-0.82, 0.24, 0.52), 11],
+};
+let view = 'overview', W = innerWidth, Ht = innerHeight, left = 0, top = 0, avail = W, high = Ht, panelR, touched = false;
+function fit() {
+  const scale = Math.min(avail / 850, high / 645), [pt, ray, dist] = VIEWS[view];
+  cam.clearViewOffset(); cam.aspect = W / Ht; cam.fov = W / Ht < 1 ? 52 : 36; cam.updateProjectionMatrix();
+  orbit.target.copy(pt); cam.position.copy(pt).addScaledVector(ray.clone().normalize(), dist * Ht / (645 * scale));
+  cam.lookAt(pt); orbit.update(); cam.setViewOffset(W, Ht, -left / 2, (52 - top) / 2, W, Ht);
 }
-orbit.minDistance = 3; orbit.maxDistance = 70;
+function resize() {
+  W = innerWidth; Ht = innerHeight; panelR = document.querySelector('aside').getBoundingClientRect();
+  const portrait = W < Ht * 0.99; left = portrait ? 0 : Math.max(panelR.right + 6, W * 0.303); top = portrait ? panelR.bottom + 5 : 0;
+  avail = W - left; high = Math.max(85, Ht - top - 52);
+  renderer.setSize(W, Ht); labelR.setSize(W, Ht); if (!touched && !followOn) fit();
+}
+orbit.minDistance = 2; orbit.maxDistance = 80; orbit.maxPolarAngle = 1.53;
+orbit.addEventListener('start', () => { touched = true; });
+
 const $ = (id) => document.getElementById(id);
+const press = (ids, on) => ids.forEach((id) => $(id).setAttribute('aria-pressed', id === on));
 let t = 0, play = true, speed = 1, labelsOn = true, last = performance.now();
-const setActive = (b, on) => b.classList.toggle('active', on);
-$('btn-play').onclick = () => { play = !play; $('btn-play').textContent = play ? 'Pause' : 'Play'; setActive($('btn-play'), play); };
-$('btn-step').onclick = () => { play = false; $('btn-play').textContent = 'Play'; setActive($('btn-play'), false); t += G; };
-$('btn-reset-view').onclick = reset;
-document.querySelectorAll('.btn-speed').forEach((b) => { b.onclick = () => { speed = +b.dataset.speed; document.querySelectorAll('.btn-speed').forEach((x) => setActive(x, x === b)); }; });
-$('rng-lanes').oninput = () => { const v = +$('rng-lanes').value; $('val-lanes').textContent = v; hist = hist.filter(([ht]) => ht < t); hist.push([t, v]); const n0 = Math.max(0, Math.floor((t - 40) / G)); rebuild(n0); };
-$('sel-highlight').onchange = () => { hiLane = +$('sel-highlight').value; };
-$('btn-labels').onclick = () => { labelsOn = !labelsOn; setActive($('btn-labels'), labelsOn); };
+const sel = $('sel-lane'); for (let d = 0; d < NL; d++) { const o = document.createElement('option'); o.value = d; o.textContent = `Lane ${d + 1} (${LANE_NAME[d]})`; sel.appendChild(o); }
+
+function snapshot() { return { t, lanes: +$('rng-lanes').value, demoNR: $('nr-demo').getAttribute('aria-pressed') === 'true', holdFull: $('full-on').getAttribute('aria-pressed') === 'true' }; }
+function applyCtrl() {
+  hist = hist.filter((h) => h.t < t); hist.push(snapshot());
+  const n0 = Math.max(0, Math.floor((t - 40) / G)); rebuild(n0);
+}
+function setHouse(mode) {
+  houseMode = mode; press(['solid', 'fade', 'cut'], mode);
+  const fade = mode !== 'solid';
+  for (const m of houseMats) { m.transparent = fade; m.opacity = mode === 'cut' ? 0.08 : fade ? 0.22 : 1; m.depthWrite = !fade; m.needsUpdate = true; }
+  HOUSE.traverse((o) => { if (o.isMesh) o.castShadow = !fade; });
+  HOUSE.visible = mode !== 'cut';
+  TRACKS.visible = mode === 'cut';
+  FENCE.visible = mode !== 'cut';
+  bed.material.transparent = mode === 'cut'; bed.material.opacity = mode === 'cut' ? 0.2 : 1; bed.material.depthWrite = mode !== 'cut'; bed.material.needsUpdate = true;
+  tunnel.traverse((o) => { if (o.isMesh && o.material === hoodMat) { hoodMat.transparent = fade; hoodMat.opacity = mode === 'cut' ? 0.12 : fade ? 0.28 : 1; hoodMat.depthWrite = !fade; hoodMat.needsUpdate = true; } });
+}
+function setView(v) { view = v; followOn = false; followM = null; $('follow').setAttribute('aria-pressed', 'false'); touched = false; press(['overview', 'above', 'side', 'induction', 'diverter', 'chute', 'recirc', 'dock'], v); fit(); }
+function setPlay(on) { play = on; $('play').textContent = play ? 'Pause' : 'Play'; }
+
+$('play').onclick = () => setPlay(!play);
+$('restart').onclick = () => { t = 0; followM = null; hist = [{ t: 0, lanes: +$('rng-lanes').value, demoNR: snapshot().demoNR, holdFull: snapshot().holdFull }]; rebuild(0); setPlay(true); };
+$('step').onclick = () => { setPlay(false); t += G; };
+$('labels').onclick = () => { labelsOn = !labelsOn; $('labels').textContent = labelsOn ? 'Labels on' : 'Labels off'; };
+$('reset').onclick = () => { followOn = false; followM = null; $('follow').setAttribute('aria-pressed', 'false'); touched = false; view = 'overview'; press(['overview', 'above', 'side', 'induction', 'diverter', 'chute', 'recirc', 'dock'], 'overview'); fit(); };
+$('follow').onclick = () => { followOn = !followOn; followM = null; $('follow').setAttribute('aria-pressed', String(followOn)); if (followOn) { touched = true; setPlay(true); } };
+$('rng-lanes').oninput = () => { $('val-lanes').textContent = $('rng-lanes').value; applyCtrl(); };
+$('sel-lane').onchange = () => { hiLane = +$('sel-lane').value; };
+$('nr-off').onclick = () => { press(['nr-off', 'nr-demo'], 'nr-off'); applyCtrl(); };
+$('nr-demo').onclick = () => { press(['nr-off', 'nr-demo'], 'nr-demo'); applyCtrl(); };
+$('full-off').onclick = () => { press(['full-off', 'full-on'], 'full-off'); applyCtrl(); };
+$('full-on').onclick = () => { press(['full-off', 'full-on'], 'full-on'); applyCtrl(); };
+$('solid').onclick = () => setHouse('solid'); $('fade').onclick = () => setHouse('fade'); $('cut').onclick = () => { setHouse('cut'); if (view === 'overview') setView('diverter'); };
+$('slow').onclick = () => { speed = 0.4; press(['slow', 'normal', 'fast'], 'slow'); };
+$('normal').onclick = () => { speed = 1; press(['slow', 'normal', 'fast'], 'normal'); };
+$('fast').onclick = () => { speed = 2; press(['slow', 'normal', 'fast'], 'fast'); };
+$('estop').onclick = () => { estop = !estop; $('estop').setAttribute('aria-pressed', String(estop)); $('estop').textContent = estop ? 'E-stop · Release' : 'E-stop'; if (estop) setPlay(false); };
+for (const v of Object.keys(VIEWS)) $(v).onclick = () => setView(v);
+
+press(['nr-off', 'nr-demo'], 'nr-off'); press(['full-off', 'full-on'], 'full-off'); press(['slow', 'normal', 'fast'], 'normal');
+setHouse('solid'); setView('overview');
+$('follow').setAttribute('aria-pressed', 'false'); $('estop').setAttribute('aria-pressed', 'false');
+
 function render() {
-  pose(t); orbit.update(); cam.updateMatrixWorld();
-  lab.layout(cam, innerWidth, innerHeight, panel.getBoundingClientRect(), labelsOn, 80);
-  const c = counts(t); $('cnt-sorted').textContent = c.sorted.toLocaleString('en-GB'); $('cnt-recirc').textContent = c.rec.toLocaleString('en-GB');
-  $('time-badge').textContent = `${t.toFixed(1).padStart(5, '0')}s`;
+  pose(t);
+  if (followOn && followP) {
+    const q = followP.q;
+    orbit.target.set(q.x, q.y + 0.3, q.z);
+    cam.position.set(q.x - 2.4, q.y + 2.1, q.z + 2.6);
+    cam.lookAt(orbit.target); cam.clearViewOffset();
+  }
+  orbit.update(); cam.updateMatrixWorld();
+  lab.layout(cam, W, Ht, panelR, labelsOn, view === 'above' ? 80 : 55);
+  const c = counts(t);
+  $('cnt-sorted').textContent = c.sorted.toLocaleString('en-GB');
+  $('cnt-recirc').textContent = c.rec.toLocaleString('en-GB');
+  $('cnt-nr').textContent = c.nr.toLocaleString('en-GB');
+  $('status').textContent = phaseText(t);
   renderer.render(scene, cam); labelR.render(scene, cam);
 }
-function frame(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now; if (play && !document.hidden) t += dt * speed; render(); requestAnimationFrame(frame); }
-addEventListener('resize', reset); document.addEventListener('visibilitychange', () => { last = performance.now(); });
-reset();
-window.__m = { setT: (x) => { planTo(Math.floor(x / G) + 6); t = x; }, pause: () => { play = false; }, render, cam, orbit, plan: () => plan, setLanes: (v) => { $('rng-lanes').value = v; $('rng-lanes').oninput(); }, counts, info: () => renderer.info.render };
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (play && !estop && !document.hidden) t += dt * speed;
+  render(); requestAnimationFrame(frame);
+}
+addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { last = performance.now(); });
+resize();
+window.__m = {
+  setT: (x) => { planTo(Math.floor(x / G) + 6); t = x; }, pause: () => setPlay(false), render, setView, setHouse, cam, orbit,
+  plan: () => plan, counts, follow: (on) => { followOn = on; followM = null; }, estop: (on) => { estop = on; }, followM: () => followM,
+  setLanes: (v) => { $('rng-lanes').value = v; $('rng-lanes').oninput(); },
+  setDemoNR: (on) => { (on ? $('nr-demo') : $('nr-off')).click(); },
+  setHoldFull: (on) => { (on ? $('full-on') : $('full-off')).click(); },
+  info: () => renderer.info.render, phaseText: () => phaseText(t),
+};
 requestAnimationFrame(frame);
-
 </script>
-</body>
 </html>
