@@ -1,419 +1,569 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pallet Check Portal &amp; Reject Spur · Ops, Worked Out</title>
-  <!--
-    KEY REAL-WORLD DIMENSIONS (1 unit = 1 metre, Y-up, floor at y = 0.00 m):
-    - Floor:                  60.0 m x 60.0 m troweled concrete (#E6E8EB) + 1 m expansion-joint grid (#D5D9DE)
-    - Main roller conveyor:   X = -6.00 to +6.00 m (12.00 m long), Z = 0, width 1.40 m, TOR Y = 0.50 m
-                              4 non-overlapping modules:
-                                1. Infeed:         X = -6.00 to -2.05 m
-                                2. Weigh section:  X = -1.95 to -0.45 m (1.50 m) on 4 visible stainless load cells + junction box
-                                3. Exit/buffer:    X = -0.35 to +1.38 m
-                                4. Outfeed:        X = +3.42 to +6.00 m (to pallet exchange)
-    - Check portal:           Centred X = -1.20 m, Z = 0; 2.00 m wide (Z = -1.0..+1.0), 2.60 m high, 1.00 m deep
-                              Vertical light-curtain bars at Z = ±0.86 m; overhead bar at Y = 2.42 m; 2 vision cameras; top amber beacon
-    - Label scanner:          X = -0.15 m, Z = +0.92 m, Y = 1.15 m angled toward +Z side face of pallet
-    - HMI status screen:      X = +0.35 m, Z = +1.45 m, screen centre Y = 1.55 m (dynamic CanvasTexture)
-    - Turntable:              Centred X = +2.40 m, Z = 0; 1.92 m dia slewing base; 1.40 m x 1.44 m rotating deck (clears 1.02 m)
-    - Reject spur:            Centred X = +2.40 m, Z = +1.02 to +7.02 m (6.00 m long), width 1.40 m, TOR Y = 0.50 m
-    - AMR pickup point:       Marked floor zone X = +2.40 m, Z = +7.02 to +8.40 m
-    - Pallet loads:           1.20 x 1.00 x 0.15 m 3-runner timber pallets + 3-layer staggered corrugated kraft cartons,
-                              corner edge-protectors, PET straps, translucent stretch wrap & SSCC side barcode label
-  -->
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-      }
-    }
-  </script>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      color: #152e43;
-      font: 14px Arial, system-ui, -apple-system, sans-serif;
-      background: #fff;
-      overflow: hidden;
-    }
-    header, footer, nav, .tools { display: flex; align-items: center; gap: 10px; }
-    header, footer { padding: 11px 2.2vw; flex: 0 0 auto; background: #fff; z-index: 20; }
-    header { border-bottom: 1px solid #dbe2e6; }
-    footer { border-top: 1px solid #dbe2e6; }
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pallet check portal · Ops, Worked Out</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Interactive 3D model from Ops, Worked Out S3E02: a DC-2 pallet check portal. Each pallet is weighed, its SSCC is read, the profile and overhang curtains measure the load, and cameras inspect the timber base. A pallet that fails goes to the reject spur. Synthetic DC-2 data.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#203348;font:14px system-ui;overflow:hidden}canvas{display:block}
+aside,footer{position:fixed;background:#fffffff0;z-index:1}aside{left:16px;top:16px;width:286px;padding:14px;border:1px solid #ced6df;border-radius:14px;box-shadow:0 5px 20px #263f5614}
+h1{font-size:16.5px;line-height:1.24;margin:0;letter-spacing:-.4px}p{white-space:nowrap;font-size:11.3px;color:#536479;margin:8px 0 10px}
+section,div.row{display:flex;gap:5px;margin-top:6px;align-items:center}button{flex:1;font:600 11.7px system-ui;color:inherit;background:#eef2f6;border:1px solid #dce3ea;border-radius:7px;height:34px;white-space:nowrap;cursor:pointer;padding:0 6px}button:hover{border-color:#7391ac}button[aria-pressed=true]{color:white;background:#14252c;border-color:#14252c}div.row span,div.row label{font-size:12px;font-weight:600;white-space:nowrap}hr{border:0;border-top:1px solid #dae1e8;margin:11px 0}footer{bottom:0;width:100%;height:52px;display:grid;place-items:center;border-top:1px solid #dce3ea;white-space:nowrap;font-size:clamp(11px,3.4vw,14px);font-weight:500}
+header{display:flex;align-items:center;gap:11px;margin-bottom:8px}header img{border-radius:10px;width:52px;height:52px;object-fit:cover;background:#e6e8eb}
+#play{color:#14252c;background:#1ee3c4;border-color:#12cfb5}#estop{background:#fff3dd;color:#88360f;border-color:#e8c388;width:100%;margin-top:7px}#estop[aria-pressed=true]{background:#bc302c;color:white;border-color:#a12422}
+#views{display:grid;grid-template-columns:1fr 1fr}aside{max-height:calc(100dvh - 70px);overflow:auto}button:disabled{opacity:.56}
+select{flex:1;font:600 12px system-ui;height:34px;border:1px solid #dce3ea;border-radius:7px;background:#eef2f6;color:inherit;min-width:0}
+.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin:4px 0 2px}
+.kpis div{background:#eef2f6;border:1px solid #dce3ea;border-radius:7px;padding:4px 6px}
+.kpis b{display:block;font-size:13px;font-variant-numeric:tabular-nums}.kpis span{font-size:10px;color:#536479;font-weight:600}
+#status{white-space:normal;min-height:2.6em;margin:0 0 8px;font-size:11.5px;color:#36506a}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:2px 0 4px}
+.checks span{font-size:10.5px;font-weight:700;border-radius:6px;padding:3px 6px;background:#eef2f6;border:1px solid #dce3ea;color:#536479}
+.checks span.ok{background:#e5f6ee;border-color:#b7e0cc;color:#0e8f60}
+.checks span.fail{background:#fdecec;border-color:#f3c4c6;color:#c93439}
+.checks span.wait{color:#6b7c8d}
+canvas{position:fixed;inset:0;z-index:0}aside,footer{z-index:2!important}
+.lbls{position:fixed!important;inset:0;margin:0!important;pointer-events:none;z-index:1}
+.lbls div.tag{display:block;margin:0;font:600 11.5px system-ui;color:#193653;background:#ffffffef;border:1px solid #acbac7;border-radius:8px;padding:3px 8px;white-space:nowrap;box-shadow:0 2px 6px #263f5614;transform:translateY(-14px)}
+@media(max-width:720px),(max-height:520px){aside{padding:8px;top:5px;left:5px;width:258px}header{margin-bottom:4px;gap:9px}header img{width:35px;height:35px;border-radius:7px}header h1{font-size:14px}div.row,section{margin-top:3px}button{height:28px;font-size:11px}hr{margin:4px 0}#views{display:grid;grid-template-columns:1fr 1fr}#views button{padding:0 3px}#status{min-height:2.4em;margin:0 0 4px;font-size:10.5px}.lbls div.tag{font-size:10px;padding:2px 6px}p{margin:3px 0;font-size:10.7px}.checks span{font-size:10px;padding:2px 5px}}
+@media(max-width:530px) and (orientation:portrait){aside{width:calc(100% - 10px);max-width:286px;max-height:48dvh}}
+@media(max-height:335px){aside{transform:scale(.8);transform-origin:top left}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<aside>
+<header><img alt="" src="img/check.jpg"><h1>Pallet check portal</h1></header>
+<p>Weigh · SSCC · profile · base · pass or reject</p>
+<p id="status" aria-live="polite"></p>
+<div class="kpis"><div><span>Passed</span><b id="cnt-pass">0</b></div><div><span>Rejected</span><b id="cnt-rej">0</b></div><div><span>Fault</span><b id="cnt-fault">—</b></div></div>
+<div class="checks" id="checks">
+<span class="wait" id="chk-w">WEIGHT —</span><span class="wait" id="chk-s">SSCC —</span>
+<span class="wait" id="chk-p">PROFILE —</span><span class="wait" id="chk-b">BASE —</span>
+</div>
+<section><button id="play">Pause</button><button id="restart">Restart</button><button id="step">Step</button></section>
+<section><button id="labels">Labels on</button><button id="reset">Reset view</button></section>
+<hr>
+<div class="row"><span>Follow</span><button id="follow">One pallet</button></div>
+<div class="row"><label for="sel-fault">Pallet</label><select id="sel-fault">
+<option value="mix">Mix (live traffic)</option>
+<option value="good">Good pallet</option>
+<option value="overhang">Overhang</option>
+<option value="overheight">Over-height</option>
+<option value="board">Broken board</option>
+<option value="overweight">Overweight</option>
+<option value="noread">No-read</option>
+</select></div>
+<div class="row"><span>Show</span><button id="iso-all">All</button><button id="iso-portal">Portal</button></div>
+<div class="row"><span></span><button id="iso-weigh">Weigh</button><button id="iso-scan">Scanner</button></div>
+<div class="row"><span></span><button id="iso-base">Base</button><button id="iso-divert">Divert</button></div>
+<div class="row"><span>Beams</span><button id="beams-on">On</button><button id="beams-off">Off</button></div>
+<div class="row"><span>Housing</span><button id="solid">Solid</button><button id="fade">See-through</button><button id="cut">Cutaway</button></div>
+<div class="row"><span>Speed</span><button id="slow">Slow</button><button id="normal">Normal</button><button id="fast">Fast</button></div>
+<button id="estop">E-stop</button>
+<hr>
+<section id="views">
+<button id="overview">Overview</button><button id="above">Above</button>
+<button id="side">Side</button><button id="weigh">Weigh</button>
+<button id="scanner">Scanner</button><button id="profile">Profile</button>
+<button id="base">Base</button><button id="reject">Reject spur</button>
+</section>
+</aside>
+<footer>Ops, Worked Out · S3E02 · Synthetic DC-2 data</footer>
+<script type="module">
+// ============================================================================
+// S3E02 pallet check portal and reject spur. Metres; x east along the pass
+// line, z south, y up. Synthetic DC-2 data.
+//
+// A timber pallet arrives from the AMR drop-off. The isolated weigh section
+// reads four load cells. A side scanner reads the SSCC. The profile portal
+// measures width, overhang and height with light curtains. Base cameras look
+// at the deck boards and runners. All four checks run; any fail sends the
+// pallet across the turntable onto the rework spur. A pass continues to the
+// pallet exchange. DC-2 limits used here: 800 kg, 1.80 m load height, no
+// overhang beyond the pallet deck, intact boards, readable SSCC.
+// ============================================================================
+import { THREE, setup, setAniso, materials, box, cyl, bake, rollers, rollerConveyor, fenceRun, fencePanel,
+  cartonMats, person, labeller, floor, floorHatch, floorLine, lamp, ctex, mergeGeometries,
+  V, lerp, ease, clamp01, isMobile, TAG_CSS } from '../assets/ow3d.js';
 
-    .logo {
-      display: grid;
-      place-items: center;
-      background: #0D1014;
-      width: 36px;
-      height: 36px;
-      border-radius: 9px;
-      flex: 0 0 36px;
-    }
-    header strong { font-size: 18px; letter-spacing: -0.5px; line-height: 1.15; }
-    small, .tag {
-      font: bold 11px Arial, system-ui, sans-serif;
-      letter-spacing: 1.2px;
-      color: #537185;
-      text-transform: uppercase;
-    }
-    .push { margin-left: auto; }
-    .kpi-group { display: flex; align-items: center; gap: 10px; }
-    .kpi-sep { width: 1px; height: 20px; background: #dbe2e6; }
-    b { font-size: 16px; font-variant-numeric: tabular-nums; color: #152e43; }
-    b.ok { color: #0e8f60; }
-    b.rej { color: #d94146; }
+const { renderer, scene, cam, sun, labelR, orbit, aniso } = setup({ background: 0xf4f5f7, shadowBox: 16, sunPos: [6, 18, 12] });
+setAniso(aniso); document.body.appendChild(renderer.domElement); document.body.appendChild(labelR.domElement);
+document.head.insertAdjacentHTML('beforeend', `<style>${TAG_CSS}</style>`);
+sun.target.position.set(1.2, 0, 1.4);
+const M = materials();
+const S = new THREE.Group(), DYN = new THREE.Group(), HOUSE = new THREE.Group(), FENCE = new THREE.Group();
+const WEIGH = new THREE.Group(), SCAN = new THREE.Group(), PORTAL = new THREE.Group(), BASE = new THREE.Group(), DIVERT = new THREE.Group();
+scene.add(S, DYN, HOUSE, FENCE, WEIGH, SCAN, PORTAL, BASE, DIVERT);
+const RL = [];
 
-    .rate-inline {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: #f5f8fa;
-      border: 1px solid #dbe3eb;
-      border-radius: 8px;
-      padding: 5px 10px;
-    }
-    .rate-inline label {
-      font: bold 11px Arial, system-ui, sans-serif;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: #537185;
-      white-space: nowrap;
-    }
-    .rate-inline input[type="range"] {
-      width: 82px;
-      accent-color: #00897b;
-      cursor: pointer;
-      margin: 0;
-    }
-    .rate-inline span {
-      font: bold 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      color: #152e43;
-      min-width: 32px;
-      text-align: right;
-    }
+// ---------------------------------------------------------------- layout
+const Y = 0.50, PH = 0.15, PER = 18, MAX_KG = 800, MAX_H = 1.80;
+const XIN = -7.3, XW = -4.05, XS = -2.15, XP = 0.20, XB = 2.05, XC = 4.25, XE = 8.5, ZR = 6.15;
+const T_WEIGH = 3.0, T_WEIGH_END = 5.4, T_SCAN = 7.0, T_SCAN_END = 8.6;
+const T_PROF = 10.2, T_PROF_END = 12.2, T_BASE = 13.6, T_BASE_END = 15.0, T_DECIDE = 15.6, T_ROUTE = 16.4;
+const WOOD = new THREE.MeshStandardMaterial({ color: 0xc4a06a, roughness: 0.86 });
+const WOODD = new THREE.MeshStandardMaterial({ color: 0x8d6a3e, roughness: 0.88 });
+const wrapMat = new THREE.MeshStandardMaterial({ color: 0xdfe7ee, transparent: true, opacity: 0.11, roughness: 0.14, metalness: 0.04, depthWrite: false });
+const houseMats = [M.white.clone(), M.frame.clone(), M.grey.clone()];
+const CARTON = cartonMats('#c49a6c', 44);
+const hash = (n) => { let h = Math.imul(n ^ 0x51ed270b, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const STAGES = [
+  [0.00, 'infeed', 'Pallet rolls in from the AMR drop-off.'],
+  [T_WEIGH, 'weigh', 'Isolated weigh section: four load cells read the pallet mass.'],
+  [T_SCAN, 'scan', 'Side scanner reads the SSCC barcode on the load.'],
+  [T_PROF, 'profile', 'Profile portal: side curtains check overhang, the top bar checks height.'],
+  [T_BASE, 'base', 'Base cameras inspect deck boards and runners.'],
+  [T_DECIDE, 'decide', 'All four checks are in. The portal decides pass or reject.'],
+  [T_ROUTE, 'route', 'Pass continues to the pallet exchange. A fail turns onto the reject spur.'],
+];
+const stageAt = (u) => { let s = STAGES[0]; for (const q of STAGES) if (q[0] <= u) s = q; return s; };
+const marks = () => STAGES.map((s) => s[0]).concat([PER]);
+const FAULTS = {
+  mix: 'Mix', good: 'Good', overhang: 'Overhang', overheight: 'Over-height',
+  board: 'Broken board', overweight: 'Overweight', noread: 'No-read',
+};
 
-    main {
-      flex: 1 1 auto;
-      position: relative;
-      min-height: 0;
-      background: #edf2f5;
-      overflow: hidden;
-    }
-    #canvas-container, canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      touch-action: none;
-    }
+// timber pallet with named deck boards so a broken board can be shown
+function woodPallet() {
+  const g = new THREE.Group(), boards = [];
+  const add = (w, h, d, x, y, z, mat, keep) => { const m = box(w, h, d, mat, x, y, z, g); if (keep) boards.push(m); return m; };
+  for (const v of [-0.42, 0, 0.42]) add(1.2, 0.022, 0.1, 0, 0.011, v, WOODD);
+  for (const u of [-0.5, 0, 0.5]) add(0.1, 0.078, 1.0, u, 0.061, 0, WOODD);
+  for (let i = 0; i < 7; i++) add(1.2, 0.022, 0.11, 0, 0.111, -0.42 + i * 0.14, WOOD, true);
+  return { g, boards };
+}
 
-    nav, .card, .tools {
-      position: absolute;
-      background: #ffffffef;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      box-shadow: 0 3px 16px #23425612;
-      border: 1px solid #e2e8ec;
-      border-radius: 12px;
-      z-index: 10;
-    }
-    nav { top: 14px; left: 2.2vw; padding: 5px; gap: 3px; flex-wrap: wrap; }
-    .tools { top: 14px; right: 2.2vw; padding: 5px; gap: 3px; }
+// ---------------------------------------------------------------- floor, conveyors, guarding
+floor(scene, -10, 11, -4.2, 8.4, (g, X, Y2, ppm, w, h) => {
+  floorLine(g, X, Y2, ppm, -9.2, -1.2, 9.4, -1.2); floorLine(g, X, Y2, ppm, -9.2, 1.2, XC - 1.05, 1.2);
+  floorLine(g, X, Y2, ppm, XC + 1.05, 1.2, 9.4, 1.2);
+  floorHatch(g, X, Y2, ppm, w, h, XC - 1.05, ZR + 0.15, XC + 1.05, ZR + 0.45);
+  g.fillStyle = 'rgba(30,227,196,.16)'; g.fillRect(X(XC - 1.05), Y2(ZR + 0.55), 2.1 * ppm, 1.5 * ppm);
+  g.fillStyle = '#c4901a'; g.font = `bold ${0.2 * ppm}px Arial`; g.textAlign = 'center';
+  g.fillText('PALLET CHECK · KEEP CLEAR', X(-0.4), Y2(-1.55));
+  g.fillStyle = 'rgba(255,255,255,.88)'; g.font = `bold ${0.26 * ppm}px Inter, Arial`;
+  g.fillText('FROM THE AMR', X(-6.3), Y2(1.55)); g.fillText('TO PALLET EXCHANGE', X(7.1), Y2(1.55));
+  g.fillText('REWORK / AMR PICKUP', X(XC), Y2(ZR + 1.35));
+}, { ppm: isMobile ? 32 : 44 });
 
-    .card {
-      bottom: 14px;
-      left: 2.2vw;
-      padding: 12px 16px;
-      border-left: 4px solid #008878;
-      max-width: 380px;
-    }
-    .card.reject { border-left-color: #E5484D; }
-    .card .tag { color: #007e73; }
-    .card.reject .tag { color: #d94146; }
-    .card strong {
-      display: block;
-      margin-top: 4px;
-      font-size: 15.5px;
-      font-variant-numeric: tabular-nums;
-      color: #152e43;
-    }
-    .card .sub {
-      margin-top: 5px;
-      font-size: 11.5px;
-      color: #537185;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.35;
-    }
-    .checks {
-      display: flex;
-      gap: 10px;
-      margin-top: 6px;
-      font: bold 11.5px Arial, system-ui, sans-serif;
-    }
-    .chk-ok { color: #0e8f60; }
-    .chk-fail { color: #d94146; }
-    .chk-wait { color: #64748b; }
+rollerConveyor(S, M, RL, XIN, 0, XW - 0.82, 0, 1.28, Y, { pitch: 0.16, r: 0.042 });
+rollerConveyor(S, M, RL, XW + 0.82, 0, XB - 0.55, 0, 1.28, Y, { pitch: 0.16, r: 0.042 });
+rollerConveyor(S, M, RL, XB + 0.55, 0, XC - 0.95, 0, 1.28, Y, { pitch: 0.16, r: 0.042 });
+rollerConveyor(S, M, RL, XC + 0.95, 0, XE, 0, 1.28, Y, { pitch: 0.16, r: 0.042 });
+rollerConveyor(DIVERT, M, RL, XC, 0.95, XC, ZR + 0.15, 1.28, Y, { pitch: 0.16, r: 0.042 });
 
-    .hint {
-      position: absolute;
-      right: 2.2vw;
-      bottom: 14px;
-      background: #ffffffe8;
-      border: 1px solid #e2e8ec;
-      border-radius: 10px;
-      padding: 8px 12px;
-      color: #546c7d;
-      font-size: 11.5px;
-      text-align: right;
-      line-height: 1.45;
-      pointer-events: none;
-      z-index: 9;
-    }
-    .hint strong { color: #152e43; }
+// weigh section: isolated rollers sitting on four yellow load cells
+box(1.58, 0.1, 1.38, M.ink, XW, Y - 0.13, 0, WEIGH);
+for (let i = 0; i < 8; i++) RL.push([XW - 0.7 + i * 0.2, Y - 0.042, 0, 1.22, 'z', 0.042]);
+const cells = [];
+for (const x of [XW - 0.62, XW + 0.62]) for (const z of [-0.56, 0.56]) {
+  box(0.14, Y - 0.22, 0.14, M.yellow, x, (Y - 0.22) / 2, z, WEIGH);
+  const glow = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.16), lamp(0x1ee3c4)); glow.position.set(x, Y - 0.2, z); DYN.add(glow); cells.push(glow);
+}
+box(0.22, 0.16, 0.12, M.ink, XW, 0.42, -0.92, WEIGH);                         // junction box
+const disp = ctex(256, 96, () => {});
+{ const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.23), new THREE.MeshBasicMaterial({ map: disp, toneMapped: false })); m.position.set(XW, 1.78, -1.08); DYN.add(m); }
+box(0.68, 0.3, 0.06, M.ink, XW, 1.78, -1.12, WEIGH); box(0.06, 1.78, 0.06, M.grey, XW, 0.89, -1.16, WEIGH);
 
-    button, select {
-      cursor: pointer;
-      background: #fff;
-      border: 1px solid #dbe3eb;
-      color: inherit;
-      font: bold 12.5px Arial, system-ui, sans-serif;
-      border-radius: 8px;
-      padding: 8px 12px;
-      white-space: nowrap;
-    }
-    main button { border: 0; background: transparent; padding: 8px 10px; }
-    button:hover, select:hover { background: #e2eef2; }
-    button.on, #play { background: #14354c; color: #fff; border-color: #14354c; }
-    #forceReject { color: #c85a08; }
-    #forceReject:hover { background: #fff3e8; }
-    #forceReject.armed { background: #c85a08; color: #fff; }
-    #play { width: 92px; }
-    #play:hover { background: #085f68; border-color: #085f68; }
+// SSCC scanner on the +z side, aimed at the pallet label
+box(0.08, 1.85, 0.08, M.grey, XS, 0.925, 1.02, SCAN);
+box(0.28, 0.22, 0.2, M.ink, XS, 1.28, 0.9, SCAN);
+box(0.12, 0.08, 0.04, M.glass, XS, 1.28, 0.79, SCAN);
+const scanBeam = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 1.05), new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+scanBeam.position.set(XS, 1.12, 0.62); DYN.add(scanBeam);
 
-    .timeline {
-      flex: 1 1 auto;
-      min-width: 80px;
-      accent-color: #00897b;
-      cursor: pointer;
-      margin: 0;
-    }
-    #clock {
-      font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      color: #3a566b;
-      min-width: 86px;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
+// profile portal: posts, side curtains, overhead height bar, vision cameras
+for (const z of [-0.98, 0.98]) for (const x of [XP - 0.42, XP + 0.42]) box(0.09, 2.48, 0.09, houseMats[2], x, 1.24, z, PORTAL);
+for (const x of [XP - 0.42, XP + 0.42]) box(0.09, 0.09, 2.05, houseMats[2], x, 2.48, 0, PORTAL);
+box(0.98, 0.05, 2.08, houseMats[0], XP, 2.54, 0, HOUSE);
+for (const z of [-1.02, 1.02]) box(0.98, 1.7, 0.035, houseMats[0], XP, 1.62, z, HOUSE);
+box(0.98, 0.06, 0.1, M.blue, XP, 2.58, 1.0, HOUSE);
+for (const z of [-0.9, 0.9]) { box(0.16, 0.12, 0.14, M.ink, XP, 2.28, z * 0.82, PORTAL); }   // vision cameras
+const curtain = new THREE.Group(); DYN.add(curtain);
+{
+  const pts = [];
+  for (let y = Y + 0.08; y < 2.38; y += 0.09) pts.push(XP, y, -0.94, XP, y, 0.94);           // side / overhang curtain
+  for (let z = -0.9; z <= 0.9; z += 0.09) pts.push(XP, 2.42, z, XP, Y + 0.04, z);            // height curtain
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  curtain.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xff3029, transparent: true, opacity: 0.34, depthWrite: false })));
+}
+const heightBar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 1.9), lamp(0xffc323)); heightBar.position.set(XP, Y + PH + MAX_H, 0); DYN.add(heightBar);
+const overL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.7, 0.04), lamp(0xff3029)); overL.position.set(XP, 1.35, -0.94); DYN.add(overL);
+const overR = overL.clone(); overR.position.z = 0.94; DYN.add(overR);
 
-    #labels {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 8;
-    }
-    #labels span {
-      position: absolute;
-      transform: translate(-50%, -100%);
-      background: #14354ced;
-      color: #fff;
-      padding: 6px 9px;
-      border-radius: 6px;
-      font: bold 12px Arial, system-ui, sans-serif;
-      white-space: nowrap;
-      box-shadow: 0 2px 10px #0f253628;
-    }
+// base / board check: short gap, under-cameras and side cameras on the runners
+box(1.15, 0.08, 1.32, M.dark, XB, 0.04, 0, BASE);
+for (const x of [XB - 0.28, XB + 0.28]) {
+  box(0.12, 0.1, 0.12, M.ink, x, 0.18, 0, BASE);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.38, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0x39b6e8, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide }));
+  cone.position.set(x, 0.4, 0); cone.rotation.x = Math.PI; DYN.add(cone); BASE.userData.cones = BASE.userData.cones || []; BASE.userData.cones.push(cone);
+}
+for (const z of [-0.78, 0.78]) {
+  box(0.08, 0.7, 0.08, M.grey, XB, 0.35, z, BASE);
+  box(0.16, 0.12, 0.12, M.ink, XB, 0.42, z * 0.88, BASE);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.34, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0x39b6e8, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide }));
+  cone.position.set(XB, 0.42, z * 0.62); cone.rotation.x = z > 0 ? Math.PI / 2 : -Math.PI / 2; DYN.add(cone); BASE.userData.cones.push(cone);
+}
 
-    @media (max-width: 1080px) {
-      .brand, .logo { display: none; }
-      header strong { font-size: 15px; }
-      .tools { top: 54px; }
-      .hint { display: none; }
-    }
-    @media (max-width: 780px) {
-      header, footer { padding: 8px 12px; gap: 6px; }
-      .rate-inline { display: none; }
-      button, select { padding: 7px 9px; font-size: 11.5px; }
-      nav { top: 8px; left: 8px; padding: 3px; }
-      .tools { top: 48px; right: 8px; padding: 3px; }
-      .card { left: 8px; bottom: 8px; padding: 9px 12px; max-width: 280px; }
-      .card strong { font-size: 14px; }
-      footer { flex-wrap: wrap; }
-      .timeline { order: -1; flex-basis: 100%; }
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="logo" aria-hidden="true">
-      <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
-        <circle cx="9.2" cy="16" r="5.6" stroke="#22E3C4" stroke-width="3.2"/>
-        <path d="M16.6 10.6L19.4 21.4L22.6 13.6L25.8 21.4L28.6 10.6" stroke="#FFFFFF" stroke-width="2.9" stroke-linecap="square" stroke-linejoin="miter"/>
-      </svg>
-    </div>
-    <div>
-      <small class="brand">Ops, Worked Out &nbsp; / &nbsp; Inbound automation</small>
-      <br class="brand" />
-      <strong>Pallet check portal &amp; reject spur</strong>
-    </div>
+// turntable divert and reject spur pickup curtain
+const tt = new THREE.Group(); tt.position.set(XC, 0, 0); DIVERT.add(tt);
+cyl(0.88, 0.88, 0.12, M.ink, 0, Y - 0.14, 0, tt, 'y', 40);
+for (let i = 0; i < 7; i++) cyl(0.042, 0.042, 1.22, M.galv, -0.6 + i * 0.2, Y - 0.042, 0, tt, 'z', 12);
+box(0.92, Y - 0.22, 0.92, M.dark, XC, (Y - 0.22) / 2, 0, DIVERT);
+box(0.08, 2.15, 0.08, M.ink, XC - 0.88, 1.08, ZR + 0.22, DIVERT); box(0.08, 2.15, 0.08, M.ink, XC + 0.88, 1.08, ZR + 0.22, DIVERT);
+const spurCurtain = (() => {
+  const pts = []; for (let y = 0.18; y < 2.05; y += 0.1) pts.push(XC - 0.88, y, ZR + 0.22, XC + 0.88, y, ZR + 0.22);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xff3029, transparent: true, opacity: 0.3, depthWrite: false }));
+  DYN.add(lines); return lines;
+})();
 
-    <div class="rate-inline push" title="Configured reject rate">
-      <label for="rejectRate">Reject rate</label>
-      <input type="range" id="rejectRate" min="0" max="10" step="1" value="4" />
-      <span id="rateVal">4%</span>
-    </div>
+// HMI beside the portal
+const hmi = ctex(320, 200, () => {});
+{ const m = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.54), new THREE.MeshBasicMaterial({ map: hmi, toneMapped: false, side: THREE.DoubleSide })); m.position.set(XP + 0.55, 1.58, 1.62); m.rotation.y = -0.55; DYN.add(m); }
+box(0.94, 0.62, 0.06, M.ink, XP + 0.58, 1.58, 1.66, S); box(0.06, 1.58, 0.06, M.grey, XP + 0.58, 0.79, 1.70, S);
 
-    <div class="kpi-group">
-      <small>Passed</small><b id="kpi-pass" class="ok">0</b>
-      <span class="kpi-sep"></span>
-      <small>Rejected</small><b id="kpi-rej" class="rej">0</b>
-    </div>
-  </header>
+fenceRun(FENCE, M, -8.4, -1.45, XE, -1.45, { max: 2.4, h: 2.0 });
+fenceRun(FENCE, M, XC + 1.05, 1.45, XE, 1.45, { max: 2.4, h: 2.0 });
+fenceRun(FENCE, M, -8.4, 1.45, XC - 1.05, 1.45, { max: 2.4, h: 2.0 });
+fenceRun(FENCE, M, XC - 1.05, 1.45, XC - 1.05, ZR + 0.2, { h: 2.0 });
+fenceRun(FENCE, M, XC + 1.05, 1.45, XC + 1.05, ZR + 0.2, { h: 2.0 });
+fencePanel(FENCE, M, XC - 0.9, ZR + 0.55, XC + 0.9, ZR + 0.55, { y1: 1.15 });
 
-  <main>
-    <div id="canvas-container"></div>
-    <div id="labels" hidden></div>
+const tower = [0x1fb37a, 0xffc323, 0xe5484d].map((c, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 16), lamp(c)); m.position.set(XP + 0.42, 2.72 + i * 0.14, 0.98); DYN.add(m); return m; });
+rollers(RL, M.galv, S);
+bake(S); bake(WEIGH); bake(SCAN); bake(PORTAL); bake(BASE);
+// DIVERT is not baked: the turntable group must keep rotating.
+const tech = person(M, { helmet: true }); tech.position.set(XC + 2.15, 0.015, ZR + 1.55); tech.rotation.y = Math.PI; DYN.add(tech);
 
-    <nav aria-label="Camera presets">
-      <button class="on" data-cam="overview">Overview</button>
-      <button data-cam="portal">Check portal</button>
-      <button data-cam="weigh">Weigh &amp; scanner</button>
-      <button data-cam="turntable">Turntable</button>
-      <button data-cam="spur">Reject spur</button>
-    </nav>
+// ---------------------------------------------------------------- pallet pool: distinct fault visuals
+const ssccTex = ctex(128, 64, (g, w, h) => {
+  g.fillStyle = '#f7f5ef'; g.fillRect(0, 0, w, h); g.fillStyle = '#222';
+  for (let i = 0, x = 10; x < w - 10; i++) { const bw = (i * 7) % 3 + 1; g.fillRect(x, 18, bw * 1.7, 28); x += bw * 1.7 + 2.2; }
+  g.font = 'bold 11px Arial'; g.fillText('SSCC', 10, 14);
+});
+const tornTex = ctex(128, 64, (g, w, h) => { g.fillStyle = '#d9c7a4'; g.fillRect(0, 0, w, h); g.fillStyle = '#8a6a3a'; g.fillRect(18, 22, 40, 8); g.fillRect(70, 30, 28, 6); });
+const POOL = [];
+for (let i = 0; i < 6; i++) {
+  const root = new THREE.Group(); root.visible = false; DYN.add(root);
+  const pal = woodPallet(); root.add(pal.g);
+  const load = new THREE.Group(); root.add(load);
+  for (let ly = 0; ly < 3; ly++) for (let ix = 0; ix < 2; ix++) for (let iz = 0; iz < 2; iz++) {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.37, 0.4), CARTON);
+    c.position.set((ix - 0.5) * 0.54, PH + 0.2 + ly * 0.4, (iz - 0.5) * 0.44); c.castShadow = true; load.add(c);
+  }
+  const wrap = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.22, 0.94), wrapMat); wrap.position.set(0, PH + 0.61, 0); root.add(wrap);
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.14), new THREE.MeshStandardMaterial({ map: ssccTex, roughness: 0.6 }));
+  label.position.set(0.12, PH + 0.72, 0.48); root.add(label);
+  const over = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.34, 0.46), CARTON); over.position.set(0.28, PH + 0.58, 0.92); over.castShadow = true; over.visible = false; root.add(over);
+  const tall = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.55, 0.9), CARTON); tall.position.set(0, PH + 1.52, 0); tall.castShadow = true; tall.visible = false; root.add(tall);
+  const crack = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.035, 0.12), new THREE.MeshStandardMaterial({ color: 0xc93439, roughness: 0.7 }));
+  crack.position.set(0, 0.135, 0.0); crack.visible = false; root.add(crack);
+  POOL.push({ root, pal, load, wrap, label, over, tall, crack });
+}
+const followRing = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.04, 8, 28), M.mint); followRing.rotation.x = Math.PI / 2; followRing.visible = false; DYN.add(followRing);
 
-    <div class="tools" aria-label="Scene tools">
-      <button id="forceReject">Force a reject</button>
-      <button id="cutaway">Cutaway</button>
-      <button id="tags">Labels</button>
-      <button id="reset" title="Restore overview">↺ View</button>
-    </div>
+// ---------------------------------------------------------------- routing: mode recorded against time so counters stay exact
+let hist = [{ t: 0, mode: 'mix' }];
+const modeAt = (t) => { let v = hist[0]; for (const h of hist) if (h.t <= t) v = h; else break; return v.mode; };
+function currentMode() { return hist[hist.length - 1].mode; }
+function faultOf(n) {
+  // A pallet keeps the decision it already received. One still in the portal
+  // follows the teaching selector, so Overhang / No-read can be watched now.
+  const decideT = n * PER + T_DECIDE;
+  const mode = t < decideT ? currentMode() : modeAt(decideT);
+  if (mode === 'good') return null;
+  if (mode !== 'mix') return mode;
+  const r = hash(n + 3); if (r > 0.28) return null;
+  const k = hash(n * 5 + 1);
+  return k < 0.2 ? 'overhang' : k < 0.4 ? 'overheight' : k < 0.6 ? 'board' : k < 0.8 ? 'overweight' : 'noread';
+}
+const kgOf = (n) => faultOf(n) === 'overweight' ? 980 + Math.round(80 * hash(n * 9)) : 420 + Math.round(280 * hash(n * 7 + 2));
+const fails = (n) => !!faultOf(n);
 
-    <div class="card" id="status-card">
-      <div class="tag" id="card-tag">PALLET #1 · PASS</div>
-      <strong id="phase">Rolling onto isolated weigh section</strong>
-      <div class="checks" id="card-checks">
-        <span class="chk-wait">WEIGHT —</span>
-        <span class="chk-wait">LABEL —</span>
-        <span class="chk-wait">CONTOUR —</span>
-      </div>
-      <div class="sub" id="card-sub">Reject rate: 4% · 15 s/pallet</div>
-    </div>
-
-    <div class="hint">
-      Drag: orbit · Scroll: zoom · Right-drag: pan<br />
-      <strong>Ops, Worked Out</strong> · S3E02 Inbound automation · Synthetic DC-2 data
-    </div>
-  </main>
-
-  <footer>
-    <button id="play">Ⅱ Pause</button>
-    <button id="step">Next step ›</button>
-    <select id="speed" aria-label="Playback speed">
-      <option value="0.5">0.5×</option>
-      <option value="1" selected>1×</option>
-      <option value="2">2×</option>
-      <option value="4">4×</option>
-    </select>
-    <input type="range" id="seek" class="timeline" min="0" max="60" step="0.05" value="0" aria-label="Cycle timeline" />
-    <span id="clock">00.0s / 60.0s</span>
-    <button id="restart">Restart</button>
-  </footer>
-
-  <script type="module">
-// S3E02 pallet check portal and reject spur. Synthetic DC-2 data. One pallet every 15 s; reject rate is DC-2's assumption (4%).
-import { THREE, box, cyl, bake, boxes, rollers, rollerConveyor, fenceRun, fencePanel, cartonMats, palletGeometry, person, floorHatch, floor, lamp, ctex, V, lerp, ease, mod } from '../assets/ow3d.js';
-import { page } from './kit.js';
-
-const DUR = 60, PER = 15, Y = 0.5, XW = -1.5, XS = 1.2, XT = 4.2, XC = 7.4, XE = 13, ZR = 5.5;
-const P = page({ dur: DUR, marks: () => { const u = P.st.t % PER, b = P.st.t % DUR - u; return [3, 6, 9, 12, 15].map((m) => b + m); }, sun: { box: 12, pos: [5, 16, 10], target: [4, 0, 1] },
-  views: { overview: [[-4, 7.5, 9.5], [4.5, 0.8, 1.2]], portal: [[XT - 3.2, 2.6, 3.6], [XT, 1.2, 0]], weigh: [[XW - 2.5, 2.2, 2.8], [XS - 0.5, 0.8, 0]], turntable: [[XC + 2.6, 3.4, 3.4], [XC, 0.7, 0.5]], spur: [[XC + 4, 4.5, ZR + 3], [XC, 0.5, ZR - 1]] } });
-const { scene, M, lab, st, $ } = P, S = new THREE.Group(), DYN = new THREE.Group(); scene.add(S, DYN); const RL = [];
-
-// ---------------------------------------------------------------- line: infeed, weigh section, label scanner, contour portal, turntable, spur
-floor(scene, -9, 18, -5, 10, (g, X, Y2, ppm, w, h) => { floorHatch(g, X, Y2, ppm, w, h, XC - 1, ZR + 0.8, XC + 1, ZR + 1.2); g.fillStyle = 'rgba(30,227,196,.18)'; g.fillRect(X(XC - 1), Y2(ZR + 1.3), 2 * ppm, 2.2 * ppm); g.fillStyle = 'rgba(255,255,255,.9)'; g.font = `bold ${0.3 * ppm}px Inter, Arial`; g.textAlign = 'center'; g.fillText('AMR PICKUP', X(XC), Y2(ZR + 2.5)); }, { ppm: 40 });
-const chain = (x0, z0, x1, z1) => rollerConveyor(S, M, RL, x0, z0, x1, z1, 1.25, Y, { pitch: 0.18, r: 0.045, legs: 1.5 });
-chain(-7, 0, XW - 0.8, 0); chain(XS - 0.7, 0, XT + 1.2, 0); chain(XC + 0.8, 0, XE, 0); chain(XC, 0.8, XC, ZR + 0.7);
-// weigh section: isolated rollers on load cells, with a display
-box(1.5, 0.1, 1.3, M.ink, XW, Y - 0.12, 0, S); for (let i = 0; i < 7; i++) RL.push([XW - 0.6 + i * 0.2, Y - 0.045, 0, 1.2, 'z', 0.045]); for (const x of [XW - 0.6, XW + 0.6]) for (const z of [-0.55, 0.55]) box(0.12, Y - 0.2, 0.12, M.yellow, x, (Y - 0.2) / 2, z, S);
-const disp = ctex(256, 96, () => {}); { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.22), new THREE.MeshBasicMaterial({ map: disp, toneMapped: false })); m.position.set(XW, 1.75, -1.0); DYN.add(m); box(0.66, 0.28, 0.06, M.ink, XW, 1.75, -1.04, S); box(0.06, 1.75, 0.06, M.grey, XW, 0.87, -1.08, S); }
-// label scanners either side
-for (const z of [-1.0, 1.0]) { box(0.08, 1.9, 0.08, M.grey, XS, 0.95, z, S); box(0.3, 0.25, 0.22, M.ink, XS, 1.3, z * 0.88, S); }
-const lasers = [-1, 1].map((sg) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.2), new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); m.position.set(XS, 1.1, sg * 0.66); DYN.add(m); return m; });
-// contour portal: light curtains both sides and over the top
-const portal = new THREE.Group(); DYN.add(portal);
-for (const z of [-0.95, 0.95]) for (const x of [XT - 0.4, XT + 0.4]) box(0.08, 2.4, 0.08, M.grey, x, 1.2, z, portal);
-for (const x of [XT - 0.4, XT + 0.4]) box(0.08, 0.08, 1.98, M.grey, x, 2.4, 0, portal);
-const hood = new THREE.Group(); portal.add(hood); box(0.95, 0.04, 2.0, M.white, XT, 2.46, 0, hood); for (const z of [-0.99, 0.99]) box(0.95, 1.6, 0.03, new THREE.MeshStandardMaterial({ color: 0xdfe7ee, transparent: true, opacity: 0.55 }), XT, 1.6, z, hood);
-const curtain = new THREE.Group(); DYN.add(curtain); { const pts = []; for (let y = Y + 0.1; y < 2.3; y += 0.1) pts.push(XT, y, -0.92, XT, y, 0.92); for (let z = -0.9; z <= 0.9; z += 0.1) pts.push(XT, 2.36, z, XT, Y + 0.05, z); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); curtain.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xff3029, transparent: true, opacity: 0.35 }))); }
-// turntable at the divert, reject spur, gate to the AMR pickup
-const tt = new THREE.Group(); tt.position.set(XC, 0, 0); DYN.add(tt); cyl(0.85, 0.85, 0.12, M.ink, 0, Y - 0.14, 0, tt, 'y', 40); for (let i = 0; i < 7; i++) cyl(0.045, 0.045, 1.2, M.galv, -0.6 + i * 0.2, Y - 0.045, 0, tt, 'z', 12);
-box(0.9, Y - 0.2, 0.9, M.dark, XC, (Y - 0.2) / 2, 0, S);
-fenceRun(S, M, -6.5, -1.4, XE, -1.4, { max: 2.5, h: 2.0 }); fenceRun(S, M, XC + 0.9, 1.4, XE, 1.4, { max: 2.5, h: 2.0 }); fenceRun(S, M, -6.5, 1.4, XC - 0.9, 1.4, { max: 2.5, h: 2.0 });
-fenceRun(S, M, XC - 0.9, 1.4, XC - 0.9, ZR + 0.7, { h: 2.0 }); fenceRun(S, M, XC + 0.9, 1.4, XC + 0.9, ZR + 0.7, { h: 2.0 });
-box(0.08, 2.2, 0.08, M.ink, XC - 0.85, 1.1, ZR + 0.8, S); box(0.08, 2.2, 0.08, M.ink, XC + 0.85, 1.1, ZR + 0.8, S);   // light curtain at the pickup point
-const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.16, 16), lamp(0xffc323)); beacon.position.set(XC + 0.85, 2.3, ZR + 0.8); DYN.add(beacon);
-rollers(RL, M.galv, S); bake(S);
-const tech = person(M); tech.position.set(XC + 2.2, 0.015, ZR + 1.8); tech.rotation.y = Math.PI; DYN.add(tech);
-
-// ---------------------------------------------------------------- pallets and decisions
-const hash = (n) => { let h = Math.imul(n ^ 0x6b43a9b5, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-let rate = 4; const forced = new Set();
-const fails = (n) => forced.has(n) || hash(n) < rate / 100;
-const reason = (n) => { const r = hash(n * 3 + 7); return r < 0.6 ? 'contour' : r < 0.85 ? 'label' : 'weight'; };
-const kg = (n) => 380 + 420 * hash(n * 5 + 1);
-const wood = boxes(12, new THREE.MeshStandardMaterial({ color: 0xb98d5c, roughness: 0.85 }), DYN, palletGeometry()), loads = boxes(40, cartonMats('#c49a6c', 81), DYN);
 function palletAt(n, t) {
   const u = t - n * PER; if (u < 0) return null;
-  if (u < 3) return { x: lerp(-6.6, XW, ease(u / 3)), z: 0, r: 0 };
-  if (u < 6) return { x: u < 4.5 ? XW : lerp(XW, XS, ease((u - 4.5) / 1.5)), z: 0, r: 0 };
-  if (u < 9) return { x: u < 7.5 ? XS : lerp(XS, XT, ease((u - 7.5) / 1.5)), z: 0, r: 0 };
-  if (u < 12) return { x: u < 10.5 ? XT : lerp(XT, XC, ease((u - 10.5) / 1.5)), z: 0, r: 0 };
-  if (!fails(n)) { const x = XC + 1.2 * (u - 12); return x < XE + 0.5 ? { x, z: 0, r: 0 } : null; }
-  if (u < 13.5) return { x: XC, z: 0, r: (Math.PI / 2) * ease((u - 12) / 1.5) };
-  const z = Math.min(ZR, 1.4 * (u - 13.5)); return u < 40 ? { x: XC, z, r: Math.PI / 2, rej: true } : null;
-}
-function pose(t) {
-  wood.begin(); loads.begin(); const n1 = Math.floor(t / PER); let ttR = 0;
-  for (let n = Math.max(0, n1 - 3); n <= n1; n++) {
-    const p = palletAt(n, t); if (!p) continue; const u = t - n * PER;
-    wood.put(p.x, Y, p.z, p.r); loads.put(p.x, Y + 0.15 + 0.65, p.z, p.r, 1.15, 1.3, 0.95);
-    if (fails(n) && reason(n) === 'contour') { const v = V(0.12, 0, 0.62).applyAxisAngle(V(0, 1, 0), p.r); loads.put(p.x + v.x, Y + 0.15 + 1.2, p.z + v.z, p.r, 0.42, 0.28, 0.4); }   // a case sticking out
-    if (u >= 12 && u < 13.5 && fails(n)) ttR = (Math.PI / 2) * ease((u - 12) / 1.5);
+  const f = fails(n);
+  if (u < T_WEIGH) return { x: lerp(XIN + 0.3, XW, ease(u / T_WEIGH)), z: 0, r: 0, u, phase: 'infeed' };
+  if (u < T_WEIGH_END) return { x: XW, z: 0, r: 0, u, phase: 'weigh' };
+  if (u < T_SCAN) return { x: lerp(XW, XS, ease((u - T_WEIGH_END) / (T_SCAN - T_WEIGH_END))), z: 0, r: 0, u, phase: 'to-scan' };
+  if (u < T_SCAN_END) return { x: XS, z: 0, r: 0, u, phase: 'scan' };
+  if (u < T_PROF) return { x: lerp(XS, XP, ease((u - T_SCAN_END) / (T_PROF - T_SCAN_END))), z: 0, r: 0, u, phase: 'to-profile' };
+  if (u < T_PROF_END) return { x: XP, z: 0, r: 0, u, phase: 'profile' };
+  if (u < T_BASE) return { x: lerp(XP, XB, ease((u - T_PROF_END) / (T_BASE - T_PROF_END))), z: 0, r: 0, u, phase: 'to-base' };
+  if (u < T_BASE_END) return { x: XB, z: 0, r: 0, u, phase: 'base' };
+  if (u < T_ROUTE) return { x: lerp(XB, XC, ease((u - T_BASE_END) / (T_ROUTE - T_BASE_END))), z: 0, r: 0, u, phase: u < T_DECIDE ? 'to-divert' : 'decide' };
+  if (!f) {
+    const x = XC + 1.15 * (u - T_ROUTE); return x < XE + 0.4 ? { x, z: 0, r: 0, u, phase: 'pass' } : null;
   }
-  wood.end(); loads.end(); tt.rotation.y = ttR;
-  const u = t % PER, n = n1, scanning = u >= 6 && u < 7.5, inPortal = u >= 9 && u < 10.5;
-  lasers.forEach((l) => { l.material.opacity = scanning ? 0.18 + 0.08 * Math.sin(t * 40) : 0; }); curtain.children[0].material.opacity = inPortal ? 0.7 : 0.3;
-  const g = disp.userData.ctx; g.fillStyle = '#0f1820'; g.fillRect(0, 0, 256, 96); g.fillStyle = '#1ee3c4'; g.font = 'bold 46px Arial'; g.textAlign = 'center'; g.fillText(u >= 3 && u < 6 ? `${Math.round(kg(n))} kg` : '— kg', 128, 64); disp.needsUpdate = true;
-  let waiting = false; for (let k = Math.max(0, n1 - 2); k <= n1; k++) { const p = palletAt(k, t); if (p && p.rej && p.z >= ZR - 0.01) waiting = true; } beacon.material.emissiveIntensity = waiting ? 1.5 + Math.sin(t * 8) : 0;
-  hood.visible = !$('cutaway').classList.contains('on');
+  if (u < T_ROUTE + 1.5) return { x: XC, z: 0, r: (Math.PI / 2) * ease((u - T_ROUTE) / 1.5), u, phase: 'divert' };
+  const z = Math.min(ZR, 1.25 * (u - T_ROUTE - 1.5));
+  return u < T_ROUTE + 1.5 + ZR / 1.25 + 2.2 ? { x: XC, z, r: Math.PI / 2, u, phase: z >= ZR - 0.02 ? 'rework' : 'spur' } : null;
 }
-lab.add('From the AMR drop-off', V(-6, 1.6, 0), 2); lab.add('Weigh section', V(XW, 2.1, -1.0), 0); lab.add('Label scanners', V(XS, 2.1, 1.0), 1);
-lab.add('Contour check: light curtains', V(XT, 2.75, 0), 0); lab.add('Turntable and divert', V(XC, 1.3, -0.9), 1); lab.add('To the pallet exchange', V(XE - 0.5, 2.0, 0), 1);
-lab.add('Reject spur: fixed by hand', V(XC, 2.6, ZR), 0); lab.add('Light curtain', V(XC - 0.85, 2.4, ZR + 0.8), 3);
-// ---------------------------------------------------------------- UI
-const PH = [[0, 'Rolling in from the AMR drop-off'], [3, 'On the isolated weigh section'], [6, 'Reading the pallet label'], [9, 'Contour check: does the load stick out?'], [12, '']];
-function ui(t) {
-  const n = Math.floor(t / PER), u = t % PER, f = fails(n), r = reason(n), done = u >= 12;
-  let pass = 0, rej = 0; for (let k = 0; k < n + (done ? 1 : 0); k++) fails(k) ? rej++ : pass++; $('kpi-pass').textContent = pass; $('kpi-rej').textContent = rej;
-  $('card-tag').textContent = `PALLET #${n + 1} · ${done ? (f ? 'REJECT' : 'PASS') : 'CHECKING'}`; $('status-card').classList.toggle('amber', done && f);
-  $('phase').textContent = done ? (f ? (r === 'contour' ? 'Load sticks out: to the reject spur' : r === 'label' ? 'No label read: to the reject spur' : 'Weight out of range: to the reject spur') : 'Passed: on to the pallet exchange') : PH.filter((p) => p[0] <= u).pop()[1];
-  const chk = (key, at) => u < at ? `<span class="chk-wait">${key} —</span>` : f && r === key.toLowerCase() ? `<span class="chk-fail">${key} ✗</span>` : `<span class="chk-ok">${key} ✓</span>`;
-  $('card-checks').innerHTML = chk('WEIGHT', 4.5) + ' ' + chk('LABEL', 7.5) + ' ' + chk('CONTOUR', 10.5);
-  $('card-sub').textContent = `Reject rate: ${rate}% · 15 s/pallet`;
-}
-$('rejectRate').oninput = () => { rate = +$('rejectRate').value; $('rateVal').textContent = `${rate}%`; };
-$('forceReject').onclick = () => { const n = Math.floor(st.t / PER), u = st.t % PER; forced.add(u < 10.5 ? n : n + 1); };
-$('cutaway').onclick = () => $('cutaway').classList.toggle('on');
-P.start({ pose, ui, labelDist: 30 });
 
+function applyFault(p, fault) {
+  p.over.visible = fault === 'overhang';
+  p.tall.visible = fault === 'overheight';
+  p.crack.visible = fault === 'board';
+  p.pal.boards[3].visible = fault !== 'board';
+  p.label.material.map = fault === 'noread' ? tornTex : ssccTex;
+  p.label.material.needsUpdate = true;
+  p.wrap.scale.y = fault === 'overheight' ? 1.28 : 1;
+  p.wrap.position.y = fault === 'overheight' ? PH + 0.78 : PH + 0.61;
+}
+
+let followOn = false, followN = null, followPose = null, isolate = 'all', houseMode = 'solid', beamsOn = true, estop = false;
+let live = { n: 0, u: 0, fault: null, phase: 'infeed' };
+
+function pose(t) {
+  const n1 = Math.floor(t / PER);
+  POOL.forEach((p) => { p.root.visible = false; });
+  followPose = null;
+  let weighing = false, scanning = false, profiling = false, basing = false, diverting = false, tripped = null, onTT = 0;
+  live = { n: n1, u: t % PER, fault: faultOf(n1), phase: 'infeed' };
+  if (followOn && followN == null) followN = n1;
+  for (let n = Math.max(0, n1 - 4); n <= n1; n++) {
+    const q = palletAt(n, t); if (!q) continue;
+    const p = POOL[((n % 6) + 6) % 6];
+    p.root.visible = true; p.root.position.set(q.x, Y, q.z); p.root.rotation.y = q.r;
+    applyFault(p, faultOf(n));
+    if (n === n1) live = { n, u: q.u, fault: faultOf(n), phase: q.phase };
+    if (q.phase === 'weigh') weighing = true;
+    if (q.phase === 'scan') scanning = true;
+    if (q.phase === 'profile') { profiling = true; if (faultOf(n) === 'overhang' || faultOf(n) === 'overheight') tripped = faultOf(n); }
+    if (q.phase === 'base') { basing = true; if (faultOf(n) === 'board') tripped = 'board'; }
+    if (q.phase === 'divert') { diverting = true; onTT = q.r; }
+    if (followOn && n === followN) followPose = { n, x: q.x, y: Y + 0.7, z: q.z, phase: q.phase, fault: faultOf(n) };
+  }
+  if (followOn && !followPose) { followN = n1; const q = palletAt(n1, t); if (q) followPose = { n: n1, x: q.x, y: Y + 0.7, z: q.z, phase: q.phase, fault: faultOf(n1) }; }
+  tt.rotation.y = onTT;
+  followRing.visible = !!(followOn && followPose); if (followPose) followRing.position.set(followPose.x, 0.04, followPose.z);
+
+  const showBeams = beamsOn && !estop;
+  curtain.visible = showBeams; spurCurtain.visible = showBeams;
+  curtain.children[0].material.opacity = !showBeams ? 0 : profiling ? (tripped === 'overhang' || tripped === 'overheight' ? 0.95 : 0.72) : 0.28;
+  curtain.children[0].material.color.set(tripped === 'overhang' || tripped === 'overheight' ? 0xff1a14 : 0xff3029);
+  scanBeam.material.opacity = showBeams && scanning ? (live.fault === 'noread' ? 0.08 : 0.22 + 0.08 * Math.sin(t * 36)) : 0;
+  scanBeam.material.color.set(live.fault === 'noread' && scanning ? 0xffc323 : 0xff3b3b);
+  (BASE.userData.cones || []).forEach((c) => { c.material.opacity = showBeams && basing ? (tripped === 'board' ? 0.45 : 0.22) : 0; c.material.color.set(tripped === 'board' ? 0xe5484d : 0x39b6e8); });
+  heightBar.material.emissiveIntensity = profiling && live.fault === 'overheight' ? 2.6 : profiling ? 0.6 : 0;
+  overL.material.emissiveIntensity = overR.material.emissiveIntensity = profiling && live.fault === 'overhang' ? 2.6 : 0;
+  cells.forEach((c) => { c.material.emissiveIntensity = weighing ? (live.fault === 'overweight' ? 2.4 : 1.6) : 0; c.material.emissive.set(live.fault === 'overweight' && weighing ? 0xe5484d : 0x1ee3c4); });
+
+  const g = disp.userData.ctx; g.fillStyle = '#0f1820'; g.fillRect(0, 0, 256, 96);
+  g.fillStyle = live.u >= T_WEIGH && live.fault === 'overweight' ? '#ff6b6b' : '#1ee3c4';
+  g.font = 'bold 42px Arial'; g.textAlign = 'center';
+  g.fillText(live.u >= T_WEIGH && live.u < T_SCAN ? `${kgOf(live.n)} kg` : '— kg', 128, 62); disp.needsUpdate = true;
+  drawHmi();
+
+  const rejectNow = fails(live.n) && live.u >= T_DECIDE;
+  const blink = Math.sin(performance.now() / 180) > 0;
+  tower[0].material.emissiveIntensity = estop || rejectNow ? 0 : 2.1;
+  tower[1].material.emissiveIntensity = !estop && (weighing || scanning || profiling || basing) ? 2.2 : 0;
+  tower[2].material.emissiveIntensity = estop || rejectNow ? (blink ? 2.6 : 0.4) : 0;
+  spurCurtain.material.opacity = showBeams ? (live.phase === 'rework' ? 0.08 : 0.3) : 0;
+}
+
+function drawHmi() {
+  const g = hmi.userData.ctx, u = live.u, f = live.fault;
+  g.fillStyle = '#0f1820'; g.fillRect(0, 0, 320, 200);
+  g.fillStyle = '#1ee3c4'; g.font = 'bold 26px Arial'; g.textAlign = 'left'; g.fillText(`PALLET ${live.n + 1}`, 16, 34);
+  const row = (y, name, done, bad, okText, badText) => {
+    g.fillStyle = '#d5dee6'; g.font = 'bold 20px Arial'; g.fillText(name, 16, y);
+    g.fillStyle = !done ? '#8aa0b3' : bad ? '#ff6b6b' : '#3ddc97';
+    g.fillText(!done ? '—' : bad ? badText : okText, 168, y);
+  };
+  row(72, 'WEIGHT', u >= T_WEIGH_END, f === 'overweight', `${kgOf(live.n)} kg`, `${kgOf(live.n)} OVER`);
+  row(104, 'SSCC', u >= T_SCAN_END, f === 'noread', 'READ', 'NO-READ');
+  row(136, 'PROFILE', u >= T_PROF_END, f === 'overhang' || f === 'overheight', 'IN GAUGE', f === 'overheight' ? 'HEIGHT' : 'OVERHANG');
+  row(168, 'BASE', u >= T_BASE_END, f === 'board', 'INTACT', 'BOARD');
+  g.fillStyle = u < T_DECIDE ? '#ffc323' : f ? '#ff6b6b' : '#3ddc97';
+  g.font = 'bold 22px Arial'; g.fillText(u < T_DECIDE ? 'CHECKING' : f ? 'REJECT → SPUR' : 'PASS → EXCHANGE', 16, 192);
+  hmi.needsUpdate = true;
+}
+
+function counts(t) {
+  let pass = 0, rej = 0;
+  const n1 = Math.floor(t / PER);
+  for (let n = 0; n <= n1; n++) {
+    if (t < n * PER + T_DECIDE) break;
+    fails(n) ? rej++ : pass++;
+  }
+  const fault = live.u >= T_DECIDE && live.fault ? FAULTS[live.fault] : (live.fault && live.u >= T_WEIGH ? FAULTS[live.fault] : '—');
+  return { pass, rej, fault: live.fault ? FAULTS[live.fault] : '—' };
+}
+
+function checkState(u, doneAt, bad) {
+  if (u < doneAt) return 'wait';
+  return bad ? 'fail' : 'ok';
+}
+function paintChecks() {
+  const u = live.u, f = live.fault;
+  const set = (id, name, st, ok, bad) => { const el = $(id); el.className = st; el.textContent = st === 'wait' ? `${name} —` : st === 'fail' ? `${name} ✗` : `${name} ✓`; el.title = st === 'fail' ? bad : ok; };
+  set('chk-w', 'WEIGHT', checkState(u, T_WEIGH_END, f === 'overweight'), 'within 800 kg', 'over 800 kg');
+  set('chk-s', 'SSCC', checkState(u, T_SCAN_END, f === 'noread'), 'label read', 'no-read');
+  set('chk-p', 'PROFILE', checkState(u, T_PROF_END, f === 'overhang' || f === 'overheight'), 'in gauge', f === 'overheight' ? 'over-height' : 'overhang');
+  set('chk-b', 'BASE', checkState(u, T_BASE_END, f === 'board'), 'boards intact', 'broken board');
+}
+
+function phaseText(t) {
+  if (estop) return 'E-stop: conveyors, turntable and sensors are stopped. Release E-stop to run again.';
+  const u = live.u, f = live.fault, n = live.n + 1;
+  if (followOn && followPose) {
+    const q = followPose;
+    if (q.phase === 'weigh') return `Following pallet ${q.n + 1}: weigh section reads ${kgOf(q.n)} kg${q.fault === 'overweight' ? ' — over the 800 kg limit.' : ', within the 800 kg limit.'}`;
+    if (q.phase === 'scan') return q.fault === 'noread' ? `Following pallet ${q.n + 1}: scanner cannot read the SSCC. No-read.` : `Following pallet ${q.n + 1}: SSCC read on the side face.`;
+    if (q.phase === 'profile') return q.fault === 'overhang' ? `Following pallet ${q.n + 1}: a carton breaks the side curtain. Overhang.` : q.fault === 'overheight' ? `Following pallet ${q.n + 1}: the load breaks the height curtain. Over-height.` : `Following pallet ${q.n + 1}: profile is inside the gauge.`;
+    if (q.phase === 'base') return q.fault === 'board' ? `Following pallet ${q.n + 1}: base cameras see a broken deck board.` : `Following pallet ${q.n + 1}: deck boards and runners look intact.`;
+    if (q.phase === 'divert' || q.phase === 'spur' || q.phase === 'rework') return `Following pallet ${q.n + 1}: reject — turntable sends it to the rework spur.`;
+    if (q.phase === 'pass') return `Following pallet ${q.n + 1}: pass — continues to the pallet exchange.`;
+  }
+  if (u >= T_WEIGH && u < T_WEIGH_END) return f === 'overweight' ? `Pallet ${n} on the weigh section: ${kgOf(live.n)} kg, over the 800 kg limit.` : `Pallet ${n} on the weigh section: ${kgOf(live.n)} kg, within the 800 kg limit.`;
+  if (u >= T_SCAN && u < T_SCAN_END) return f === 'noread' ? `Pallet ${n}: SSCC no-read. The torn or missing label cannot be identified.` : `Pallet ${n}: SSCC read. Identity confirmed.`;
+  if (u >= T_PROF && u < T_PROF_END) return f === 'overhang' ? `Pallet ${n}: overhang. A carton breaks the side light curtain.` : f === 'overheight' ? `Pallet ${n}: over-height. The load breaks the top light curtain.` : `Pallet ${n}: profile check. Width, overhang and height are inside the gauge.`;
+  if (u >= T_BASE && u < T_BASE_END) return f === 'board' ? `Pallet ${n}: base check failed. A deck board is broken.` : `Pallet ${n}: base check. Deck boards and runners are intact.`;
+  if (u >= T_DECIDE && f) return `Pallet ${n} rejected (${FAULTS[f]}). Turntable sends it to the rework spur.`;
+  if (u >= T_DECIDE && !f) return `Pallet ${n} passed all four checks. Continues to the pallet exchange.`;
+  if (n > 1 && fails(live.n - 1) && palletAt(live.n - 1, t)) return `Pallet ${n} rolls in. Pallet ${n - 1} was rejected (${FAULTS[faultOf(live.n - 1)]}) and is on the rework spur.`;
+  if (isolate === 'portal') return 'Portal only: side curtains catch overhang, the top curtain catches over-height.';
+  if (isolate === 'weigh') return 'Weigh only: four load cells under an isolated roller section read the pallet mass.';
+  if (isolate === 'scan') return 'Scanner only: a side reader looks for the SSCC on the load face.';
+  if (isolate === 'base') return 'Base only: cameras under and beside the pallet inspect boards and runners.';
+  if (isolate === 'divert') return 'Divert only: a pass runs straight on; a fail turns 90° onto the reject spur.';
+  return stageAt(u)[2];
+}
+
+// ---------------------------------------------------------------- labels, camera, UI
+const lab = labeller(scene);
+lab.add('From the AMR drop-off', V(XIN + 0.5, 1.55, 0), 2);
+lab.add('Weigh section · load cells', V(XW, 2.15, -1.05), 0);
+lab.add('SSCC scanner', V(XS, 2.05, 1.05), 1);
+lab.add('Profile portal', V(XP, 2.85, 0), 0);
+lab.add('Overhang light curtain', V(XP, 1.55, 1.12), 3);
+lab.add('Height curtain · 1.80 m', V(XP, 2.55, -0.7), 3);
+lab.add('Base / board cameras', V(XB, 1.15, 0.95), 1);
+lab.add('Turntable divert', V(XC, 1.35, -0.95), 1);
+lab.add('To the pallet exchange', V(XE - 0.6, 1.55, 0), 2);
+lab.add('Reject / rework spur', V(XC, 1.55, ZR - 1.4), 0);
+lab.add('HMI', V(XP + 0.55, 2.15, 1.7), 3);
+lab.add('Status tower', V(XP + 0.42, 3.25, 0.98), 3);
+
+const VIEWS = {
+  overview: [V(0.6, 0.85, 1.1), V(-0.52, 0.42, 0.74), 16.5],
+  above: [V(0.4, 0.3, 1.0), V(-0.08, 1.35, 0.18), 15.5],
+  side: [V(0.1, 1.05, 0.2), V(0.18, 0.22, 0.96), 8.4],
+  weigh: [V(XW, 1.05, 0.05), V(-0.62, 0.34, 0.71), 4.4],
+  scanner: [V(XS, 1.15, 0.2), V(-0.7, 0.26, 0.66), 4.2],
+  profile: [V(XP + 0.1, 1.15, 0.15), V(-0.74, 0.26, 0.62), 4.6],
+  base: [V(XB, 0.62, 0.0), V(0.18, 0.28, -0.94), 3.3],
+  reject: [V(XC + 0.2, 1.15, 3.4), V(0.62, 0.32, 0.71), 7.2],
+};
+let view = 'overview', W = innerWidth, Ht = innerHeight, left = 0, top = 0, avail = W, high = Ht, panelR, touched = false;
+function fit() {
+  const scale = Math.min(avail / 850, high / 645), [pt, ray, dist] = VIEWS[view];
+  cam.clearViewOffset(); cam.aspect = W / Ht; cam.fov = W / Ht < 1 ? 52 : 36; cam.updateProjectionMatrix();
+  orbit.target.copy(pt); cam.position.copy(pt).addScaledVector(ray.clone().normalize(), dist * Ht / (645 * scale));
+  cam.lookAt(pt); orbit.update(); cam.setViewOffset(W, Ht, -left / 2, (52 - top) / 2, W, Ht);
+}
+function resize() {
+  W = innerWidth; Ht = innerHeight; panelR = document.querySelector('aside').getBoundingClientRect();
+  const portrait = W < Ht * 0.99; left = portrait ? 0 : Math.max(panelR.right + 6, W * 0.303); top = portrait ? panelR.bottom + 5 : 0;
+  avail = W - left; high = Math.max(85, Ht - top - 52);
+  renderer.setSize(W, Ht); labelR.setSize(W, Ht); if (!touched && !followOn) fit();
+}
+orbit.minDistance = 1.6; orbit.maxDistance = 42; orbit.maxPolarAngle = 1.53;
+orbit.addEventListener('start', () => { touched = true; });
+
+const $ = (id) => document.getElementById(id);
+const press = (ids, on) => ids.forEach((id) => $(id).setAttribute('aria-pressed', id === on));
+let t = 0, play = true, speed = 1, labelsOn = true, last = performance.now();
+
+function setHouse(mode) {
+  houseMode = mode; press(['solid', 'fade', 'cut'], mode);
+  const fade = mode !== 'solid';
+  for (const m of houseMats) { m.transparent = fade; m.opacity = mode === 'cut' ? 0.1 : fade ? 0.28 : 1; m.depthWrite = !fade; m.needsUpdate = true; }
+  HOUSE.traverse((o) => { if (o.isMesh) o.castShadow = !fade; });
+  HOUSE.visible = mode !== 'cut';
+  M.mesh.opacity = mode === 'cut' ? 0.08 : fade ? 0.22 : 1; M.mesh.transparent = fade; M.mesh.depthWrite = !fade; M.mesh.needsUpdate = true;
+  FENCE.visible = mode !== 'cut';
+}
+function setIsolate(mode) {
+  isolate = mode;
+  press(['iso-all', 'iso-portal', 'iso-weigh', 'iso-scan', 'iso-base', 'iso-divert'], { all: 'iso-all', portal: 'iso-portal', weigh: 'iso-weigh', scan: 'iso-scan', base: 'iso-base', divert: 'iso-divert' }[mode]);
+  WEIGH.visible = mode === 'all' || mode === 'weigh';
+  SCAN.visible = mode === 'all' || mode === 'scan';
+  PORTAL.visible = HOUSE.visible = mode === 'all' || mode === 'portal';
+  if (mode === 'portal') HOUSE.visible = houseMode !== 'cut';
+  BASE.visible = mode === 'all' || mode === 'base';
+  DIVERT.visible = mode === 'all' || mode === 'divert';
+  if (mode === 'weigh') setView('weigh');
+  if (mode === 'scan') setView('scanner');
+  if (mode === 'portal') setView('profile');
+  if (mode === 'base') setView('base');
+  if (mode === 'divert') setView('reject');
+}
+function setView(v) { view = v; followOn = false; followN = null; $('follow').setAttribute('aria-pressed', 'false'); touched = false; press(['overview', 'above', 'side', 'weigh', 'scanner', 'profile', 'base', 'reject'], v); fit(); }
+function setPlay(on) { play = on; $('play').textContent = play ? 'Pause' : 'Play'; }
+function setBeams(on) { beamsOn = on; press(['beams-on', 'beams-off'], on ? 'beams-on' : 'beams-off'); }
+function setFault(mode) { $('sel-fault').value = mode; hist = hist.filter((h) => h.t < t); hist.push({ t, mode }); }
+$('sel-fault').onchange = () => setFault($('sel-fault').value);
+
+$('play').onclick = () => setPlay(!play);
+$('restart').onclick = () => { t = 0; followN = null; hist = [{ t: 0, mode: $('sel-fault').value }]; setPlay(true); };
+$('step').onclick = () => {
+  setPlay(false);
+  const u = t % PER, ms = marks(), nx = ms.find((m) => m > u + 0.04);
+  t += (nx ?? PER) - u;
+};
+$('labels').onclick = () => { labelsOn = !labelsOn; $('labels').textContent = labelsOn ? 'Labels on' : 'Labels off'; };
+$('reset').onclick = () => { followOn = false; followN = null; $('follow').setAttribute('aria-pressed', 'false'); touched = false; view = 'overview'; press(['overview', 'above', 'side', 'weigh', 'scanner', 'profile', 'base', 'reject'], 'overview'); fit(); };
+$('follow').onclick = () => { followOn = !followOn; followN = null; $('follow').setAttribute('aria-pressed', String(followOn)); if (followOn) { touched = true; setPlay(true); } };
+$('iso-all').onclick = () => setIsolate('all'); $('iso-portal').onclick = () => setIsolate('portal');
+$('iso-weigh').onclick = () => setIsolate('weigh'); $('iso-scan').onclick = () => setIsolate('scan');
+$('iso-base').onclick = () => setIsolate('base'); $('iso-divert').onclick = () => setIsolate('divert');
+$('beams-on').onclick = () => setBeams(true); $('beams-off').onclick = () => setBeams(false);
+$('solid').onclick = () => setHouse('solid'); $('fade').onclick = () => setHouse('fade');
+$('cut').onclick = () => { setHouse('cut'); if (view === 'overview') setView('profile'); };
+$('slow').onclick = () => { speed = 0.4; press(['slow', 'normal', 'fast'], 'slow'); };
+$('normal').onclick = () => { speed = 1; press(['slow', 'normal', 'fast'], 'normal'); };
+$('fast').onclick = () => { speed = 2; press(['slow', 'normal', 'fast'], 'fast'); };
+$('estop').onclick = () => { estop = !estop; $('estop').setAttribute('aria-pressed', String(estop)); $('estop').textContent = estop ? 'E-stop · Release' : 'E-stop'; if (estop) setPlay(false); };
+for (const v of Object.keys(VIEWS)) $(v).onclick = () => setView(v);
+
+press(['slow', 'normal', 'fast'], 'normal');
+$('follow').setAttribute('aria-pressed', 'false'); $('estop').setAttribute('aria-pressed', 'false');
+setBeams(true); setHouse('solid'); setIsolate('all'); setView('overview');
+
+function render() {
+  pose(t);
+  if (followOn && followPose) {
+    const q = followPose;
+    orbit.target.set(q.x, q.y, q.z);
+    cam.position.set(q.x - 2.5, q.y + 1.8, q.z + 2.7);
+    cam.lookAt(orbit.target); cam.clearViewOffset();
+  }
+  orbit.update(); cam.updateMatrixWorld();
+  lab.tags.forEach((tg) => { tg.on = !(houseMode === 'cut' && /KEEP|fence/i.test(tg.name)); });
+  lab.layout(cam, W, Ht, panelR, labelsOn, view === 'above' ? 42 : 30);
+  const c = counts(t);
+  $('cnt-pass').textContent = c.pass.toLocaleString('en-GB');
+  $('cnt-rej').textContent = c.rej.toLocaleString('en-GB');
+  $('cnt-fault').textContent = c.fault;
+  paintChecks();
+  $('status').textContent = phaseText(t);
+  renderer.render(scene, cam); labelR.render(scene, cam);
+}
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (play && !estop && !document.hidden) t += dt * speed;
+  render(); requestAnimationFrame(frame);
+}
+addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { last = performance.now(); });
+resize();
+window.__m = {
+  setT: (x) => { t = x; }, pause: () => setPlay(false), render, setView, setHouse, setIsolate, setBeams, setFault, cam, orbit,
+  follow: (on) => { followOn = on; followN = null; $('follow').setAttribute('aria-pressed', String(on)); },
+  estop: (on) => { estop = on; $('estop').setAttribute('aria-pressed', String(on)); },
+  counts, info: () => renderer.info.render, phaseText: () => phaseText(t), live: () => live, faultOf, PER,
+  T_WEIGH, T_SCAN, T_PROF, T_BASE, T_DECIDE, T_ROUTE,
+};
+requestAnimationFrame(frame);
 </script>
-</body>
 </html>
