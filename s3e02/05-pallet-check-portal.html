@@ -4,19 +4,21 @@
 <meta name="description" content="Interactive 3D model from Ops, Worked Out S3E02: a DC-2 pallet check portal. Each pallet is weighed, its SSCC is read, the profile and overhang curtains measure the load, and cameras inspect the timber base. A pallet that fails goes to the reject spur. Synthetic DC-2 data.">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#203348;font:14px system-ui;overflow:hidden}canvas{display:block}
-aside,footer{position:fixed;background:#fffffff0;z-index:1}aside{left:16px;top:16px;width:286px;padding:14px;border:1px solid #ced6df;border-radius:14px;box-shadow:0 5px 20px #263f5614}
+aside,footer{position:fixed;background:#fffffff0;z-index:1}aside{left:16px;top:16px;width:286px;padding:14px;border:1px solid #ced6df;border-radius:14px;box-shadow:0 5px 20px #263f5614;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow-x:hidden;overflow-y:auto}
 h1{font-size:16.5px;line-height:1.24;margin:0;letter-spacing:-.4px}p{white-space:nowrap;font-size:11.3px;color:#536479;margin:8px 0 10px}
 section,div.row{display:flex;gap:5px;margin-top:6px;align-items:center}button{flex:1;font:600 11.7px system-ui;color:inherit;background:#eef2f6;border:1px solid #dce3ea;border-radius:7px;height:34px;white-space:nowrap;cursor:pointer;padding:0 6px}button:hover{border-color:#7391ac}button[aria-pressed=true]{color:white;background:#14252c;border-color:#14252c}div.row span,div.row label{font-size:12px;font-weight:600;white-space:nowrap}hr{border:0;border-top:1px solid #dae1e8;margin:11px 0}footer{bottom:0;width:100%;height:52px;display:grid;place-items:center;border-top:1px solid #dce3ea;white-space:nowrap;font-size:clamp(11px,3.4vw,14px);font-weight:500}
-header{display:flex;align-items:center;gap:11px;margin-bottom:8px}header img{border-radius:10px;width:52px;height:52px;object-fit:cover;background:#e6e8eb}
+header{display:flex;align-items:center;gap:11px;margin-bottom:8px;flex:0 0 auto}header img{border-radius:10px;width:52px;height:52px;object-fit:cover;background:#e6e8eb;flex:0 0 auto}header h1{overflow:visible}
 #play{color:#14252c;background:#1ee3c4;border-color:#12cfb5}#estop{background:#fff3dd;color:#88360f;border-color:#e8c388;width:100%;margin-top:7px}#estop[aria-pressed=true]{background:#bc302c;color:white;border-color:#a12422}
-#views{display:grid;grid-template-columns:1fr 1fr}aside{max-height:calc(100dvh - 70px);overflow:auto}button:disabled{opacity:.56}
+#views{display:grid;grid-template-columns:1fr 1fr}aside{max-height:calc(100dvh - 70px)}button:disabled{opacity:.56}
+.show-grid{display:grid;grid-template-columns:42px 1fr 1fr 1fr;gap:5px;margin-top:6px;align-items:center}
+.show-grid span{font-size:12px;font-weight:600}
 select{flex:1;font:600 12px system-ui;height:34px;border:1px solid #dce3ea;border-radius:7px;background:#eef2f6;color:inherit;min-width:0}
 .kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin:4px 0 2px}
 .kpis div{background:#eef2f6;border:1px solid #dce3ea;border-radius:7px;padding:4px 6px}
 .kpis b{display:block;font-size:13px;font-variant-numeric:tabular-nums}.kpis span{font-size:10px;color:#536479;font-weight:600}
 #status{white-space:normal;min-height:2.6em;margin:0 0 8px;font-size:11.5px;color:#36506a}
-.checks{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:2px 0 4px}
-.checks span{font-size:10.5px;font-weight:700;border-radius:6px;padding:3px 6px;background:#eef2f6;border:1px solid #dce3ea;color:#536479}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:2px 0 2px}
+.checks span{font-size:10px;font-weight:700;border-radius:6px;padding:2px 5px;background:#eef2f6;border:1px solid #dce3ea;color:#536479}
 .checks span.ok{background:#e5f6ee;border-color:#b7e0cc;color:#0e8f60}
 .checks span.fail{background:#fdecec;border-color:#f3c4c6;color:#c93439}
 .checks span.wait{color:#6b7c8d}
@@ -50,9 +52,7 @@ canvas{position:fixed;inset:0;z-index:0}aside,footer{z-index:2!important}
 <option value="overweight">Overweight</option>
 <option value="noread">No-read</option>
 </select></div>
-<div class="row"><span>Show</span><button id="iso-all">All</button><button id="iso-portal">Portal</button></div>
-<div class="row"><span></span><button id="iso-weigh">Weigh</button><button id="iso-scan">Scanner</button></div>
-<div class="row"><span></span><button id="iso-base">Base</button><button id="iso-divert">Divert</button></div>
+<div class="show-grid"><span>Show</span><button id="iso-all">All</button><button id="iso-portal">Portal</button><button id="iso-weigh">Weigh</button><span></span><button id="iso-scan">Scanner</button><button id="iso-base">Base</button><button id="iso-divert">Divert</button></div>
 <div class="row"><span>Beams</span><button id="beams-on">On</button><button id="beams-off">Off</button></div>
 <div class="row"><span>Housing</span><button id="solid">Solid</button><button id="fade">See-through</button><button id="cut">Cutaway</button></div>
 <div class="row"><span>Speed</span><button id="slow">Slow</button><button id="normal">Normal</button><button id="fast">Fast</button></div>
@@ -215,10 +215,12 @@ const spurCurtain = (() => {
   DYN.add(lines); return lines;
 })();
 
-// HMI beside the portal
-const hmi = ctex(320, 200, () => {});
-{ const m = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.54), new THREE.MeshBasicMaterial({ map: hmi, toneMapped: false, side: THREE.DoubleSide })); m.position.set(XP + 0.55, 1.58, 1.62); m.rotation.y = -0.55; DYN.add(m); }
-box(0.94, 0.62, 0.06, M.ink, XP + 0.58, 1.58, 1.66, S); box(0.06, 1.58, 0.06, M.grey, XP + 0.58, 0.79, 1.70, S);
+// HMI beside the portal: screen sits slightly in front of the bezel so the texture does not z-fight
+const hmi = ctex(384, 240, () => {});
+const HMI = new THREE.Group(); HMI.position.set(XP + 0.58, 1.58, 1.64); HMI.rotation.y = -0.55; DYN.add(HMI);
+box(0.96, 0.64, 0.06, M.ink, 0, 0, 0, HMI);
+{ const m = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.52), new THREE.MeshBasicMaterial({ map: hmi, toneMapped: false })); m.position.set(0, 0, 0.036); HMI.add(m); }
+box(0.06, 1.58, 0.06, M.grey, XP + 0.58, 0.79, 1.70, S);
 
 fenceRun(FENCE, M, -8.4, -1.45, XE, -1.45, { max: 2.4, h: 2.0 });
 fenceRun(FENCE, M, XC + 1.05, 1.45, XE, 1.45, { max: 2.4, h: 2.0 });
@@ -244,19 +246,20 @@ const POOL = [];
 for (let i = 0; i < 6; i++) {
   const root = new THREE.Group(); root.visible = false; DYN.add(root);
   const pal = woodPallet(); root.add(pal.g);
-  const load = new THREE.Group(); root.add(load);
+  const load = new THREE.Group(); root.add(load); const cartons = [];
   for (let ly = 0; ly < 3; ly++) for (let ix = 0; ix < 2; ix++) for (let iz = 0; iz < 2; iz++) {
     const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.37, 0.4), CARTON);
-    c.position.set((ix - 0.5) * 0.54, PH + 0.2 + ly * 0.4, (iz - 0.5) * 0.44); c.castShadow = true; load.add(c);
+    c.position.set((ix - 0.5) * 0.54, PH + 0.2 + ly * 0.4, (iz - 0.5) * 0.44); c.castShadow = true; load.add(c); cartons.push(c);
   }
   const wrap = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.22, 0.94), wrapMat); wrap.position.set(0, PH + 0.61, 0); root.add(wrap);
   const label = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.14), new THREE.MeshStandardMaterial({ map: ssccTex, roughness: 0.6 }));
   label.position.set(0.12, PH + 0.72, 0.48); root.add(label);
-  const over = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.34, 0.46), CARTON); over.position.set(0.28, PH + 0.58, 0.92); over.castShadow = true; over.visible = false; root.add(over);
+  // Same size as a stack carton, sitting on the lower layer and shifted 0.16 m past the pallet edge
+  const over = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.37, 0.4), CARTON); over.position.set(0.27, PH + 0.6, 0.38); over.castShadow = true; over.visible = false; root.add(over);
   const tall = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.55, 0.9), CARTON); tall.position.set(0, PH + 1.52, 0); tall.castShadow = true; tall.visible = false; root.add(tall);
   const crack = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.035, 0.12), new THREE.MeshStandardMaterial({ color: 0xc93439, roughness: 0.7 }));
   crack.position.set(0, 0.135, 0.0); crack.visible = false; root.add(crack);
-  POOL.push({ root, pal, load, wrap, label, over, tall, crack });
+  POOL.push({ root, pal, load, cartons, wrap, label, over, tall, crack });
 }
 const followRing = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.04, 8, 28), M.mint); followRing.rotation.x = Math.PI / 2; followRing.visible = false; DYN.add(followRing);
 
@@ -299,7 +302,9 @@ function palletAt(n, t) {
 }
 
 function applyFault(p, fault) {
+  p.cartons.forEach((c) => { c.visible = true; });
   p.over.visible = fault === 'overhang';
+  if (fault === 'overhang') p.cartons[7].visible = false;   // middle front-right carton is replaced by the shifted overhang carton
   p.tall.visible = fault === 'overheight';
   p.crack.visible = fault === 'board';
   p.pal.boards[3].visible = fault !== 'board';
@@ -363,19 +368,19 @@ function pose(t) {
 
 function drawHmi() {
   const g = hmi.userData.ctx, u = live.u, f = live.fault;
-  g.fillStyle = '#0f1820'; g.fillRect(0, 0, 320, 200);
-  g.fillStyle = '#1ee3c4'; g.font = 'bold 26px Arial'; g.textAlign = 'left'; g.fillText(`PALLET ${live.n + 1}`, 16, 34);
+  g.fillStyle = '#0f1820'; g.fillRect(0, 0, 384, 240);
+  g.fillStyle = '#1ee3c4'; g.font = 'bold 26px Arial'; g.textAlign = 'left'; g.fillText(`PALLET ${live.n + 1}`, 32, 46);
   const row = (y, name, done, bad, okText, badText) => {
-    g.fillStyle = '#d5dee6'; g.font = 'bold 20px Arial'; g.fillText(name, 16, y);
+    g.fillStyle = '#d5dee6'; g.font = 'bold 20px Arial'; g.fillText(name, 32, y);
     g.fillStyle = !done ? '#8aa0b3' : bad ? '#ff6b6b' : '#3ddc97';
-    g.fillText(!done ? '—' : bad ? badText : okText, 168, y);
+    g.fillText(!done ? '—' : bad ? badText : okText, 196, y);
   };
-  row(72, 'WEIGHT', u >= T_WEIGH_END, f === 'overweight', `${kgOf(live.n)} kg`, `${kgOf(live.n)} OVER`);
-  row(104, 'SSCC', u >= T_SCAN_END, f === 'noread', 'READ', 'NO-READ');
-  row(136, 'PROFILE', u >= T_PROF_END, f === 'overhang' || f === 'overheight', 'IN GAUGE', f === 'overheight' ? 'HEIGHT' : 'OVERHANG');
-  row(168, 'BASE', u >= T_BASE_END, f === 'board', 'INTACT', 'BOARD');
+  row(86, 'WEIGHT', u >= T_WEIGH_END, f === 'overweight', `${kgOf(live.n)} kg`, `${kgOf(live.n)} OVER`);
+  row(120, 'SSCC', u >= T_SCAN_END, f === 'noread', 'READ', 'NO-READ');
+  row(154, 'PROFILE', u >= T_PROF_END, f === 'overhang' || f === 'overheight', 'IN GAUGE', f === 'overheight' ? 'HEIGHT' : 'OVERHANG');
+  row(188, 'BASE', u >= T_BASE_END, f === 'board', 'INTACT', 'BOARD');
   g.fillStyle = u < T_DECIDE ? '#ffc323' : f ? '#ff6b6b' : '#3ddc97';
-  g.font = 'bold 22px Arial'; g.fillText(u < T_DECIDE ? 'CHECKING' : f ? 'REJECT → SPUR' : 'PASS → EXCHANGE', 16, 192);
+  g.font = 'bold 22px Arial'; g.fillText(u < T_DECIDE ? 'CHECKING' : f ? 'REJECT → SPUR' : 'PASS → EXCHANGE', 32, 222);
   hmi.needsUpdate = true;
 }
 
@@ -442,7 +447,7 @@ lab.add('Base / board cameras', V(XB, 1.15, 0.95), 1);
 lab.add('Turntable divert', V(XC, 1.35, -0.95), 1);
 lab.add('To the pallet exchange', V(XE - 0.6, 1.55, 0), 2);
 lab.add('Reject / rework spur', V(XC, 1.55, ZR - 1.4), 0);
-lab.add('HMI', V(XP + 0.55, 2.15, 1.7), 3);
+lab.add('HMI', V(XP + 0.58, 2.15, 1.72), 3);
 lab.add('Status tower', V(XP + 0.42, 3.25, 0.98), 3);
 
 const VIEWS = {
@@ -556,7 +561,7 @@ function frame(now) {
   render(); requestAnimationFrame(frame);
 }
 addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { last = performance.now(); });
-resize();
+resize(); document.querySelector('aside').scrollTop = 0;
 window.__m = {
   setT: (x) => { t = x; }, pause: () => setPlay(false), render, setView, setHouse, setIsolate, setBeams, setFault, cam, orbit,
   follow: (on) => { followOn = on; followN = null; $('follow').setAttribute('aria-pressed', String(on)); },
