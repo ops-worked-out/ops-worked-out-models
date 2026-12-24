@@ -1,419 +1,425 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pallet Exchange Station · Ops, Worked Out</title>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-      }
-    }
-  </script>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      color: #152e43;
-      font: 14px Arial, system-ui, -apple-system, sans-serif;
-      background: #fff;
-      overflow: hidden;
-    }
-    header, footer, nav, .tools { display: flex; align-items: center; gap: 10px; }
-    header, footer { padding: 11px 2.2vw; flex: 0 0 auto; background: #fff; z-index: 20; }
-    header { border-bottom: 1px solid #dbe2e6; }
-    footer { border-top: 1px solid #dbe2e6; }
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pallet exchange · Ops, Worked Out</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Interactive 3D model from Ops, Worked Out S3E02: a DC-2 pallet exchange. Side clamps hold the load, the timber pallet is pulled out, and a blue system pallet is slid in. Synthetic DC-2 data.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#203348;font:14px system-ui;overflow:hidden}canvas{display:block}
+aside,footer{position:fixed;background:#fffffff0;z-index:1}aside{left:16px;top:16px;width:286px;padding:14px;border:1px solid #ced6df;border-radius:14px;box-shadow:0 5px 20px #263f5614}
+h1{font-size:16.5px;line-height:1.24;margin:0;letter-spacing:-.4px}p{white-space:nowrap;font-size:11.3px;color:#536479;margin:8px 0 10px}
+section,div.row{display:flex;gap:5px;margin-top:6px;align-items:center}button{flex:1;font:600 11.7px system-ui;color:inherit;background:#eef2f6;border:1px solid #dce3ea;border-radius:7px;height:34px;white-space:nowrap;cursor:pointer;padding:0 6px}button:hover{border-color:#7391ac}button[aria-pressed=true]{color:white;background:#14252c;border-color:#14252c}div.row span,div.row label{font-size:12px;font-weight:600;white-space:nowrap}hr{border:0;border-top:1px solid #dae1e8;margin:11px 0}footer{bottom:0;width:100%;height:52px;display:grid;place-items:center;border-top:1px solid #dce3ea;white-space:nowrap;font-size:clamp(11px,3.4vw,14px);font-weight:500}
+header{display:flex;align-items:center;gap:11px;margin-bottom:8px}header img{border-radius:10px;width:52px;height:52px;object-fit:cover;background:#e6e8eb}
+#play{color:#14252c;background:#1ee3c4;border-color:#12cfb5}#estop{background:#fff3dd;color:#88360f;border-color:#e8c388;width:100%;margin-top:7px}#estop[aria-pressed=true]{background:#bc302c;color:white;border-color:#a12422}
+#views{display:grid;grid-template-columns:1fr 1fr}aside{max-height:calc(100dvh - 70px);overflow:auto}button:disabled{opacity:.56}
+select{flex:1;font:600 12px system-ui;height:34px;border:1px solid #dce3ea;border-radius:7px;background:#eef2f6;color:inherit;min-width:0}
+.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin:4px 0 2px}
+.kpis div{background:#eef2f6;border:1px solid #dce3ea;border-radius:7px;padding:4px 6px}
+.kpis b{display:block;font-size:13px;font-variant-numeric:tabular-nums}.kpis span{font-size:10px;color:#536479;font-weight:600}
+#status{white-space:normal;min-height:2.6em;margin:0 0 8px;font-size:11.5px;color:#36506a}
+canvas{position:fixed;inset:0;z-index:0}aside,footer{z-index:2!important}
+.lbls{position:fixed!important;inset:0;margin:0!important;pointer-events:none;z-index:1}
+.lbls div.tag{display:block;margin:0;font:600 11.5px system-ui;color:#193653;background:#ffffffef;border:1px solid #acbac7;border-radius:8px;padding:3px 8px;white-space:nowrap;box-shadow:0 2px 6px #263f5614;transform:translateY(-14px)}
+@media(max-width:720px),(max-height:520px){aside{padding:8px;top:5px;left:5px;width:258px}header{margin-bottom:4px;gap:9px}header img{width:35px;height:35px;border-radius:7px}header h1{font-size:14px}div.row,section{margin-top:3px}button{height:28px;font-size:11px}hr{margin:4px 0}#views{display:grid;grid-template-columns:1fr 1fr}#views button{padding:0 3px}#status{min-height:2.4em;margin:0 0 4px;font-size:10.5px}.lbls div.tag{font-size:10px;padding:2px 6px}p{margin:3px 0;font-size:10.7px}}
+@media(max-width:530px) and (orientation:portrait){aside{width:calc(100% - 10px);max-width:286px}}
+@media(max-height:335px){aside{transform:scale(.8);transform-origin:top left}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<aside>
+<header><img alt="" src="img/exchange.jpg"><h1>Pallet exchange</h1></header>
+<p>Clamp and lift · timber to blue system pallet</p>
+<p id="status" aria-live="polite"></p>
+<div class="kpis"><div><span>Exchanged</span><b id="cnt-ex">0</b></div><div><span>Timber out</span><b id="cnt-wood">0</b></div><div><span>Faults</span><b id="cnt-fault">0</b></div></div>
+<section><button id="play">Pause</button><button id="restart">Restart</button><button id="step">Step</button></section>
+<section><button id="labels">Labels on</button><button id="reset">Reset view</button></section>
+<hr>
+<div class="row"><span>Follow</span><button id="follow">One load</button></div>
+<div class="row"><span>Show</span><button id="iso-all">All</button><button id="iso-clamp">Clamps</button></div>
+<div class="row"><span></span><button id="iso-mag">Magazine</button><button id="iso-stack">Stacker</button></div>
+<div class="row"><span>Guards</span><button id="solid">Solid</button><button id="fade">See-through</button><button id="cut">Cutaway</button></div>
+<div class="row"><span>Pallet</span><button id="sq-on">Square</button><button id="sq-off">Misaligned</button></div>
+<div class="row"><span>Speed</span><button id="slow">Slow</button><button id="normal">Normal</button><button id="fast">Fast</button></div>
+<button id="estop">E-stop</button>
+<hr>
+<section id="views">
+<button id="overview">Overview</button><button id="above">Above</button>
+<button id="side">Side</button><button id="clamp">Clamps</button>
+<button id="infeed">Infeed</button><button id="outfeed">Outfeed</button>
+<button id="magazine">Magazine</button><button id="stacker">Stacker</button>
+</section>
+</aside>
+<footer>Ops, Worked Out · S3E02 · Synthetic DC-2 data</footer>
+<script type="module">
+// ============================================================================
+// S3E02 pallet exchange. Metres; x east along the conveyor, z south, y up.
+// Synthetic DC-2 data.
+//
+// A loaded timber pallet arrives from the check. Photo-eyes confirm it is
+// square. Side clamps close on the load (not on the pallet) and lift it
+// 0.25 m. The empty timber pallet slides out to the stacker; a blue DC-2
+// system pallet slides in from the magazine. The load is lowered, the clamps
+// open, and the load leaves toward the AS/RS. DC-2 assumption: about 60 swaps
+// an hour. The teaching cycle is 36 s so each stage can be watched.
+// ============================================================================
+import { THREE, setup, setAniso, materials, box, cyl, bake, boxes, rollers, rollerConveyor, fenceRun, fencePanel,
+  cartonMats, palletGeometry, person, labeller, floor, floorHatch, floorLine, lamp, mergeGeometries,
+  V, lerp, ease, clamp01, isMobile, TAG_CSS } from '../assets/ow3d.js';
 
-    .logo {
-      display: grid;
-      place-items: center;
-      background: #0D1014;
-      width: 36px;
-      height: 36px;
-      border-radius: 9px;
-      flex: 0 0 36px;
-    }
-    header strong { font-size: 18px; letter-spacing: -0.5px; line-height: 1.15; }
-    small, .tag {
-      font: bold 11px Arial, system-ui, sans-serif;
-      letter-spacing: 1.2px;
-      color: #537185;
-      text-transform: uppercase;
-    }
-    .push { margin-left: auto; }
-    .kpi-group { display: flex; align-items: center; gap: 10px; }
-    .kpi-sep { width: 1px; height: 20px; background: #dbe2e6; }
-    b { font-size: 16px; font-variant-numeric: tabular-nums; color: #152e43; }
-    b.ok { color: #0e8f60; }
-    b.warn { color: #c77c00; }
-    b.crit { color: #d94146; }
+const { renderer, scene, cam, sun, labelR, orbit, aniso } = setup({ background: 0xf4f5f7, shadowBox: 12, sunPos: [5, 16, 10] });
+setAniso(aniso); document.body.appendChild(renderer.domElement); document.body.appendChild(labelR.domElement);
+document.head.insertAdjacentHTML('beforeend', `<style>${TAG_CSS}</style>`);
+sun.target.position.set(0.4, 0, 0);
+const M = materials();
+const S = new THREE.Group(), DYN = new THREE.Group(), FENCE = new THREE.Group(), PORTAL = new THREE.Group();
+const CLAMPS = new THREE.Group(), MAG = new THREE.Group(), STACK = new THREE.Group();
+scene.add(S, DYN, FENCE, PORTAL, CLAMPS, MAG, STACK);
+const RL = [];
 
-    main {
-      flex: 1 1 auto;
-      position: relative;
-      min-height: 0;
-      background: #edf2f5;
-      overflow: hidden;
-    }
-    #canvas-container, canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      touch-action: none;
-    }
+// ---------------------------------------------------------------- layout
+const Y = 0.55, PH = 0.15, LIFT = 0.25, C = 36;
+const XIN = -6.2, XOUT = 6.2, ZW = -2.7, ZB = 2.7;
+const WOOD = new THREE.MeshStandardMaterial({ color: 0xc4a06a, roughness: 0.86 });
+const WOODD = new THREE.MeshStandardMaterial({ color: 0x8d6a3e, roughness: 0.88 });
+const BLUE = M.blue, wrapMat = new THREE.MeshStandardMaterial({ color: 0xdfe7ee, transparent: true, opacity: 0.1, roughness: 0.15, metalness: 0.05, depthWrite: false });
+const portalMats = [M.yellow.clone(), M.yellow.clone()];
+const STAGES = [
+  [0.00, 'infeed', 'Load on a timber pallet rolls in from the check.'],
+  [0.14, 'centre', 'Photo-eyes confirm the pallet is square on the exchange bed.'],
+  [0.19, 'clamp', 'Side clamps close on the load. They do not grip the pallet.'],
+  [0.29, 'lift', 'The clamps lift the load 0.25 m. The timber pallet stays on the bed.'],
+  [0.41, 'wood', 'The empty timber pallet slides out to the wooden stacker.'],
+  [0.56, 'blue', 'The magazine destacks one blue system pallet and slides it under the load.'],
+  [0.71, 'lower', 'The load is lowered onto the blue pallet.'],
+  [0.81, 'open', 'Clamps open. The load now sits on the DC-2 system pallet.'],
+  [0.87, 'outfeed', 'The load leaves toward the AS/RS on the blue pallet.'],
+];
+const stageAt = (f) => { let s = STAGES[0]; for (const q of STAGES) if (q[0] <= f) s = q; return s; };
+const marks = () => STAGES.map((s) => s[0] * C).concat([C]);
 
-    nav, .card, .tools, .ctrl-panel {
-      position: absolute;
-      background: #ffffffef;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      box-shadow: 0 3px 16px #23425612;
-      border: 1px solid #e2e8ec;
-      border-radius: 12px;
-      z-index: 10;
-    }
-    nav { top: 14px; left: 2.2vw; padding: 5px; gap: 3px; flex-wrap: wrap; }
-    .tools { top: 14px; right: 2.2vw; padding: 5px; gap: 3px; }
+// timber pallet: boards and stringers, visually unlike the blue plastic pallet
+function woodPalletGeo() {
+  const parts = [], add = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); parts.push(g.toNonIndexed()); };
+  for (const v of [-0.42, 0, 0.42]) add(1.2, 0.022, 0.1, 0, 0.011, v);
+  for (const u of [-0.5, 0, 0.5]) add(0.1, 0.078, 1.0, u, 0.061, 0);
+  for (let i = 0; i < 7; i++) add(1.2, 0.022, 0.11, 0, 0.111, -0.42 + i * 0.14);
+  return mergeGeometries(parts, false);
+}
+const WOOD_GEO = woodPalletGeo(), BLUE_GEO = palletGeometry();
 
-    .ctrl-panel {
-      top: 66px;
-      left: 2.2vw;
-      width: 264px;
-      padding: 10px 13px;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-    .ctrl-row {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-    .ctrl-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: #3a566b;
-    }
-    .ctrl-head span.val {
-      font-variant-numeric: tabular-nums;
-      color: #14354c;
-    }
-    .ctrl-panel input[type="range"] {
-      width: 100%;
-      accent-color: #00897b;
-      cursor: pointer;
-      margin: 0;
-    }
-    .util-bar {
-      font-size: 11.5px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      padding: 5px 8px;
-      border-radius: 7px;
-      background: #edf7f3;
-      color: #0e8f60;
-      border: 1px solid #cdebe0;
-    }
-    .util-bar.warn { background: #fff7e6; color: #b86f00; border-color: #fde2a8; }
-    .util-bar.crit { background: #fdecec; color: #c93439; border-color: #f8c6c8; }
+// ---------------------------------------------------------------- floor, conveyors, bed, guarding
+floor(scene, -9, 10, -6.2, 6.2, (g, X, Y2, ppm, w, h) => {
+  floorHatch(g, X, Y2, ppm, w, h, -2.3, 4.05, 2.3, 4.35);
+  floorLine(g, X, Y2, ppm, -8.2, -1.15, 8.2, -1.15); floorLine(g, X, Y2, ppm, -8.2, 1.15, 8.2, 1.15);
+  g.fillStyle = '#c4901a'; g.font = `bold ${0.22 * ppm}px Arial`; g.textAlign = 'center';
+  g.fillText('PALLET EXCHANGE · KEEP CLEAR', X(0.2), Y2(-1.45));
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `bold ${0.28 * ppm}px Inter, Arial`;
+  g.fillText('FROM THE CHECK', X(-5.2), Y2(1.55)); g.fillText('TO THE AS/RS', X(5.0), Y2(1.55));
+}, { ppm: isMobile ? 36 : 48 });
 
-    .card {
-      bottom: 14px;
-      left: 2.2vw;
-      padding: 12px 16px;
-      border-left: 4px solid #008878;
-      max-width: 380px;
-    }
-    .card.locked { border-left-color: #E5484D; }
-    .card .tag { color: #007e73; }
-    .card.locked .tag { color: #d94146; }
-    .card strong {
-      display: block;
-      margin-top: 4px;
-      font-size: 15.5px;
-      font-variant-numeric: tabular-nums;
-      color: #152e43;
-    }
-    .card .sub {
-      margin-top: 4px;
-      font-size: 11.5px;
-      color: #537185;
-      font-variant-numeric: tabular-nums;
-    }
+rollerConveyor(S, M, RL, XIN, 0, -0.82, 0, 1.28, Y, { pitch: 0.16, r: 0.042 });
+rollerConveyor(S, M, RL, 0.82, 0, XOUT, 0, 1.28, Y, { pitch: 0.16, r: 0.042 });
+rollerConveyor(S, M, RL, 0, -0.82, 0, ZW + 0.55, 1.28, Y - 0.04, { pitch: 0.16, r: 0.042 });
+rollerConveyor(S, M, RL, 0, 0.82, 0, ZB - 0.55, 1.28, Y - 0.04, { pitch: 0.16, r: 0.042 });
+// exchange bed: chain strands that carry the pallet while the load is held above
+box(1.62, Y - 0.1, 1.55, M.dark, 0, (Y - 0.1) / 2, 0, S);
+for (let i = 0; i < 5; i++) box(0.07, 0.035, 1.42, M.galv, -0.56 + i * 0.28, Y - 0.03, 0, S);
+for (const z of [-0.72, 0.72]) box(1.62, 0.08, 0.05, M.ink, 0, Y - 0.02, z, S);
 
-    .hint {
-      position: absolute;
-      right: 2.2vw;
-      bottom: 14px;
-      background: #ffffffe8;
-      border: 1px solid #e2e8ec;
-      border-radius: 10px;
-      padding: 8px 12px;
-      color: #546c7d;
-      font-size: 11.5px;
-      text-align: right;
-      line-height: 1.45;
-      pointer-events: none;
-      z-index: 9;
-    }
-    .hint strong { color: #152e43; }
+// yellow portal that carries the clamp carriage
+for (const x of [-1.08, 1.08]) for (const z of [-1.08, 1.08]) box(0.14, 3.05, 0.14, portalMats[0], x, 1.525, z, PORTAL);
+for (const z of [-1.08, 1.08]) box(2.3, 0.16, 0.16, portalMats[0], 0, 3.05, z, PORTAL);
+for (const x of [-1.08, 1.08]) box(0.16, 0.16, 2.3, portalMats[0], x, 3.05, 0, PORTAL);
+box(0.52, 0.38, 0.38, M.motor, 0, 3.28, -1.08, PORTAL); box(0.52, 0.38, 0.38, M.motor, 0, 3.28, 1.08, PORTAL);
+box(0.7, 0.12, 0.7, M.ink, 0, 3.22, 0, PORTAL);
 
-    button, select {
-      cursor: pointer;
-      background: #fff;
-      border: 1px solid #dbe3eb;
-      color: inherit;
-      font: bold 12.5px Arial, system-ui, sans-serif;
-      border-radius: 8px;
-      padding: 8px 12px;
-      white-space: nowrap;
-    }
-    main button { border: 0; background: transparent; padding: 8px 10px; }
-    button:hover, select:hover { background: #e2eef2; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.on, #play { background: #14354c; color: #fff; border-color: #14354c; }
-    button.lock-on { background: #E5484D; color: #fff; }
-    button.lock-on:hover { background: #c9373c; }
-    #play { width: 92px; }
-    #play:hover:not(:disabled) { background: #085f68; border-color: #085f68; }
+// clamp carriage: two orange plates with rubber faces, hydraulic rams, lift mast
+const carriage = new THREE.Group(); CLAMPS.add(carriage);
+box(0.18, 2.15, 0.18, M.steel, 0, 1.15, 0, carriage);                         // lift mast
+box(2.15, 0.1, 0.28, M.steel, 0, 1.15, 0, carriage);
+const clamps = [-1, 1].map((sg) => {
+  const g = new THREE.Group(); carriage.add(g);
+  box(0.09, 1.28, 1.12, M.orange, 0, 0, 0, g);
+  box(0.035, 1.18, 1.02, M.rubber, -sg * 0.055, 0, 0, g);
+  box(0.42, 0.07, 0.07, M.steel, sg * 0.22, 0.58, 0, g);
+  const ram = cyl(0.035, 0.035, 0.42, M.alu, sg * 0.28, 0.15, 0, g, 'x', 12);
+  g.userData.ram = ram; return g;
+});
 
-    .timeline {
-      flex: 1 1 auto;
-      min-width: 80px;
-      accent-color: #00897b;
-      cursor: pointer;
-      margin: 0;
-    }
-    #clock {
-      font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      color: #3a566b;
-      min-width: 90px;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
+// magazine: destacker posts, forks, stack of blue pallets
+for (const z of [ZB - 0.78, ZB + 0.78]) for (const x of [-0.78, 0.78]) box(0.1, 2.45, 0.1, M.blueD, x, 1.225, z, MAG);
+box(1.7, 0.06, 1.7, M.dark, 0, 0.03, ZB, MAG);
+const magForks = [-1, 1].map((s) => { const fk = box(0.08, 0.05, 0.7, M.steel, s * 0.62, Y + 0.22, ZB, MAG); fk.userData.keep = true; return fk; });
+box(0.55, 0.35, 0.4, M.motor, 0.95, 1.55, ZB, MAG);
 
-    #labels {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 8;
-    }
-    #labels span {
-      position: absolute;
-      transform: translate(-50%, -100%);
-      background: #14354ced;
-      color: #fff;
-      padding: 6px 9px;
-      border-radius: 6px;
-      font: bold 12px Arial, system-ui, sans-serif;
-      white-space: nowrap;
-      box-shadow: 0 2px 10px #0f253628;
-    }
+// wooden stacker
+for (const z of [ZW - 0.78, ZW + 0.78]) for (const x of [-0.78, 0.78]) box(0.1, 2.25, 0.1, M.grey, x, 1.125, z, STACK);
+box(1.7, 0.06, 1.7, M.dark, 0, 0.03, ZW, STACK);
+const stackLift = box(1.35, 0.06, 1.15, M.steel, 0, Y, ZW, STACK); stackLift.userData.keep = true;
 
-    @media (max-width: 1020px) {
-      .brand, .logo { display: none; }
-      header strong { font-size: 15px; }
-      .tools { top: 54px; }
-      .ctrl-panel { top: 104px; width: 236px; }
-      .hint { display: none; }
-    }
-    @media (max-width: 740px) {
-      header, footer { padding: 8px 12px; gap: 6px; }
-      .kpi-hide { display: none; }
-      button, select { padding: 7px 9px; font-size: 11.5px; }
-      nav { top: 8px; left: 8px; padding: 3px; }
-      .tools { top: 48px; right: 8px; padding: 3px; }
-      .ctrl-panel { display: none; }
-      .card { left: 8px; bottom: 8px; padding: 9px 12px; max-width: 280px; }
-      .card strong { font-size: 14px; }
-      footer { flex-wrap: wrap; }
-      .timeline { order: -1; flex-basis: 100%; }
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="logo" aria-hidden="true">
-      <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
-        <circle cx="9.2" cy="16" r="5.6" stroke="#22E3C4" stroke-width="3.2"/>
-        <path d="M16.6 10.6L19.4 21.4L22.6 13.6L25.8 21.4L28.6 10.6" stroke="#FFFFFF" stroke-width="2.9" stroke-linecap="square" stroke-linejoin="miter"/>
-      </svg>
-    </div>
-    <div>
-      <small class="brand">Ops, Worked Out &nbsp; / &nbsp; Inbound automation</small>
-      <br class="brand" />
-      <strong>Pallet exchange station</strong>
-    </div>
+// photo-eyes at the bed: they refuse a skewed pallet
+for (const z of [-0.78, 0.78]) { box(0.05, 1.15, 0.05, M.ink, -0.55, 0.58, z, S); cyl(0.028, 0.028, 0.05, M.red, -0.55, Y + 0.18, z * 0.92, S, 'z', 10); }
+const eyeBeams = [-0.78, 0.78].map((z) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.5, 8), new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.35 })); m.rotation.x = Math.PI / 2; m.position.set(-0.55, Y + 0.18, 0); DYN.add(m); return m; });
 
-    <div class="kpi-group push">
-      <small class="kpi-hide">Capacity</small><b id="kpi-cap" class="kpi-hide">60 /hr</b>
-      <span class="kpi-sep kpi-hide"></span>
-      <small>Utilisation</small><b id="kpi-util" class="ok">58% busy</b>
-      <span class="kpi-sep"></span>
-      <small>Exchanged</small><b id="kpi-count">0</b>
-    </div>
-  </header>
+// guarding, interlocked gate, isolator, light curtains at the conveyor openings
+fenceRun(FENCE, M, -2.25, -4.05, 2.25, -4.05, { h: 2.2 });
+fenceRun(FENCE, M, 2.25, -4.05, 2.25, -0.78, { h: 2.2 });
+fenceRun(FENCE, M, -2.25, -4.05, -2.25, -0.78, { h: 2.2 });
+fenceRun(FENCE, M, -2.25, 0.78, -2.25, 4.05, { h: 2.2 });
+fenceRun(FENCE, M, 2.25, 0.78, 2.25, 4.05, { h: 2.2 });
+fenceRun(FENCE, M, -2.25, 4.05, -0.55, 4.05, { h: 2.2 });
+fencePanel(FENCE, M, -0.55, 4.05, 0.95, 4.05, { y1: 2.1 });
+fenceRun(FENCE, M, 0.95, 4.05, 2.25, 4.05, { h: 2.2 });
+box(0.12, 0.28, 0.18, M.yellow, 1.05, 1.25, 4.15, S);
+box(0.3, 0.45, 0.2, M.ink, 2.65, 1.3, 4.35, S);
+const isoHandle = box(0.05, 0.18, 0.05, M.red, 2.65, 1.3, 4.48, DYN);
+const curtains = [];
+for (const x of [-2.25, 2.25]) {
+  const pts = []; for (let y = 0.2; y < 2.05; y += 0.1) pts.push(x, y, -0.72, x, y, 0.72);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xff3029, transparent: true, opacity: 0.32, depthWrite: false }));
+  DYN.add(lines); curtains.push(lines);
+  box(0.06, 2.15, 0.06, M.ink, x, 1.08, -0.78, S); box(0.06, 2.15, 0.06, M.ink, x, 1.08, 0.78, S);
+}
+const tower = [0x1fb37a, 0xffc323, 0xe5484d].map((c, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 16), lamp(c)); m.position.set(1.08, 3.42 + i * 0.14, 1.08); DYN.add(m); return m; });
+rollers(RL, M.galv, S); bake(S); bake(PORTAL); bake(MAG); bake(STACK);
+const tech = person(M, { helmet: true }); tech.position.set(3.15, 0.015, 4.65); tech.rotation.y = Math.PI; DYN.add(tech);
 
-  <main>
-    <div id="canvas-container"></div>
-    <div id="labels" hidden></div>
+// ---------------------------------------------------------------- moving loads: distinct timber vs blue pallets, stacked cartons
+const woodIM = boxes(16, WOOD, DYN, WOOD_GEO), blueIM = boxes(16, BLUE, DYN, BLUE_GEO);
+const cartons = boxes(80, cartonMats('#c49a6c', 91), DYN);
+const wraps = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.22, 0.94), wrapMat); m.visible = false; DYN.add(m); wraps.push(m); }
+const followRing = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.045, 8, 28), M.mint); followRing.rotation.x = Math.PI / 2; followRing.visible = false; DYN.add(followRing);
+const gapMark = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.012, 1.02), M.mint); gapMark.visible = false; DYN.add(gapMark);
 
-    <nav aria-label="Camera presets">
-      <button class="on" data-cam="overview">Overview</button>
-      <button data-cam="clamp">Clamp close-up</button>
-      <button data-cam="transfer">Side transfer</button>
-      <button data-cam="stacker">Wooden stacker</button>
-      <button data-cam="magazine">Blue magazine</button>
-    </nav>
+function putLoad(x, y, z, ry, wrapI) {
+  // 2 x 2 cartons, three layers, sitting on the pallet deck
+  const deck = y + PH;
+  for (let ly = 0; ly < 3; ly++) for (let ix = 0; ix < 2; ix++) for (let iz = 0; iz < 2; iz++) {
+    const lx = (ix - 0.5) * 0.54, lz = (iz - 0.5) * 0.44;
+    const c = Math.cos(ry), s = Math.sin(ry);
+    cartons.put(x + lx * c - lz * s, deck + 0.2 + ly * 0.4, z + lx * s + lz * c, ry, 0.5, 0.37, 0.4);
+  }
+  if (wrapI != null && wraps[wrapI]) { const w = wraps[wrapI]; w.visible = true; w.position.set(x, deck + 0.61, z); w.rotation.y = ry; }
+}
 
-    <div class="ctrl-panel" aria-label="Station parameters">
-      <div class="ctrl-row">
-        <div class="ctrl-head">
-          <span>Cycle time (40–90 s)</span>
-          <span class="val" id="val-cycle">60 s · 60 /hr</span>
-        </div>
-        <input type="range" id="sl-cycle" min="40" max="90" step="1" value="60" />
-      </div>
-      <div class="ctrl-row">
-        <div class="ctrl-head">
-          <span>Peak arrivals (10–60 /hr)</span>
-          <span class="val" id="val-peak">35 /hr</span>
-        </div>
-        <input type="range" id="sl-peak" min="10" max="60" step="1" value="35" />
-      </div>
-      <div class="util-bar" id="util-bar">35 ÷ 60 = 58% busy</div>
-    </div>
-
-    <div class="tools" aria-label="Scene tools">
-      <button id="btn-lockout">Lockout</button>
-      <button id="btn-cutaway">Cutaway</button>
-      <button id="tags">Labels</button>
-      <button id="reset" title="Restore overview">↺ View</button>
-    </div>
-
-    <div class="card" id="status-card">
-      <div class="tag" id="card-tag">STEP 1 / 6</div>
-      <strong id="phase">Load infeed &amp; centering on exchange bed</strong>
-      <div class="sub" id="card-sub">Timber pallet → Blue system pallet · 0.25 m lift</div>
-    </div>
-
-    <div class="hint">
-      Drag: orbit · Scroll: zoom · Right-drag: pan<br />
-      <strong>Ops, Worked Out</strong> · S3E02 Inbound automation · Synthetic DC-2 data
-    </div>
-  </main>
-
-  <footer>
-    <button id="play">Ⅱ Pause</button>
-    <button id="step">Next step ›</button>
-    <select id="speed" aria-label="Playback speed">
-      <option value="0.5">0.5×</option>
-      <option value="1">1×</option>
-      <option value="2">2×</option>
-      <option value="4" selected>4×</option>
-    </select>
-    <input type="range" id="seek" class="timeline" min="0" max="60" step="0.05" value="0" aria-label="Cycle timeline" />
-    <span id="clock">00.0s / 60.0s</span>
-    <button id="restart">Restart</button>
-  </footer>
-
-  <script type="module">
-// S3E02 pallet exchange: the supplier's timber pallet is swapped for a blue DC-2 system pallet. Synthetic DC-2 data.
-// One swap a minute (60 an hour); at a 35 an hour peak the station is about 58% busy.
-import { THREE, box, cyl, bake, boxes, rollers, rollerConveyor, fenceRun, fencePanel, cartonMats, palletGeometry, person, floor, floorHatch, lamp, V, lerp, ease } from '../assets/ow3d.js';
-import { page } from './kit.js';
-
-let C = 60, peak = 35;
-const Y = 0.55, ZW = -2.6, ZB = 2.6, XIN = -5, XOUT = 6;
-const STEPS = [[0, 'Load infeed and centring on the exchange bed'], [0.15, 'Side clamps close on the load'], [0.3, 'Load lifted 0.25 m off the timber pallet'], [0.42, 'Timber pallet out sideways to the wooden stacker'], [0.62, 'Blue system pallet in from the magazine'], [0.8, 'Load lowered onto the blue pallet; out to the cross conveyor']];
-const P = page({ dur: C, marks: () => STEPS.map((s) => s[0] * C).concat([C]), sun: { box: 10, pos: [4, 14, 9] },
-  views: { overview: [[-5, 6.5, 8], [0.5, 1, 0]], clamp: [[2.4, 2.4, 2.6], [0, 1.3, 0]], transfer: [[3.4, 3.2, -1.2], [0, 0.6, ZW / 2]], stacker: [[2.6, 2.8, ZW - 2.8], [0, 0.8, ZW]], magazine: [[-2.6, 3.2, ZB + 2.8], [0, 1.0, ZB]] } });
-const { scene, M, lab, st, $ } = P, S = new THREE.Group(), DYN = new THREE.Group(); scene.add(S, DYN); const RL = [];
-
-// ---------------------------------------------------------------- station
-floor(scene, -9, 10, -6, 6, (g, X, Y2, ppm, w, h) => { floorHatch(g, X, Y2, ppm, w, h, -2.2, 3.95, 2.2, 4.25); }, { ppm: 48 });
-rollerConveyor(S, M, RL, XIN, 0, -0.75, 0, 1.25, Y, { pitch: 0.18, r: 0.045 }); rollerConveyor(S, M, RL, 0.75, 0, XOUT, 0, 1.25, Y, { pitch: 0.18, r: 0.045 });
-box(1.5, Y - 0.08, 1.5, M.dark, 0, (Y - 0.08) / 2, 0, S); for (let i = 0; i < 4; i++) box(0.08, 0.04, 1.4, M.galv, -0.5 + i * 0.33, Y - 0.04, 0, S);   // exchange bed with chain strands
-rollerConveyor(S, M, RL, 0, -0.75, 0, ZW + 0.6, 1.25, Y - 0.05, { pitch: 0.18, r: 0.045 }); rollerConveyor(S, M, RL, 0, 0.75, 0, ZB - 0.6, 1.25, Y - 0.05, { pitch: 0.18, r: 0.045 });
-// portal frame carrying the clamps
-for (const x of [-1.0, 1.0]) for (const z of [-1.0, 1.0]) box(0.14, 3.0, 0.14, M.yellow, x, 1.5, z, S); for (const z of [-1.0, 1.0]) box(2.14, 0.16, 0.16, M.yellow, 0, 3.0, z, S); for (const x of [-1.0, 1.0]) box(0.16, 0.16, 2.14, M.yellow, x, 3.0, 0, S);
-box(0.5, 0.4, 0.4, M.motor, 0, 3.2, -1.0, S); box(0.5, 0.4, 0.4, M.motor, 0, 3.2, 1.0, S);
-const carriage = new THREE.Group(); DYN.add(carriage); const clamps = [-1, 1].map((sg) => { const g = new THREE.Group(); carriage.add(g); box(0.08, 1.3, 1.1, M.orange, 0, 0, 0, g); box(0.04, 1.2, 1.0, M.rubber, -sg * 0.05, 0, 0, g); box(0.5, 0.08, 0.08, M.steel, sg * 0.25, 0.6, 0, g); return g; });
-box(2.0, 0.1, 0.3, M.steel, 0, 1.05, 0, carriage);
-// wooden stacker and blue magazine
-for (const z of [ZW - 0.75, ZW + 0.75]) for (const x of [-0.75, 0.75]) box(0.1, 2.2, 0.1, M.grey, x, 1.1, z - 0.0 + (z > ZW ? -0.0 : 0), S);
-const woodStack = boxes(12, new THREE.MeshStandardMaterial({ color: 0xb98d5c, roughness: 0.85 }), DYN, palletGeometry()), blue = boxes(14, M.blue, DYN, palletGeometry()), load = boxes(4, cartonMats('#c49a6c', 91), DYN);
-for (const z of [ZB - 0.75, ZB + 0.75]) for (const x of [-0.75, 0.75]) box(0.1, 2.4, 0.1, M.blueD, x, 1.2, z, S);
-box(1.6, 0.06, 1.6, M.dark, 0, 0.03, ZW, S); box(1.6, 0.06, 1.6, M.dark, 0, 0.03, ZB, S);
-// guarding with an interlocked gate and isolator
-const guard = new THREE.Group(); DYN.add(guard);
-fenceRun(guard, M, -2.2, -4.0, 2.2, -4.0, { h: 2.2 }); fenceRun(guard, M, 2.2, -4.0, 2.2, -0.75, { h: 2.2 }); fenceRun(guard, M, -2.2, -4.0, -2.2, -0.75, { h: 2.2 });
-fenceRun(guard, M, -2.2, 0.75, -2.2, 4.0, { h: 2.2 }); fenceRun(guard, M, 2.2, 0.75, 2.2, 4.0, { h: 2.2 }); fenceRun(guard, M, -2.2, 4.0, -0.6, 4.0, { h: 2.2 });
-fencePanel(guard, M, -0.6, 4.0, 0.9, 4.0, { y1: 2.1 }); fenceRun(guard, M, 0.9, 4.0, 2.2, 4.0, { h: 2.2 });
-box(0.12, 0.28, 0.18, M.yellow, 1.0, 1.25, 4.1, S); box(0.3, 0.45, 0.2, M.ink, 2.6, 1.3, 4.3, S); const handle = box(0.05, 0.18, 0.05, M.red, 2.6, 1.3, 4.43, DYN);
-const lock = new THREE.Group(); lock.position.set(2.6, 1.08, 4.45); DYN.add(lock); box(0.1, 0.12, 0.04, M.red, 0, 0, 0, lock); cyl(0.04, 0.04, 0.02, M.steel, 0, 0.09, 0, lock, 'z', 14);
-const stackLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.14, 16), lamp(0x1fb37a)), redLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.14, 16), lamp(0xe5484d)); stackLamp.position.set(1.0, 3.45, 1.0); redLamp.position.set(1.0, 3.6, 1.0); DYN.add(stackLamp, redLamp);
-rollers(RL, M.galv, S); bake(S);
-const tech = person(M, { helmet: true }); tech.position.set(3.1, 0.015, 4.6); tech.rotation.y = Math.PI; DYN.add(tech);
-
-// ---------------------------------------------------------------- the cycle (fractions of C)
-const LIFT = 0.25, LOAD_H = 1.3;
-function pose(t, u) {
-  const f = u / C, locked = $('btn-lockout').classList.contains('on');
+// cycle pose as a pure function of fraction f in [0, 1)
+function poseCycle(f, skew) {
   const e = (a, b) => ease((f - a) / (b - a));
-  const inX = f < 0.15 ? lerp(XIN, 0, e(0, 0.12)) : 0;
-  const outX = f > 0.9 ? lerp(0, XOUT, e(0.9, 1)) : 0;
-  const lift = f < 0.3 ? 0 : f < 0.42 ? LIFT * e(0.3, 0.42) : f < 0.8 ? LIFT : f < 0.88 ? LIFT * (1 - e(0.8, 0.88)) : 0;
-  const clampOpen = f < 0.15 ? 1 : f < 0.3 ? 1 - e(0.15, 0.27) : f < 0.88 ? 0 : e(0.88, 0.92);
-  woodStack.begin(); blue.begin(); load.begin();
-  const nWood = 4 + Math.floor(t / C) % 6, nBlue = 9 - Math.floor(t / C) % 6;
-  // timber pallet: under the load, then out to the stacker
-  const wz = f < 0.42 ? 0 : f < 0.62 ? lerp(0, ZW, e(0.42, 0.6)) : null;
-  if (wz !== null) woodStack.put(f < 0.15 ? inX : 0, Y, wz, Math.PI / 2);
-  for (let i = 0; i < nWood + (f >= 0.62 ? 1 : 0); i++) woodStack.put(0, 0.06 + i * 0.15, ZW, Math.PI / 2);
-  // blue pallet: from the magazine bottom, slid in under the raised load
-  const bz = f < 0.62 ? null : f < 0.8 ? lerp(ZB, 0, e(0.62, 0.78)) : 0;
-  if (bz !== null) blue.put(outX, Y - 0.05 + (bz === 0 && f > 0.8 ? 0.05 : 0), bz, Math.PI / 2);
-  for (let i = 0; i < nBlue - (f >= 0.62 ? 1 : 0); i++) blue.put(0, 0.06 + (i + (f < 0.62 ? 0 : 0)) * 0.15 + 0.0, ZB, Math.PI / 2);
-  const lx = f < 0.15 ? inX : outX, ly = Y + 0.15 + lift + LOAD_H / 2;
-  load.put(lx, ly, 0, 0, 1.15, LOAD_H, 0.95);
-  woodStack.end(); blue.end(); load.end();
-  carriage.position.set(0, Y + 0.15 + lift + 0.6, 0); clamps.forEach((c, i) => { c.position.x = (i ? 1 : -1) * (0.6 + 0.25 * clampOpen); });
-  stackLamp.material.emissiveIntensity = locked ? 0 : 2; redLamp.material.emissiveIntensity = locked ? 2.4 : 0; lock.visible = locked; handle.rotation.z = locked ? Math.PI / 2 : 0;
-  guard.visible = !$('btn-cutaway').classList.contains('on');
+  const held = skew && f >= 0.14;
+  const ff = held ? 0.14 : f;
+  const inX = ff < 0.14 ? lerp(XIN + 0.4, 0, e(0, 0.13)) : 0;
+  const outX = ff > 0.87 ? lerp(0, XOUT - 0.3, e(0.87, 1)) : 0;
+  const lift = ff < 0.29 ? 0 : ff < 0.41 ? LIFT * e(0.29, 0.41) : ff < 0.71 ? LIFT : ff < 0.81 ? LIFT * (1 - e(0.71, 0.81)) : 0;
+  const clampOpen = ff < 0.19 ? 1 : ff < 0.29 ? 1 - e(0.19, 0.28) : ff < 0.81 ? 0 : ff < 0.87 ? e(0.81, 0.86) : 1;
+  const wz = ff < 0.41 ? 0 : ff < 0.56 ? lerp(0, ZW, e(0.41, 0.54)) : null;
+  const bz = ff < 0.56 ? null : ff < 0.71 ? lerp(ZB, 0, e(0.56, 0.69)) : 0;
+  const lx = ff < 0.14 ? inX : outX;
+  const loadY = Y + lift;
+  const skewZ = skew && ff <= 0.14 ? 0.16 : 0, skewR = skew && ff <= 0.14 ? 0.18 : 0;
+  return { ff, held, inX, outX, lift, clampOpen, wz, bz, lx, loadY, skewZ, skewR, onBlue: ff >= 0.71, woodGone: ff >= 0.56 };
 }
-lab.add('Clamps hold the load', V(0, 2.4, 0.6), 0); lab.add('Wooden stacker', V(0, 2.5, ZW), 1); lab.add('Blue system pallet magazine', V(0, 2.7, ZB), 1);
-lab.add('From the check', V(XIN + 0.5, 1.6, 0), 2); lab.add('To the cross conveyor and AS/RS', V(XOUT - 0.8, 1.6, 0), 1); lab.add('Interlocked gate', V(0.2, 2.4, 4.0), 2); lab.add('Isolator', V(2.6, 1.85, 4.3), 3);
-// ---------------------------------------------------------------- UI
-function readouts() {
-  const cap = Math.round(3600 / C), util = Math.round(100 * peak / cap);
-  $('val-cycle').textContent = `${C} s · ${cap} /hr`; $('val-peak').textContent = `${peak} /hr`; $('util-bar').textContent = `${peak} ÷ ${cap} = ${util}% busy`;
-  $('util-bar').style.background = `linear-gradient(90deg, ${util > 85 ? '#f6c9c7' : '#cdeee8'} ${Math.min(util, 100)}%, #f2f5f7 ${Math.min(util, 100)}%)`;
-  $('kpi-cap').textContent = `${cap} /hr`; $('kpi-util').textContent = `${util}% busy`; $('kpi-util').className = util > 85 ? 'warn' : 'ok';
-}
-function ui(t, u) {
-  const f = u / C, k = STEPS.filter((s) => s[0] <= f).length, locked = $('btn-lockout').classList.contains('on');
-  $('kpi-count').textContent = Math.floor(t / C) + (f > 0.95 ? 1 : 0);
-  $('status-card').classList.toggle('amber', locked);
-  $('card-tag').textContent = locked ? 'LOCKED OUT' : `STEP ${k} / 6`; $('phase').textContent = locked ? 'Isolated and locked off: nobody enters until it is' : STEPS[k - 1][1];
-  $('card-sub').textContent = 'Timber pallet → blue system pallet · 0.25 m lift';
-}
-$('sl-cycle').oninput = () => { const u = st.t % C, f = u / C; C = +$('sl-cycle').value; st.dur = C; $('seek').max = C; st.t = Math.floor(st.t / C) * C + f * C; readouts(); };
-$('sl-peak').oninput = () => { peak = +$('sl-peak').value; readouts(); };
-$('btn-lockout').onclick = () => { const on = !$('btn-lockout').classList.contains('on'); $('btn-lockout').classList.toggle('on', on); st.frozen = on; };
-$('btn-cutaway').onclick = () => $('btn-cutaway').classList.toggle('on');
-readouts();
-P.start({ pose, ui, labelDist: 30 });
 
+let followOn = false, isolate = 'all', guardMode = 'solid', skewDemo = false, estop = false;
+let followPose = null;
+
+function pose(t) {
+  const n = Math.floor(t / C), u = t % C, f = u / C;
+  const st = poseCycle(f, skewDemo);
+  woodIM.begin(); blueIM.begin(); cartons.begin(); wraps.forEach((w) => { w.visible = false; });
+  followPose = null;
+
+  // previous load still leaving on the blue pallet
+  if (n > 0 && f < 0.12) {
+    const x = lerp(XOUT - 0.3, XOUT + 1.4, f / 0.12);
+    if (x < XOUT + 1.2) { blueIM.put(x, Y, 0, Math.PI / 2); putLoad(x, Y, 0, 0, 0); }
+  }
+  // next timber pallet waiting on the infeed during the exchange
+  if (f > 0.2 && f < 0.95) {
+    const x = lerp(XIN - 0.2, XIN + 1.6, clamp01((f - 0.2) / 0.5));
+    woodIM.put(x, Y, 0, Math.PI / 2); putLoad(x, Y, 0, 0, 1);
+  }
+
+  // current cycle
+  const loadX = st.lx, loadZ = st.skewZ, loadR = st.skewR;
+  if (st.wz !== null) woodIM.put(st.ff < 0.14 ? st.inX : 0, Y, st.wz + (st.wz === 0 ? st.skewZ : 0), Math.PI / 2 + (st.wz === 0 ? st.skewR : 0));
+  if (st.bz !== null) blueIM.put(st.outX, Y, st.bz, Math.PI / 2);
+  const showLoad = !(n > 0 && f < 0.02);
+  if (showLoad) {
+    putLoad(loadX, st.loadY, loadZ, loadR, 2);
+    if (followOn) followPose = { x: loadX, y: st.loadY + 0.7, z: loadZ };
+  }
+
+  // stacks: timber grows, blue magazine shrinks, then they reset every 8 cycles
+  const nWood = 3 + (n % 6) + (st.woodGone ? 1 : 0);
+  const nBlue = 9 - (n % 6) - (st.ff >= 0.56 ? 1 : 0);
+  for (let i = 0; i < nWood; i++) woodIM.put(0, 0.06 + i * 0.15, ZW, Math.PI / 2);
+  for (let i = 0; i < Math.max(0, nBlue); i++) blueIM.put(0, 0.06 + i * 0.15, ZB, Math.PI / 2);
+  woodIM.end(); blueIM.end(); cartons.end();
+
+  carriage.position.set(0, Y + 0.15 + st.lift + 0.62, 0);
+  clamps.forEach((c, i) => { const sg = i ? 1 : -1; c.position.x = sg * (0.58 + 0.28 * st.clampOpen); c.userData.ram.scale.x = 0.7 + 0.5 * (1 - st.clampOpen); });
+  magForks.forEach((fk, i) => { fk.position.x = (i ? 1 : -1) * (st.ff >= 0.56 && st.ff < 0.64 ? 0.78 : 0.62); });
+  stackLift.position.y = st.ff >= 0.5 && st.ff < 0.56 ? Y + 0.18 : Y;
+  gapMark.visible = st.lift > 0.04; if (gapMark.visible) gapMark.position.set(0, Y + PH + st.lift * 0.5, 0);
+  followRing.visible = !!(followOn && followPose); if (followPose) followRing.position.set(followPose.x, 0.04, followPose.z);
+
+  const nearIn = f < 0.14 || (f > 0.2 && f < 0.7), nearOut = f > 0.87 || (n > 0 && f < 0.12);
+  curtains[0].material.opacity = nearIn ? 0.08 : 0.32; curtains[1].material.opacity = nearOut ? 0.08 : 0.32;
+  eyeBeams.forEach((b) => { b.material.opacity = f >= 0.13 && f < 0.2 ? 0.7 : 0.22; });
+
+  const blink = Math.sin(performance.now() / 180) > 0;
+  const fault = st.held;
+  tower[0].material.emissiveIntensity = estop || fault ? 0 : 2.1;
+  tower[1].material.emissiveIntensity = !estop && (st.lift > 0.05 || fault) ? 2.2 : 0;
+  tower[2].material.emissiveIntensity = estop || fault ? (blink ? 2.6 : 0.4) : 0;
+  isoHandle.rotation.z = estop ? Math.PI / 2 : 0;
+  return st;
+}
+
+function counts(t) {
+  const n = Math.floor(t / C), f = (t % C) / C;
+  const done = n + (f >= 0.95 ? 1 : 0);
+  const wood = n + (f >= 0.56 ? 1 : 0);
+  const faults = skewDemo && (t % C) / C >= 0.14 ? 1 : 0;
+  return { exchanged: done, wood, faults };
+}
+
+function phaseText(t) {
+  if (estop) return 'E-stop: clamps, conveyors and destacker are stopped. Release E-stop to run again.';
+  const f = (t % C) / C, stg = stageAt(skewDemo && f >= 0.14 ? 0.14 : f);
+  if (skewDemo && f >= 0.14) return 'Misaligned pallet: photo-eyes see the load is skewed. Clamps stay open until the pallet is squared.';
+  if (followOn && followPose) return `Following this load · ${stg[2]}`;
+  if (isolate === 'clamp') return 'Clamps only: the plates grip the cartons, then the carriage lifts the whole load off the pallet.';
+  if (isolate === 'mag') return 'Magazine only: destacker forks release one blue system pallet, which slides under the raised load.';
+  if (isolate === 'stack') return 'Stacker only: the empty timber pallet leaves sideways and is stacked for return.';
+  return stg[2];
+}
+
+// ---------------------------------------------------------------- labels, camera, UI
+const lab = labeller(scene);
+lab.add('From the check', V(XIN + 0.6, 1.65, 0), 2);
+lab.add('Infeed conveyor', V(-3.4, 1.35, 0), 3);
+lab.add('Exchange bed', V(0, 1.15, 0.85), 1);
+lab.add('Side clamps hold the load', V(0, 2.45, 0.55), 0);
+lab.add('Lift carriage · 0.25 m', V(0.15, 3.45, 0), 1);
+lab.add('Timber pallet stacker', V(0, 2.55, ZW), 1);
+lab.add('Blue system pallet magazine', V(0, 2.75, ZB), 1);
+lab.add('To the AS/RS', V(XOUT - 0.7, 1.65, 0), 2);
+lab.add('Photo-eyes', V(-0.55, 1.55, 0.9), 3);
+lab.add('Light curtain', V(-2.25, 2.25, 0), 3);
+lab.add('Interlocked gate', V(0.2, 2.4, 4.05), 2);
+lab.add('Isolator', V(2.65, 1.9, 4.35), 3);
+lab.add('Status tower', V(1.08, 3.95, 1.08), 3);
+
+const VIEWS = {
+  overview: [V(0.3, 1.05, 0.1), V(-0.55, 0.42, 0.72), 13.5],
+  above: [V(0.2, 0.4, 0), V(-0.08, 1.35, 0.22), 12.5],
+  side: [V(0.05, 1.15, -0.15), V(0.42, 0.62, -0.66), 6.4],
+  clamp: [V(0, 1.22, 0), V(-0.7, 0.52, 0.48), 5.4],
+  infeed: [V(-4.2, 1.05, 0.1), V(-0.85, 0.28, 0.45), 6.2],
+  outfeed: [V(4.4, 1.05, 0.1), V(0.82, 0.26, 0.5), 6.2],
+  magazine: [V(0, 1.15, ZB), V(-0.55, 0.32, 0.77), 5.4],
+  stacker: [V(0, 1.05, ZW), V(0.55, 0.3, -0.78), 5.4],
+};
+let view = 'overview', W = innerWidth, Ht = innerHeight, left = 0, top = 0, avail = W, high = Ht, panelR, touched = false;
+function fit() {
+  const scale = Math.min(avail / 850, high / 645), [pt, ray, dist] = VIEWS[view];
+  cam.clearViewOffset(); cam.aspect = W / Ht; cam.fov = W / Ht < 1 ? 52 : 36; cam.updateProjectionMatrix();
+  orbit.target.copy(pt); cam.position.copy(pt).addScaledVector(ray.clone().normalize(), dist * Ht / (645 * scale));
+  cam.lookAt(pt); orbit.update(); cam.setViewOffset(W, Ht, -left / 2, (52 - top) / 2, W, Ht);
+}
+function resize() {
+  W = innerWidth; Ht = innerHeight; panelR = document.querySelector('aside').getBoundingClientRect();
+  const portrait = W < Ht * 0.99; left = portrait ? 0 : Math.max(panelR.right + 6, W * 0.303); top = portrait ? panelR.bottom + 5 : 0;
+  avail = W - left; high = Math.max(85, Ht - top - 52);
+  renderer.setSize(W, Ht); labelR.setSize(W, Ht); if (!touched && !followOn) fit();
+}
+orbit.minDistance = 1.6; orbit.maxDistance = 40; orbit.maxPolarAngle = 1.53;
+orbit.addEventListener('start', () => { touched = true; });
+
+const $ = (id) => document.getElementById(id);
+const press = (ids, on) => ids.forEach((id) => $(id).setAttribute('aria-pressed', id === on));
+let t = 0, play = true, speed = 1, labelsOn = true, last = performance.now();
+
+function setGuard(mode) {
+  guardMode = mode; press(['solid', 'fade', 'cut'], mode);
+  const fade = mode !== 'solid';
+  M.mesh.opacity = mode === 'cut' ? 0.08 : fade ? 0.22 : 1; M.mesh.transparent = fade; M.mesh.depthWrite = !fade; M.mesh.needsUpdate = true;
+  FENCE.visible = mode !== 'cut';
+  for (const m of portalMats) { m.transparent = fade; m.opacity = mode === 'cut' ? 0.18 : fade ? 0.35 : 1; m.depthWrite = !fade; m.needsUpdate = true; }
+  PORTAL.traverse((o) => { if (o.isMesh) o.castShadow = !fade; });
+}
+function setIsolate(mode) {
+  isolate = mode; press(['iso-all', 'iso-clamp', 'iso-mag', 'iso-stack'], { all: 'iso-all', clamp: 'iso-clamp', mag: 'iso-mag', stack: 'iso-stack' }[mode]);
+  CLAMPS.visible = mode === 'all' || mode === 'clamp';
+  PORTAL.visible = mode === 'all' || mode === 'clamp';
+  MAG.visible = mode === 'all' || mode === 'mag';
+  STACK.visible = mode === 'all' || mode === 'stack';
+  if (mode === 'clamp') setView('clamp');
+  if (mode === 'mag') setView('magazine');
+  if (mode === 'stack') setView('stacker');
+}
+function setView(v) { view = v; followOn = false; $('follow').setAttribute('aria-pressed', 'false'); touched = false; press(['overview', 'above', 'side', 'clamp', 'infeed', 'outfeed', 'magazine', 'stacker'], v); fit(); }
+function setPlay(on) { play = on; $('play').textContent = play ? 'Pause' : 'Play'; }
+
+$('play').onclick = () => setPlay(!play);
+$('restart').onclick = () => { t = 0; setPlay(true); };
+$('step').onclick = () => {
+  setPlay(false);
+  const u = t % C, ms = marks(), nx = ms.find((m) => m > u + 0.04);
+  t += (nx ?? C) - u;
+};
+$('labels').onclick = () => { labelsOn = !labelsOn; $('labels').textContent = labelsOn ? 'Labels on' : 'Labels off'; };
+$('reset').onclick = () => { followOn = false; $('follow').setAttribute('aria-pressed', 'false'); touched = false; view = 'overview'; press(['overview', 'above', 'side', 'clamp', 'infeed', 'outfeed', 'magazine', 'stacker'], 'overview'); fit(); };
+$('follow').onclick = () => { followOn = !followOn; $('follow').setAttribute('aria-pressed', String(followOn)); if (followOn) { touched = true; setPlay(true); } };
+$('iso-all').onclick = () => setIsolate('all'); $('iso-clamp').onclick = () => setIsolate('clamp');
+$('iso-mag').onclick = () => setIsolate('mag'); $('iso-stack').onclick = () => setIsolate('stack');
+$('solid').onclick = () => setGuard('solid'); $('fade').onclick = () => setGuard('fade');
+$('cut').onclick = () => { setGuard('cut'); if (view === 'overview' || view === 'clamp') setView('side'); };
+$('sq-on').onclick = () => { skewDemo = false; press(['sq-on', 'sq-off'], 'sq-on'); };
+$('sq-off').onclick = () => { skewDemo = true; press(['sq-on', 'sq-off'], 'sq-off'); };
+$('slow').onclick = () => { speed = 0.4; press(['slow', 'normal', 'fast'], 'slow'); };
+$('normal').onclick = () => { speed = 1; press(['slow', 'normal', 'fast'], 'normal'); };
+$('fast').onclick = () => { speed = 2; press(['slow', 'normal', 'fast'], 'fast'); };
+$('estop').onclick = () => { estop = !estop; $('estop').setAttribute('aria-pressed', String(estop)); $('estop').textContent = estop ? 'E-stop · Release' : 'E-stop'; if (estop) setPlay(false); };
+for (const v of Object.keys(VIEWS)) $(v).onclick = () => setView(v);
+
+press(['sq-on', 'sq-off'], 'sq-on'); press(['slow', 'normal', 'fast'], 'normal');
+$('follow').setAttribute('aria-pressed', 'false'); $('estop').setAttribute('aria-pressed', 'false');
+setGuard('solid'); setIsolate('all'); setView('overview');
+
+function render() {
+  const st = pose(t);
+  if (followOn && followPose) {
+    const q = followPose;
+    orbit.target.set(q.x, q.y, q.z);
+    cam.position.set(q.x - 2.6, q.y + 1.7, q.z + 2.8);
+    cam.lookAt(orbit.target); cam.clearViewOffset();
+  }
+  orbit.update(); cam.updateMatrixWorld();
+  lab.tags.forEach((tg) => { tg.on = !(guardMode === 'cut' && /gate|Isolator|Light curtain/.test(tg.name)); });
+  lab.layout(cam, W, Ht, panelR, labelsOn, view === 'above' ? 40 : 28);
+  const c = counts(t);
+  $('cnt-ex').textContent = c.exchanged.toLocaleString('en-GB');
+  $('cnt-wood').textContent = c.wood.toLocaleString('en-GB');
+  $('cnt-fault').textContent = c.faults.toLocaleString('en-GB');
+  $('status').textContent = phaseText(t);
+  renderer.render(scene, cam); labelR.render(scene, cam);
+  return st;
+}
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const hold = skewDemo && (t % C) / C >= 0.14 && (t % C) / C < 0.95;
+  if (play && !estop && !hold && !document.hidden) t += dt * speed;
+  render(); requestAnimationFrame(frame);
+}
+addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { last = performance.now(); });
+resize();
+window.__m = {
+  setT: (x) => { t = x; }, pause: () => setPlay(false), render, setView, setGuard, setIsolate, cam, orbit,
+  follow: (on) => { followOn = on; $('follow').setAttribute('aria-pressed', String(on)); },
+  estop: (on) => { estop = on; }, skew: (on) => { skewDemo = on; press(['sq-on', 'sq-off'], on ? 'sq-off' : 'sq-on'); },
+  counts, info: () => renderer.info.render, phaseText: () => phaseText(t), stageAt: (f) => stageAt(f),
+  C, STAGES,
+};
+requestAnimationFrame(frame);
 </script>
-</body>
 </html>
