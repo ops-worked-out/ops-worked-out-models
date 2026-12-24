@@ -1,452 +1,635 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ops, Worked Out · Collector Conveyor &amp; Gapping Belts</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Collector and gapping · Ops, Worked Out</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Interactive 3D model from Ops, Worked Out S3E02: a DC-2 collector conveyor and speed-step gapping line. Six boom infeeds merge cartons nose to tail; faster belts pull a clean gap before the scan tunnel. Synthetic DC-2 data.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#203348;font:14px system-ui;overflow:hidden}canvas{display:block}
+aside,footer{position:fixed;background:#fffffff0;z-index:1}aside{left:16px;top:16px;width:286px;padding:14px;border:1px solid #ced6df;border-radius:14px;box-shadow:0 5px 20px #263f5614;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow-x:hidden;overflow-y:auto}
+h1{font-size:16.5px;line-height:1.24;margin:0;letter-spacing:-.4px}p{white-space:nowrap;font-size:11.3px;color:#536479;margin:8px 0 10px}
+section,div.row{display:flex;gap:5px;margin-top:6px;align-items:center}button{flex:1;font:600 11.7px system-ui;color:inherit;background:#eef2f6;border:1px solid #dce3ea;border-radius:7px;height:34px;white-space:nowrap;cursor:pointer;padding:0 6px}button:hover{border-color:#7391ac}button[aria-pressed=true]{color:white;background:#14252c;border-color:#14252c}div.row span,div.row label{font-size:12px;font-weight:600;white-space:nowrap}hr{border:0;border-top:1px solid #dae1e8;margin:11px 0}footer{bottom:0;width:100%;height:52px;display:grid;place-items:center;border-top:1px solid #dce3ea;white-space:nowrap;font-size:clamp(11px,3.4vw,14px);font-weight:500}
+header{display:flex;align-items:center;gap:11px;margin-bottom:8px;flex:0 0 auto}header img{border-radius:10px;width:52px;height:52px;object-fit:cover;background:#e6e8eb;flex:0 0 auto}header h1{overflow:visible}
+#play{color:#14252c;background:#1ee3c4;border-color:#12cfb5}#estop{background:#fff3dd;color:#88360f;border-color:#e8c388;width:100%;margin-top:7px}#estop[aria-pressed=true]{background:#bc302c;color:white;border-color:#a12422}
+#views{display:grid;grid-template-columns:1fr 1fr}aside{max-height:calc(100dvh - 70px)}button:disabled{opacity:.56}
+.show-grid{display:grid;grid-template-columns:42px 1fr 1fr 1fr;gap:5px;margin-top:6px;align-items:center}
+.show-grid span{font-size:12px;font-weight:600}
+select{flex:1;font:600 12px system-ui;height:34px;border:1px solid #dce3ea;border-radius:7px;background:#eef2f6;color:inherit;min-width:0}
+input[type=range]{flex:1;accent-color:#214565;cursor:pointer;min-width:0}
+.range-val{font-size:12px;font-weight:700;min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin:4px 0 2px}
+.kpis div{background:#eef2f6;border:1px solid #dce3ea;border-radius:7px;padding:4px 6px}
+.kpis b{display:block;font-size:13px;font-variant-numeric:tabular-nums}.kpis span{font-size:10px;color:#536479;font-weight:600}
+#status{white-space:normal;min-height:2.6em;margin:0 0 8px;font-size:11.5px;color:#36506a}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:2px 0 2px}
+.checks span{font-size:10px;font-weight:700;border-radius:6px;padding:2px 5px;background:#eef2f6;border:1px solid #dce3ea;color:#536479}
+.checks span.ok{background:#e5f6ee;border-color:#b7e0cc;color:#0e8f60}
+.checks span.fail{background:#fdecec;border-color:#f3c4c6;color:#c93439}
+.checks span.wait{color:#6b7c8d}
+canvas{position:fixed;inset:0;z-index:0}aside,footer{z-index:2!important}
+.lbls{position:fixed!important;inset:0;margin:0!important;pointer-events:none;z-index:1}
+.lbls div.tag{display:block;margin:0;font:600 11.5px system-ui;color:#193653;background:#ffffffef;border:1px solid #acbac7;border-radius:8px;padding:3px 8px;white-space:nowrap;box-shadow:0 2px 6px #263f5614;transform:translateY(-14px)}
+@media(max-width:720px),(max-height:520px){aside{padding:8px;top:5px;left:5px;width:258px}header{margin-bottom:4px;gap:9px}header img{width:35px;height:35px;border-radius:7px}header h1{font-size:14px}div.row,section{margin-top:3px}button{height:28px;font-size:11px}hr{margin:4px 0}#views{display:grid;grid-template-columns:1fr 1fr}#views button{padding:0 3px}#status{min-height:2.4em;margin:0 0 4px;font-size:10.5px}.lbls div.tag{font-size:10px;padding:2px 6px}p{margin:3px 0;font-size:10.7px}.checks span{font-size:10px;padding:2px 5px}}
+@media(max-width:530px) and (orientation:portrait){aside{width:calc(100% - 10px);max-width:286px;max-height:48dvh}}
+@media(max-height:335px){aside{transform:scale(.8);transform-origin:top left}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<aside>
+<header><img alt="" src="img/gapping.jpg"><h1>Collector and gapping</h1></header>
+<p>Six booms · merge · speed-step gap</p>
+<p id="status" aria-live="polite"></p>
+<div class="kpis"><div><span>Gapped</span><b id="cnt-gap">0</b></div><div><span>Avg gap</span><b id="cnt-avg">—</b></div><div><span>Merge holds</span><b id="cnt-hold">0</b></div></div>
+<div class="checks" id="checks">
+<span class="wait" id="chk-m">MERGE —</span><span class="wait" id="chk-a">ALIGN —</span>
+<span class="wait" id="chk-s">STEP —</span><span class="wait" id="chk-g">GAP —</span>
+</div>
+<section><button id="play">Pause</button><button id="restart">Restart</button><button id="step">Step</button></section>
+<section><button id="labels">Labels on</button><button id="reset">Reset view</button></section>
+<hr>
+<div class="row"><span>Follow</span><button id="follow">One carton</button></div>
+<div class="row"><span>Gapping</span><button id="gap-step">Stepped</button><button id="gap-flat">Flat</button></div>
+<div class="row"><label for="rng-v3">Belt 3</label><input id="rng-v3" type="range" min="0.50" max="1.00" step="0.05" value="0.75"><span class="range-val" id="val-v3">0.75</span></div>
+<div class="row"><label for="rng-in">Booms</label><input id="rng-in" type="range" min="1" max="6" step="1" value="6"><span class="range-val" id="val-in">6</span></div>
+<div class="row"><span>Infeed</span><button id="flow-norm">Normal</button><button id="flow-burst">Burst</button></div>
+<div class="show-grid"><span>Show</span><button id="iso-all">All</button><button id="iso-col">Collector</button><button id="iso-mrg">Merge</button><span></span><button id="iso-gap">Gapping</button><button id="iso-sen">Sensors</button><button id="iso-zpa">ZPA</button></div>
+<div class="row"><span>Beams</span><button id="beams-on">On</button><button id="beams-off">Off</button></div>
+<div class="row"><span>Gaps</span><button id="gaps-on">Live cm</button><button id="gaps-off">Off</button></div>
+<div class="row"><span>Guards</span><button id="solid">Solid</button><button id="fade">See-through</button><button id="cut">Cutaway</button></div>
+<div class="row"><span>Speed</span><button id="slow">Slow</button><button id="normal">Normal</button><button id="fast">Fast</button></div>
+<button id="estop">E-stop</button>
+<hr>
+<section id="views">
+<button id="overview">Overview</button><button id="above">Above</button>
+<button id="side">Side</button><button id="merge">Merge</button>
+<button id="aligner">Aligner / ZPA</button><button id="gapping">Gapping belts</button>
+<button id="gapcheck">Gap check</button><button id="tunnel">Scan tunnel</button>
+</section>
+</aside>
+<footer>Ops, Worked Out · S3E02 · Synthetic DC-2 data</footer>
+<script type="module">
+// ============================================================================
+// S3E02 collector conveyor and speed-step gapping. Metres; x east along the
+// collector, z south, y up. Synthetic DC-2 data.
+//
+// Six telescopic-boom infeeds bring cartons off the dock. Each infeed is a
+// ZPA (zero-pressure accumulation) roller run: a carton waits in its own
+// zone instead of pushing the one ahead. At the merge a carton takes the
+// next free collector slot, so the collector runs nose to tail at 0.40 m/s
+// (0.448 m pitch). A side aligner squares each carton. Three belts then run
+// faster: 0.50 → 0.60 → 0.75 m/s. Each step multiplies the pitch by the
+// speed ratio, so a 0.44 m carton leaves with about 40 cm of gap — enough
+// for the scan tunnel to see one face at a time. Flat mode keeps every belt
+// at 0.40 m/s so learners can watch the gap fail to open.
+// ============================================================================
+import { THREE, setup, setAniso, materials, box, cyl, bake, boxes, rollers, rollerConveyor, beltConveyor,
+  fenceRun, cartonMats, person, labeller, floor, floorHatch, floorLine, lamp, ctex, rng,
+  V, lerp, ease, clamp01, isMobile, TAG_CSS } from '../assets/ow3d.js';
 
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #F4F5F7;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: #1F2933;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    #canvas-container {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    /* Top-left Control Panel (compact HUD matching Prompt 1) */
-    #control-panel {
-      position: fixed;
-      top: 14px;
-      left: 14px;
-      width: 215px;
-      max-width: calc(100vw - 28px);
-      background: rgba(255, 255, 255, 0.96);
-      border: 1px solid #D5D9DE;
-      border-radius: 9px;
-      box-shadow: 0 4px 14px rgba(31, 41, 51, 0.08);
-      padding: 9px 11px;
-      font-size: 12px;
-      line-height: 1.3;
-      z-index: 20;
-      user-select: none;
-    }
-
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 7px;
-    }
-
-    .panel-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: #1F2933;
-      letter-spacing: -0.01em;
-    }
-
-    .cycle-readout {
-      font-size: 11px;
-      font-variant-numeric: tabular-nums;
-      color: #52606D;
-      background: #F4F5F7;
-      padding: 1px 5px;
-      border-radius: 5px;
-      border: 1px solid #E4E7EB;
-    }
-
-    .btn-row {
-      display: flex;
-      gap: 4px;
-      margin-bottom: 6px;
-    }
-
-    .btn {
-      flex: 1;
-      appearance: none;
-      background: #FFFFFF;
-      border: 1px solid #CBD2D9;
-      border-radius: 6px;
-      padding: 4px 6px;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 500;
-      color: #1F2933;
-      cursor: pointer;
-      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
-      text-align: center;
-    }
-
-    .btn:hover {
-      background: #F4F5F7;
-      border-color: #9AA5B1;
-    }
-
-    .btn:active {
-      background: #E4E7EB;
-    }
-
-    .btn.active {
-      background: #1F2933;
-      border-color: #1F2933;
-      color: #FFFFFF;
-    }
-
-    .divider {
-      height: 1px;
-      background: #E4E7EB;
-      margin: 7px 0;
-    }
-
-    .slider-group {
-      margin-bottom: 6px;
-    }
-
-    .slider-label-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 2px;
-      font-size: 12px;
-      color: #3E4C59;
-    }
-
-    .slider-value {
-      font-variant-numeric: tabular-nums;
-      font-weight: 600;
-      color: #1F2933;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: #1F2933;
-      cursor: pointer;
-      height: 6px;
-    }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 6px;
-      font-size: 12px;
-      color: #3E4C59;
-    }
-
-    .pill-toggle {
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      border: 1px solid #CBD2D9;
-      background: #F4F5F7;
-      color: #52606D;
-      cursor: pointer;
-      min-width: 46px;
-      text-align: center;
-    }
-
-    .pill-toggle.on {
-      background: #1FB37A;
-      border-color: #189665;
-      color: #FFFFFF;
-    }
-
-    .gap-readout {
-      background: #F4F5F7;
-      border: 1px solid #D5D9DE;
-      border-radius: 6px;
-      padding: 5px 7px;
-      font-size: 11.5px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      color: #1F2933;
-      text-align: center;
-      margin-top: 4px;
-    }
-
-    .nav-hint {
-      font-size: 10.5px;
-      color: #616E7C;
-      text-align: center;
-      line-height: 1.35;
-      margin-top: 2px;
-    }
-
-    /* 3D Labels Overlay */
-    #labels-svg {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 10;
-    }
-
-    #labels-container {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 11;
-    }
-
-    .scene-label {
-      position: absolute;
-      top: 0;
-      left: 0;
-      background: rgba(255, 255, 255, 0.94);
-      border: 1px solid #CBD2D9;
-      border-radius: 6px;
-      padding: 3px 8px;
-      font-size: 12px;
-      font-weight: 500;
-      color: #1F2933;
-      white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(31, 41, 51, 0.08);
-      transform: translate3d(-9999px, -9999px, 0);
-      will-change: transform;
-    }
-
-    /* Bottom-right Footer */
-    #footer {
-      position: fixed;
-      right: 16px;
-      bottom: 14px;
-      background: rgba(255, 255, 255, 0.88);
-      border: 1px solid #D5D9DE;
-      border-radius: 8px;
-      padding: 5px 11px;
-      font-size: 12px;
-      color: #52606D;
-      z-index: 15;
-      pointer-events: none;
-    }
-
-    @media (max-width: 640px) {
-      #control-panel {
-        width: 200px;
-        padding: 8px 9px;
-        top: 10px;
-        left: 10px;
-      }
-      #footer {
-        right: 10px;
-        bottom: 10px;
-        font-size: 11px;
-      }
-    }
-  </style>
-
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-    }
-  }
-  </script>
-</head>
-<body>
-  <div id="canvas-container"></div>
-
-  <!-- 3D Label Leader Lines & Tags -->
-  <svg id="labels-svg"></svg>
-  <div id="labels-container"></div>
-
-  <!-- Top-left Control Panel -->
-  <div id="control-panel">
-    <div class="panel-header">
-      <span class="panel-title">Collector &amp; Gapping</span>
-      <span class="cycle-readout" id="cycle-readout">0.0 s</span>
-    </div>
-
-    <div class="btn-row">
-      <button class="btn active" id="btn-play">Pause</button>
-      <button class="btn" id="btn-step">Step</button>
-      <button class="btn" id="btn-reset">Reset view</button>
-    </div>
-
-    <div class="btn-row">
-      <button class="btn speed-btn" data-speed="0.5">0.5×</button>
-      <button class="btn speed-btn active" data-speed="1">1×</button>
-      <button class="btn speed-btn" data-speed="2">2×</button>
-    </div>
-
-    <div class="toggle-row">
-      <span>3D Labels</span>
-      <button class="pill-toggle on" id="btn-labels">On</button>
-    </div>
-
-    <div class="divider"></div>
-
-    <div class="slider-group">
-      <div class="slider-label-row">
-        <span>Infeeds running</span>
-        <span class="slider-value" id="val-infeeds">6</span>
-      </div>
-      <input type="range" id="slider-infeeds" min="1" max="6" step="1" value="6" />
-    </div>
-
-    <div class="slider-group">
-      <div class="slider-label-row">
-        <span>Belt 3 speed</span>
-        <span class="slider-value" id="val-b3">0.75 m/s</span>
-      </div>
-      <input type="range" id="slider-b3" min="0.50" max="1.00" step="0.05" value="0.75" />
-    </div>
-
-    <div class="gap-readout" id="gap-readout">Gap ~0.40 m at 0.75 m/s</div>
-
-    <div class="divider"></div>
-    <div class="nav-hint">Left-drag: Rotate · Right-drag: Pan · Scroll: Zoom</div>
-  </div>
-
-  <!-- Bottom-right Footer -->
-  <div id="footer">Ops, Worked Out · S3E02 Inbound automation · Synthetic DC-2 data</div>
-
-  <script type="module">
-// S3E02 collector and gapping: six boom infeeds merge onto a collector; three belts at rising speeds pull a gap before the scan tunnel.
-// Synthetic DC-2 data. Each boom sends a case every 4.6 s (780 an hour). The collector carries cases nose to tail (0.448 m pitch at 0.4 m/s).
-import { THREE, setup, setAniso, materials, box, cyl, bake, boxes, rollerConveyor, beltConveyor, fenceRun, cartonMats, person, labeller, floor, floorLine, lamp, V, lerp, ease, mod, TAG_CSS } from '../assets/ow3d.js';
-
-const { renderer, scene, cam, sun, labelR, orbit, aniso } = setup({ background: 0xedf2f5, shadowBox: 24, sunPos: [10, 26, 16] });
-setAniso(aniso); document.getElementById('canvas-container').appendChild(renderer.domElement); document.body.appendChild(labelR.domElement);
-document.head.insertAdjacentHTML('beforeend', `<style>${TAG_CSS}.lbls{position:fixed;z-index:10}</style>`);
-sun.target.position.set(15, 0, -3);
-const M = materials(), S = new THREE.Group(), DYN = new THREE.Group(); scene.add(S, DYN); const RL = [];
+const { renderer, scene, cam, sun, labelR, orbit, aniso } = setup({ background: 0xf4f5f7, shadowBox: 30, sunPos: [10, 26, 16] });
+setAniso(aniso); document.body.appendChild(renderer.domElement); document.body.appendChild(labelR.domElement);
+document.head.insertAdjacentHTML('beforeend', `<style>${TAG_CSS}</style>`);
+sun.target.position.set(16, 0, -3); sun.shadow.camera.far = 80; sun.shadow.camera.updateProjectionMatrix();
+const M = materials();
+const S = new THREE.Group(), DYN = new THREE.Group(), FENCE = new THREE.Group();
+const COL = new THREE.Group(), MERGE = new THREE.Group(), GAPG = new THREE.Group(), SENS = new THREE.Group();
+const ZPA = new THREE.Group(), RAILS = new THREE.Group(), MOTORS = new THREE.Group(), TUN = new THREE.Group();
+scene.add(S, DYN, FENCE, COL, MERGE, GAPG, SENS, ZPA, RAILS, MOTORS, TUN);
+const RL = [];
 
 // ---------------------------------------------------------------- layout
-const NB = 6, BX = (i) => 1 + i * 4, ZD = -10, Y = 0.85, VC = 0.4, VIN = 0.5, PITCH = 0.448, DT = PITCH / VC, CASE = 0.44, PER = 4.6;
-const XC0 = -1.5, XG1 = 24, XG2 = 26.5, XG3 = 29, XEND = 34, V1 = 0.5, V2 = 0.6;
-let k = 6, v3 = 0.75;
-floor(scene, -6, 40, -14, 8, (g, X, Y2, ppm) => { floorLine(g, X, Y2, ppm, -5, 2.2, 38, 2.2); floorLine(g, X, Y2, ppm, -5, 3.4, 38, 3.4); g.fillStyle = '#2a3442'; g.fillRect(X(-6), Y2(-13.8), 46 * ppm, 3.2 * ppm); }, { ppm: 34 });
-box(46, 5, 0.3, M.white, 17, 2.5, -10.9, S);                                             // dock wall
-for (let i = 0; i < NB; i++) {
-  const x = BX(i); box(3.0, 3.2, 0.32, M.dark, x, 1.6, -10.9, S); box(3.2, 0.2, 0.36, M.yellow, x, 3.25, -10.9, S);
-  rollerConveyor(S, M, RL, x, ZD + 0.2, x, -0.45, 0.62, Y, { pitch: 0.1, guide: true, legs: 1.8 });
-  box(1.0, 0.7, 1.2, M.white, x, Y + 0.1, ZD - 0.3, S, { round: 0.03 });                 // end of the boom, through the door
-  box(0.12, 1.9, 0.12, M.grey, x + 0.6, 0.95, -1.2, S);
-}
-const boomLamps = Array.from({ length: NB }, (_, i) => { const g = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 14), lamp(0x1fb37a)), r = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 14), lamp(0xffc323)); g.position.set(BX(i) + 0.6, 2.0, -1.2); r.position.set(BX(i) + 0.6, 1.87, -1.2); DYN.add(g, r); return { g, r }; });
-const belts = [
-  { b: beltConveyor(S, DYN, M, XC0, 0, XG1, 0, 0.7, Y, { legs: 2 }), v: () => VC },
-  { b: beltConveyor(S, DYN, M, XG1 + 0.03, 0, XG2, 0, 0.7, Y), v: () => V1 },
-  { b: beltConveyor(S, DYN, M, XG2 + 0.03, 0, XG3, 0, 0.7, Y), v: () => V2 },
-  { b: beltConveyor(S, DYN, M, XG3 + 0.03, 0, XEND, 0, 0.7, Y), v: () => v3 },
-];
-for (const x of [XG1, XG2, XG3]) { box(0.14, 0.05, 0.9, M.yellow, x, Y + 0.02, 0, S); for (const z of [-0.45, 0.45]) { box(0.06, 0.4, 0.06, M.ink, x - 0.2, Y + 0.2, z, S); } box(0.03, 0.03, 0.9, M.red, x - 0.2, Y + 0.12, 0, S, { cast: false }); }
-{ const x0 = XEND, x1 = XEND + 2.8; for (const z of [-0.8, 0.8]) box(x1 - x0, 1.9, 0.05, M.frame, (x0 + x1) / 2, 0.95, z, S); box(x1 - x0, 0.06, 1.65, M.frame, (x0 + x1) / 2, 1.9, 0, S); for (const z of [-0.8, 0.8]) box(0.07, 1.9, 0.07, M.yellow, x0, 0.95, z, S); box(0.07, 0.07, 1.65, M.yellow, x0, 1.9, 0, S); }
-fenceRun(S, M, -1, 1.1, XEND, 1.1, { max: 2.6, h: 1.2 });
-bake(S);
-for (const x of [6, 19]) { const p = person(M); p.position.set(x, 0.015, 2.8); p.rotation.y = Math.PI / 2; DYN.add(p); }
+const NB = 6, BX = (i) => 1 + i * 4, ZD = -10, Y = 0.85;
+const VC = 0.40, VIN = 0.50, PITCH = 0.448, DT = PITCH / VC, CASE = 0.44, PER = 4.6;
+const XC0 = -1.5, XAL = 22.6, XG1 = 24.4, XG2 = 27.0, XG3 = 29.6, XGAP = 33.4, XEND = 35.2, XTUN = 38.2;
+const V1N = 0.50, V2N = 0.60, V3N = 0.75;
+const LIN = -0.45 - (ZD + 0.2);
+const houseMats = [M.white.clone(), M.frame.clone(), M.blue.clone()];
+const railMats = [M.galv.clone(), M.yellow.clone()];
 
-// ---------------------------------------------------------------- plan: every boom case in arrival order takes the first free collector slot
-// slot j passes x at time j*DT + (x - XC0)/VC; a case reaching the collector at x waits on its infeed until a free slot comes by.
-const LIN = -0.45 - (ZD + 0.2);                                           // infeed run, metres
+function speedBeltTex(base, chev, seed) {
+  return ctex(128, 256, (g, w, h) => {
+    const r = rng(seed); g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 8) { g.fillStyle = `rgba(0,0,0,${0.12 + r() * 0.07})`; g.fillRect(0, y, w, 2); }
+    g.fillStyle = chev;
+    for (let y = 18; y < h; y += 52) {
+      g.beginPath(); g.moveTo(w * 0.2, y); g.lineTo(w * 0.5, y + 16); g.lineTo(w * 0.8, y);
+      g.lineTo(w * 0.8, y + 7); g.lineTo(w * 0.5, y + 23); g.lineTo(w * 0.2, y + 7); g.closePath(); g.fill();
+    }
+  }, { rep: true });
+}
+const beltMats = [
+  new THREE.MeshStandardMaterial({ map: speedBeltTex('#2c3844', 'rgba(180,196,210,.28)', 11), roughness: 0.78 }),
+  new THREE.MeshStandardMaterial({ map: speedBeltTex('#31485a', 'rgba(120,196,210,.38)', 12), roughness: 0.76 }),
+  new THREE.MeshStandardMaterial({ map: speedBeltTex('#2d5560', 'rgba(90,214,196,.42)', 13), roughness: 0.74 }),
+  new THREE.MeshStandardMaterial({ map: speedBeltTex('#2a5e58', 'rgba(30,227,196,.48)', 14), roughness: 0.72 }),
+];
+
+// ---------------------------------------------------------------- floor, dock, infeeds, collector, gapping, tunnel
+floor(scene, -6, 42, -14, 8, (g, X, Y2, ppm, w, h) => {
+  floorLine(g, X, Y2, ppm, -5, 2.2, 40, 2.2); floorLine(g, X, Y2, ppm, -5, 3.4, 40, 3.4);
+  floorHatch(g, X, Y2, ppm, w, h, XGAP - 0.7, 1.18, XGAP + 0.7, 1.48);
+  g.fillStyle = '#2a3442'; g.fillRect(X(-6), Y2(-13.8), 48 * ppm, 3.2 * ppm);
+  g.fillStyle = '#c4901a'; g.font = `bold ${0.2 * ppm}px Arial`; g.textAlign = 'center';
+  g.fillText('COLLECTOR · KEEP CLEAR', X(12), Y2(1.7));
+  g.fillStyle = 'rgba(255,255,255,.88)'; g.font = `bold ${0.22 * ppm}px Inter, Arial`;
+  g.fillText('FROM THE BOOMS', X(6), Y2(-8.6)); g.fillText('TO THE SCAN TUNNEL', X(36.2), Y2(1.55));
+  g.fillStyle = '#1a6b62'; g.font = `bold ${0.16 * ppm}px Arial`;
+  g.fillText('V0  0.40', X((XC0 + XG1) / 2), Y2(-0.72));
+  g.fillText('V1  0.50', X((XG1 + XG2) / 2), Y2(-0.72));
+  g.fillText('V2  0.60', X((XG2 + XG3) / 2), Y2(-0.72));
+  g.fillText('V3  0.75', X((XG3 + XEND) / 2), Y2(-0.72));
+}, { ppm: isMobile ? 28 : 38 });
+
+box(48, 5, 0.3, M.white, 18, 2.5, -10.9, S);
+const boomLamps = [];
+for (let i = 0; i < NB; i++) {
+  const x = BX(i);
+  box(3.0, 3.2, 0.32, M.dark, x, 1.6, -10.9, S); box(3.2, 0.2, 0.36, M.yellow, x, 3.25, -10.9, S);
+  rollerConveyor(MERGE, M, RL, x, ZD + 0.2, x, -0.45, 0.62, Y, { pitch: 0.1, guide: true, legs: 1.8 });
+  box(1.0, 0.7, 1.2, M.white, x, Y + 0.1, ZD - 0.3, MERGE, { round: 0.03 });
+  box(0.12, 1.9, 0.12, M.grey, x + 0.6, 0.95, -1.2, MERGE);
+  const g = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 14), lamp(0x1fb37a));
+  const r = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 14), lamp(0xffc323));
+  g.position.set(x + 0.6, 2.0, -1.2); r.position.set(x + 0.6, 1.87, -1.2); DYN.add(g, r); boomLamps.push({ g, r });
+}
+
+const belts = [
+  { b: beltConveyor(COL, DYN, M, XC0, 0, XAL, 0, 0.72, Y, { legs: 2, beltMat: beltMats[0] }), v: () => VC, x0: XC0, x1: XAL },
+  { b: beltConveyor(GAPG, DYN, M, XAL + 0.02, 0, XG1, 0, 0.72, Y, { beltMat: beltMats[0] }), v: () => VC, x0: XAL, x1: XG1 },
+  { b: beltConveyor(GAPG, DYN, M, XG1 + 0.03, 0, XG2, 0, 0.72, Y, { beltMat: beltMats[1] }), v: () => speeds().v1, x0: XG1, x1: XG2 },
+  { b: beltConveyor(GAPG, DYN, M, XG2 + 0.03, 0, XG3, 0, 0.72, Y, { beltMat: beltMats[2] }), v: () => speeds().v2, x0: XG2, x1: XG3 },
+  { b: beltConveyor(GAPG, DYN, M, XG3 + 0.03, 0, XEND, 0, 0.72, Y, { beltMat: beltMats[3] }), v: () => speeds().v3, x0: XG3, x1: XEND },
+  { b: beltConveyor(TUN, DYN, M, XEND + 0.03, 0, XTUN, 0, 0.72, Y, { beltMat: beltMats[3] }), v: () => speeds().v3, x0: XEND, x1: XTUN },
+];
+
+// side aligner: two converging rails that square a carton after the merge
+for (const s of [-1, 1]) {
+  const rail = box(1.7, 0.08, 0.04, M.orange, (XAL + XG1) / 2, Y + 0.12, s * 0.34, GAPG);
+  rail.rotation.y = s * 0.08;
+}
+box(0.08, 0.55, 0.08, M.ink, XAL + 0.15, Y + 0.28, 0.48, GAPG);
+box(0.08, 0.55, 0.08, M.ink, XAL + 0.15, Y + 0.28, -0.48, GAPG);
+
+// speed-step joints, photo-eyes, drive motors, return rollers
+const eyes = [];
+function photoEye(x, parent) {
+  for (const z of [-0.46, 0.46]) {
+    box(0.05, 0.42, 0.05, M.ink, x, Y + 0.21, z, parent);
+    cyl(0.024, 0.024, 0.05, M.red, x, Y + 0.14, z * 0.92, parent, 'z', 10);
+  }
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.88, 8), new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.28, depthWrite: false }));
+  beam.rotation.x = Math.PI / 2; beam.position.set(x, Y + 0.14, 0); DYN.add(beam); eyes.push(beam); return beam;
+}
+for (const x of [XG1, XG2, XG3, XGAP]) {
+  box(0.14, 0.05, 0.9, M.yellow, x, Y + 0.02, 0, SENS);
+  photoEye(x - 0.18, SENS);
+}
+photoEye(XAL + 0.4, SENS);
+for (const x of [8, 16, XG1 + 1.1, XG2 + 1.1, XG3 + 2.2]) {
+  box(0.32, 0.22, 0.24, M.motor, x, Y - 0.32, 0.54, MOTORS);
+  cyl(0.07, 0.07, 0.14, M.steel, x, Y - 0.2, 0.38, MOTORS, 'z', 12);
+  box(0.18, 0.08, 0.18, M.ink, x, Y - 0.18, 0.54, MOTORS);
+}
+for (const x of [XG1, XG2, XG3]) {
+  cyl(0.045, 0.045, 0.68, M.galv, x, Y - 0.12, 0, MOTORS, 'z', 14);
+}
+
+// extra side rails so cutaway can lift them and show the motors
+for (const [x0, x1] of [[XC0, XAL], [XAL, XG1], [XG1, XG2], [XG2, XG3], [XG3, XEND]]) {
+  for (const s of [-1, 1]) box(x1 - x0, 0.16, 0.03, railMats[0], (x0 + x1) / 2, Y + 0.1, s * 0.4, RAILS);
+}
+
+// ZPA zone pads on each boom infeed
+const zpaPads = [];
+for (let i = 0; i < NB; i++) {
+  const x = BX(i), row = [];
+  for (let z = 0; z < 4; z++) {
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.62), new THREE.MeshBasicMaterial({ color: 0x1fb37a, transparent: true, opacity: 0.0, depthWrite: false }));
+    pad.rotation.x = -Math.PI / 2; pad.position.set(x, Y + 0.012, -1.15 - z * 1.7); ZPA.add(pad); row.push(pad);
+  }
+  zpaPads.push(row);
+}
+
+// scan-tunnel handoff: hood only, so the gap's purpose is visible
+{ const x0 = XEND + 0.15, x1 = XTUN - 0.15, xm = (x0 + x1) / 2, tw = 1.7, th = 2.05;
+  box(x1 - x0, 0.08, tw, houseMats[0], xm, th, 0, TUN);
+  for (const z of [-tw / 2, tw / 2]) box(x1 - x0, th - 0.28, 0.045, houseMats[0], xm, 0.28 + (th - 0.28) / 2, z, TUN);
+  box(x1 - x0 + 0.04, 0.07, tw + 0.04, houseMats[2], xm, th + 0.07, 0, TUN);
+  for (const x of [x0, x1]) for (const z of [-tw / 2, tw / 2]) box(0.08, th, 0.08, M.grey, x, th / 2, z, TUN);
+  box(0.22, 0.14, 0.16, M.ink, xm, th - 0.22, 0, TUN);
+}
+
+fenceRun(FENCE, M, -1, 1.15, XEND, 1.15, { max: 2.6, h: 1.2 });
+const tower = [0x1fb37a, 0xffc323, 0xe5484d].map((c, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.11, 16), lamp(c)); m.position.set(XGAP + 0.55, 2.15 + i * 0.13, 0.72); DYN.add(m); return m; });
+box(0.06, 2.05, 0.06, M.grey, XGAP + 0.55, 1.02, 0.72, S);
+
+const hmi = ctex(384, 220, () => {});
+const HMI = new THREE.Group(); HMI.position.set(XGAP - 0.55, 1.62, 1.62); HMI.rotation.y = -0.18; DYN.add(HMI);
+box(0.86, 0.52, 0.06, M.ink, 0, 0, 0, HMI);
+{ const m = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.42), new THREE.MeshBasicMaterial({ map: hmi, toneMapped: false })); m.position.set(0, 0, 0.036); HMI.add(m); }
+box(0.06, 1.62, 0.06, M.grey, XGAP - 0.55, 0.81, 1.68, S);
+
+rollers(RL, M.galv, MERGE);
+bake(S); bake(MERGE); bake(COL);
+const crew = person(M); crew.position.set(8.5, 0.015, 2.85); crew.rotation.y = Math.PI / 2; DYN.add(crew);
+const crew2 = person(M); crew2.position.set(19.2, 0.015, 3.15); crew2.rotation.y = Math.PI / 2; DYN.add(crew2);
+
+// live gap bars between consecutive cartons on the gapping belts
+const gapBars = [];
+for (let i = 0; i < 16; i++) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.012, 0.5), M.mint);
+  m.visible = false; DYN.add(m); gapBars.push(m);
+}
+const followRing = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.026, 8, 24), M.mint);
+followRing.rotation.x = Math.PI / 2; followRing.visible = false; DYN.add(followRing);
+
+// ---------------------------------------------------------------- plan: every boom carton takes the first free collector slot
+let k = 6, v3set = V3N, gapMode = 'step', burst = false;
 let plan = [], planTo = 0, taken = new Set();
-function rebuild() {
-  plan = []; taken = new Set(); planTo = 0;
+function rebuild() { plan = []; taken = new Set(); planTo = 0; }
+function speeds() {
+  if (gapMode === 'flat') return { v1: VC, v2: VC, v3: VC };
+  return { v1: V1N, v2: V2N, v3: v3set };
 }
 function extend(T) {
-  // generate arrivals up to T, then assign
   const arr = [];
-  for (let i = 0; i < k; i++) { const off = i * 0.77; for (let n = Math.ceil((planTo - off) / PER); n * PER + off < T; n++) if (n >= 0) arr.push({ i, tB: n * PER + off }); }
-  arr.sort((a, b) => a.tB - b.tB);
+  for (let i = 0; i < k; i++) {
+    const off = burst ? 0 : i * 0.77;
+    for (let n = Math.ceil((planTo - off) / PER); n * PER + off < T; n++) if (n >= 0) arr.push({ i, tB: n * PER + off, id: i * 10000 + n });
+  }
+  arr.sort((a, b) => a.tB - b.tB || a.i - b.i);
   for (const c of arr) {
-    const tA = c.tB + LIN / VIN, x = BX(c.i); let j = Math.ceil((tA - (x - XC0) / VC) / DT); while (taken.has(j)) j++;
-    taken.add(j); c.slot = j; c.tM = j * DT + (x - XC0) / VC; c.tA = tA; c.x = x; plan.push(c);
+    const tA = c.tB + LIN / VIN, x = BX(c.i);
+    let j = Math.ceil((tA - (x - XC0) / VC) / DT); while (taken.has(j)) j++;
+    taken.add(j); c.slot = j; c.tM = j * DT + (x - XC0) / VC; c.tA = tA; c.x = x; c.held = c.tM - c.tA > 0.08; plan.push(c);
   }
   planTo = T;
 }
-const tAt = (x0, tM, t) => {                                              // x position of a case on the collector and gapping belts, from its merge at (x0, tM)
+function tAt(x0, tM, t) {
+  const { v1, v2, v3 } = speeds();
   let x = x0 + VC * (t - tM); if (x <= XG1) return x;
-  const t1 = tM + (XG1 - x0) / VC; x = XG1 + V1 * (t - t1); if (x <= XG2) return x;
-  const t2 = t1 + (XG2 - XG1) / V1; x = XG2 + V2 * (t - t2); if (x <= XG3) return x;
-  const t3 = t2 + (XG3 - XG2) / V2; return XG3 + v3 * (t - t3);
-};
-const cases = boxes(500, cartonMats('#c49a6c', 41), DYN);
+  const t1 = tM + (XG1 - x0) / VC; x = XG1 + v1 * (t - t1); if (x <= XG2) return x;
+  const t2 = t1 + (XG2 - XG1) / v1; x = XG2 + v2 * (t - t2); if (x <= XG3) return x;
+  const t3 = t2 + (XG3 - XG2) / v2; return XG3 + v3 * (t - t3);
+}
+const cases = boxes(520, cartonMats('#c49a6c', 41), DYN);
 const dims = (n) => [CASE, 0.24 + 0.1 * ((n * 7) % 5) / 5, 0.3 + 0.08 * ((n * 3) % 4) / 4];
+
+let followOn = false, followId = null, followPose = null, isolate = 'all', guardMode = 'solid';
+let beamsOn = true, gapsOn = true, estop = false, zpaOn = true;
+let live = { id: 0, phase: 'infeed', x: 0, gap: 0, held: false };
+let liveGaps = [];
+
+function cartonPose(c, n, t, waitQ) {
+  const [lx, ly, lz] = dims(n);
+  if (t < c.tA) {
+    const z = Math.min(ZD + 0.2 + VIN * (t - c.tB), -0.75 - 0.5 * waitQ);
+    return { x: c.x, y: Y + ly / 2, z, ry: Math.PI / 2, lx, ly, lz, phase: 'infeed' };
+  }
+  if (t < c.tM) return { x: c.x, y: Y + ly / 2, z: -0.45 - 0.5 * waitQ - 0.05, ry: Math.PI / 2, lx, ly, lz, phase: 'hold' };
+  if (t < c.tM + 1.0) {
+    const e = ease(t - c.tM);
+    return { x: c.x + VC * (t - c.tM) * e, y: Y + ly / 2, z: lerp(-0.45, 0, e), ry: Math.PI / 2 * (1 - e), lx, ly, lz, phase: 'merge' };
+  }
+  const x = tAt(c.x, c.tM, t);
+  if (x > XTUN + 0.4) return null;
+  const phase = x < XAL ? 'collect' : x < XG1 ? 'align' : x < XG2 ? 'belt1' : x < XG3 ? 'belt2' : x < XGAP ? 'belt3' : x < XEND ? 'check' : 'tunnel';
+  return { x, y: Y + ly / 2, z: 0, ry: 0, lx, ly, lz, phase };
+}
+
 function pose(t) {
   if (t + 60 > planTo) extend(t + 120);
   cases.begin();
-  const live = [], wait = Array.from({ length: NB }, () => []);
-  for (let n = plan.length - 1; n >= 0; n--) { const c = plan[n]; if (c.tB > t) continue; if (c.tM + (XEND + 4 - c.x) / VC < t - 30) break; live.push(n); if (t >= c.tA && t < c.tM) wait[c.i].push(c); }
-  wait.forEach((w) => w.sort((a, b) => a.tA - b.tA)); const qIdx = new Map(); wait.forEach((w) => w.forEach((c, q) => qIdx.set(c, q)));
-  for (const n of live) {
-    const c = plan[n], [lx, ly, lz] = dims(n);
-    if (t < c.tA) { const z = Math.min(ZD + 0.2 + VIN * (t - c.tB), -0.75 - 0.5 * wait[c.i].length); cases.put(c.x, Y + ly / 2, z, Math.PI / 2, lx, ly, lz); }
-    else if (t < c.tM) cases.put(c.x, Y + ly / 2, -0.45 - 0.5 * qIdx.get(c) - 0.05, Math.PI / 2, lx, ly, lz);          // waiting at the merge
-    else if (t < c.tM + 1.0) { const e = ease(t - c.tM); cases.put(c.x + VC * (t - c.tM) * e, Y + ly / 2, lerp(-0.45, 0, e), Math.PI / 2 * (1 - e), lx, ly, lz); }
-    else { const x = tAt(c.x, c.tM, t); if (x < XEND + 2.6) cases.put(x, Y + ly / 2, 0, 0, lx, ly, lz); }
+  followPose = null; liveGaps = [];
+  const wait = Array.from({ length: NB }, () => []);
+  const liveIdx = [];
+  for (let n = plan.length - 1; n >= 0; n--) {
+    const c = plan[n]; if (c.tB > t) continue;
+    if (c.tM + (XTUN + 6 - c.x) / VC < t - 40) break;
+    liveIdx.push(n);
+    if (t >= c.tA && t < c.tM) wait[c.i].push(c);
+  }
+  wait.forEach((w) => w.sort((a, b) => a.tA - b.tA));
+  const qIdx = new Map(); wait.forEach((w) => w.forEach((c, q) => qIdx.set(c, q)));
+
+  const onLine = [];
+  let merging = false, aligning = false, stepping = false, checking = false, holding = false;
+  if (followOn && followId == null && liveIdx.length) followId = plan[liveIdx[liveIdx.length - 1]].id;
+
+  for (const n of liveIdx) {
+    const c = plan[n], q = cartonPose(c, n, t, qIdx.get(c) || 0);
+    if (!q) continue;
+    cases.put(q.x, q.y, q.z, q.ry, q.lx, q.ly, q.lz);
+    if (q.phase === 'merge' || q.phase === 'hold') merging = true;
+    if (q.phase === 'hold') holding = true;
+    if (q.phase === 'align') aligning = true;
+    if (q.phase === 'belt1' || q.phase === 'belt2' || q.phase === 'belt3') stepping = true;
+    if (q.phase === 'check') checking = true;
+    if (q.z === 0 && q.x >= XC0) onLine.push({ n, c, q });
+    if (followOn && c.id === followId) followPose = { ...q, id: c.id, n, held: c.held };
+    if (q.phase === 'belt3' || q.phase === 'check' || q.phase === 'belt2' || q.phase === 'belt1') live = { id: c.id, phase: q.phase, x: q.x, gap: 0, held: c.held, n };
   }
   cases.end();
-  belts.forEach(({ b, v }) => { b.material.map.offset.x = -((v() * t / 0.5) % 1); });
-  boomLamps.forEach((l, i) => { const on = i < k; l.g.material.emissiveIntensity = on ? 2 : 0; l.r.material.emissiveIntensity = on ? 0 : 2; });
+
+  onLine.sort((a, b) => a.q.x - b.q.x);
+  gapBars.forEach((m) => { m.visible = false; });
+  live.gap = 0;
+  let bi = 0;
+  for (let i = 1; i < onLine.length; i++) {
+    const a = onLine[i - 1], b = onLine[i];
+    const gap = (b.q.x - b.q.lx / 2) - (a.q.x + a.q.lx / 2);
+    if (b.q.x > XAL && gap > -0.02 && gap < 1.6 && bi < gapBars.length) {
+      liveGaps.push({ x: (a.q.x + a.q.lx / 2 + b.q.x - b.q.lx / 2) / 2, gap: Math.max(0, gap), lead: b.c.id });
+      if (gapsOn) {
+        const bar = gapBars[bi++]; bar.visible = true;
+        bar.scale.set(Math.max(0.03, Math.max(0, gap)), 1, 1);
+        bar.position.set((a.q.x + a.q.lx / 2 + b.q.x - b.q.lx / 2) / 2, Y + 0.02, 0);
+        bar.material = gapMode === 'flat' || gap < 0.12 ? M.red : M.mint;
+      }
+    }
+  }
+  const checkPair = liveGaps.filter((g) => g.x > XG3 && g.x < XEND).pop();
+  live.gap = checkPair ? checkPair.gap : Math.max(0, PITCH * speeds().v3 / VC - CASE);
+
+  if (followOn && !followPose) {
+    followId = null;
+    if (liveIdx.length) { followId = plan[liveIdx[liveIdx.length - 1]].id; }
+  }
+  followRing.visible = !!(followOn && followPose);
+  if (followPose) followRing.position.set(followPose.x, 0.04, followPose.z);
+
+  const showBeams = beamsOn && !estop;
+  eyes.forEach((b) => {
+    const broken = onLine.some((o) => Math.abs(o.q.x - b.position.x) < o.q.lx / 2 + 0.04);
+    b.material.opacity = showBeams ? (broken ? 0.08 : 0.42) : 0;
+    b.material.color.set(broken ? 0xffc323 : 0xff3b3b);
+  });
+
+  zpaPads.forEach((row, i) => {
+    const qn = wait[i].length + (liveIdx.some((n) => plan[n].i === i && t >= plan[n].tB && t < plan[n].tA) ? 1 : 0);
+    row.forEach((pad, z) => {
+      const occ = zpaOn && isolate !== 'gapping' && z < Math.min(4, qn + (i < k ? 1 : 0));
+      pad.material.opacity = !zpaOn ? 0 : occ ? (z === 0 && wait[i].length ? 0.42 : 0.18) : 0.06;
+      pad.material.color.set(wait[i].length && z === 0 ? 0xffc323 : 0x1fb37a);
+    });
+  });
+
+  if (!estop) belts.forEach(({ b, v }) => { if (b.material.map) b.material.map.offset.x = -((v() * t / 0.5) % 1); });
+  boomLamps.forEach((l, i) => { const on = i < k && !estop; l.g.material.emissiveIntensity = on ? 2 : 0; l.r.material.emissiveIntensity = on ? 0 : 2; });
+
+  const blink = Math.sin(performance.now() / 180) > 0;
+  tower[0].material.emissiveIntensity = estop ? 0 : 2.1;
+  tower[1].material.emissiveIntensity = !estop && (holding || burst) ? 2.2 : 0;
+  tower[2].material.emissiveIntensity = estop ? (blink ? 2.6 : 0.4) : 0;
+
+  drawHmi(checkPair ? checkPair.gap : live.gap, stepping, checking);
+  return { merging, aligning, stepping, checking, holding };
+}
+
+function drawHmi(gap, stepping, checking) {
+  const g = hmi.userData.ctx, { v1, v2, v3 } = speeds();
+  g.fillStyle = '#0f1820'; g.fillRect(0, 0, 384, 220);
+  g.fillStyle = '#1ee3c4'; g.font = 'bold 22px Arial'; g.textAlign = 'left';
+  g.fillText(gapMode === 'flat' ? 'FLAT  ·  NO GAPPING' : 'STEPPED GAPPING', 24, 36);
+  g.fillStyle = '#d5dee6'; g.font = 'bold 16px Arial';
+  g.fillText(`V1 ${v1.toFixed(2)}   V2 ${v2.toFixed(2)}   V3 ${v3.toFixed(2)} m/s`, 24, 72);
+  g.fillStyle = gapMode === 'flat' || gap < 0.12 ? '#ff6b6b' : '#3ddc97';
+  g.font = 'bold 28px Arial';
+  g.fillText(checking || stepping ? `GAP  ${(gap * 100).toFixed(0)} cm` : 'GAP  —', 24, 118);
+  g.fillStyle = '#8aa0b3'; g.font = 'bold 15px Arial';
+  g.fillText(gapMode === 'flat' ? 'Nose to tail, no gap' : 'Speed steps open the gap', 24, 158);
+  g.fillText('One carton per tunnel pass', 24, 186);
+  hmi.needsUpdate = true;
+}
+
+function counts(t) {
+  if (t + 10 > planTo) extend(t + 80);
+  let gapped = 0, holds = 0, sum = 0, nGap = 0;
+  const { v3 } = speeds();
+  const target = gapMode === 'flat' ? 0.08 : 0.18;
+  for (const c of plan) {
+    if (c.held && c.tA <= t) holds++;
+    const tEnd = c.tM + (XG1 - c.x) / VC + (XG2 - XG1) / speeds().v1 + (XG3 - XG2) / speeds().v2 + (XEND - XG3) / v3;
+    if (tEnd > t) continue;
+    const pitch = PITCH * (v3 / VC);
+    const gap = Math.max(0, pitch - CASE);
+    sum += gap; nGap++;
+    if (gap >= target) gapped++;
+  }
+  return { gapped, holds, avg: nGap ? Math.round(sum / nGap * 100) : null };
+}
+
+function paintChecks(st) {
+  const set = (id, name, on, ok) => { const el = $(id); el.className = !on ? 'wait' : ok ? 'ok' : 'fail'; el.textContent = !on ? `${name} —` : ok ? `${name} ✓` : `${name} ✗`; };
+  set('chk-m', 'MERGE', st.merging || st.holding, true);
+  set('chk-a', 'ALIGN', st.aligning, true);
+  set('chk-s', 'STEP', st.stepping, gapMode !== 'flat');
+  set('chk-g', 'GAP', st.checking, gapMode !== 'flat' && live.gap >= 0.18);
+}
+
+function phaseText(t, st) {
+  if (estop) return 'E-stop: booms, collector and gapping belts are stopped. Release E-stop to run again.';
+  const { v1, v2, v3 } = speeds();
+  if (followOn && followPose) {
+    const q = followPose;
+    if (q.phase === 'infeed') return `Following carton ${q.n + 1}: riding a boom infeed toward the collector.`;
+    if (q.phase === 'hold') return `Following carton ${q.n + 1}: ZPA hold at the merge until a free collector slot arrives.`;
+    if (q.phase === 'merge') return `Following carton ${q.n + 1}: merging onto the collector, still nose to tail at 0.40 m/s.`;
+    if (q.phase === 'collect') return `Following carton ${q.n + 1}: collector at 0.40 m/s. Pitch is 0.45 m, so cartons almost touch.`;
+    if (q.phase === 'align') return `Following carton ${q.n + 1}: side aligner squares the carton before the speed steps.`;
+    if (q.phase === 'belt1') return `Following carton ${q.n + 1}: belt 1 runs at ${v1.toFixed(2)} m/s. The carton pulls away from the one behind.`;
+    if (q.phase === 'belt2') return `Following carton ${q.n + 1}: belt 2 at ${v2.toFixed(2)} m/s. The gap grows again by the speed ratio.`;
+    if (q.phase === 'belt3' || q.phase === 'check') return gapMode === 'flat'
+      ? `Following carton ${q.n + 1}: flat belts, still nose to tail. The scan tunnel would see two faces at once.`
+      : `Following carton ${q.n + 1}: belt 3 at ${v3.toFixed(2)} m/s. Gap is about ${(Math.max(0, PITCH * v3 / VC - CASE) * 100).toFixed(0)} cm.`;
+    if (q.phase === 'tunnel') return `Following carton ${q.n + 1}: clean gap into the scan tunnel.`;
+  }
+  if (gapMode === 'flat') return 'Flat / no gapping: every belt runs at 0.40 m/s, so cartons stay nose to tail into the tunnel.';
+  if (burst) return 'Burst infeed: all running booms release together. The collector can take one carton every 1.12 s, so ZPA zones hold the rest.';
+  if (st.holding) return 'Merge hold: a carton waits in its ZPA zone until a free collector slot comes past. Cartons never crush.';
+  if (st.stepping) return `Speed step V1 ${v1.toFixed(2)} → V2 ${v2.toFixed(2)} → V3 ${v3.toFixed(2)} m/s. Each faster belt stretches the pitch and opens the gap.`;
+  if (st.checking) return `Photo-eye gap check: live gap ${(live.gap * 100).toFixed(0)} cm. The tunnel needs a clear gap so it sees one carton at a time.`;
+  if (isolate === 'col') return 'Collector only: six merges feed one belt at 0.40 m/s, nose to tail.';
+  if (isolate === 'mrg') return 'Merge only: each boom waits for a free slot. A late carton holds; it does not shove the line.';
+  if (isolate === 'gap') return 'Gapping only: three faster belts pull the cartons apart before the scan tunnel.';
+  if (isolate === 'sen') return 'Sensors only: photo-eyes at each speed step and at the gap check.';
+  if (isolate === 'zpa') return 'ZPA only: each infeed zone holds one carton with zero pressure on the carton ahead.';
+  const send = k * 780, take = Math.round(3600 / DT / 100) * 100;
+  if (send > take) return `${k} booms send ${send.toLocaleString('en-GB')} cartons/h. The collector takes about ${take.toLocaleString('en-GB')}/h, so infeeds queue.`;
+  return 'Collector runs nose to tail. Speed-step belts then pull a clean gap before the scan tunnel.';
 }
 
 // ---------------------------------------------------------------- labels, camera, UI
 const lab = labeller(scene);
-for (let i = 0; i < NB; i++) lab.add(`Boom ${i + 1}`, V(BX(i), 2.3, -9.6), 2);
-lab.add('Collector · 0.40 m/s, nose to tail', V(10, Y + 0.9, 0), 0);
-const tB1 = lab.add('Belt 1 · 0.50 m/s', V((XG1 + XG2) / 2, Y + 0.7, 0), 1), tB2 = lab.add('Belt 2 · 0.60 m/s', V((XG2 + XG3) / 2, Y + 0.9, 0), 1), tB3 = lab.add('Belt 3', V((XG3 + XEND) / 2, Y + 0.7, 0), 0);
-lab.add('To the scan tunnel', V(XEND + 1.4, 2.3, 0), 1); lab.add('Photo-eye', V(XG3 - 0.2, Y + 0.65, -0.45), 3);
-const panel = document.getElementById('control-panel');
-function reset() {
-  const w = innerWidth, h = innerHeight, a = w / h, por = a < 1; renderer.setSize(w, h); labelR.setSize(w, h);
-  cam.aspect = a; cam.fov = por ? 55 : 38; cam.updateProjectionMatrix();
-  if (por) { cam.position.set(16, 30, 28); orbit.target.set(16, 0, -3); } else { cam.position.set(12, 15, 17); orbit.target.set(22, 0, -2.5); }
-  cam.setViewOffset(w, h, por ? 0 : -130, por ? -60 : 0, w, h); orbit.update();
+for (let i = 0; i < NB; i++) lab.add(`Boom ${i + 1}`, V(BX(i), 2.35, -9.6), 2);
+lab.add('Collector · 0.40 m/s, nose to tail', V(10, Y + 0.95, 0), 0);
+lab.add('ZPA hold zone', V(BX(2), Y + 0.85, -2.4), 2);
+lab.add('Merge · wait for a free slot', V(BX(3), Y + 1.05, -0.55), 1);
+lab.add('Side aligner', V((XAL + XG1) / 2, Y + 0.85, 0), 1);
+const tB1 = lab.add('Belt 1 · V1 0.50 m/s', V((XG1 + XG2) / 2, Y + 0.78, 0), 1);
+const tB2 = lab.add('Belt 2 · V2 0.60 m/s', V((XG2 + XG3) / 2, Y + 0.95, 0), 1);
+const tB3 = lab.add('Belt 3 · V3 0.75 m/s', V((XG3 + XEND) / 2, Y + 0.78, 0), 0);
+const tGap = lab.add('Gap check photo-eye', V(XGAP, Y + 0.95, -0.55), 0);
+lab.add('To the scan tunnel', V((XEND + XTUN) / 2, 2.35, 0), 1);
+lab.add('Drive motor', V(XG3 + 2.2, Y + 0.15, 0.7), 3);
+lab.add('HMI · live gap', V(XGAP - 0.55, 2.12, 1.62), 3);
+
+const VIEWS = {
+  overview: [V(17.8, 1.05, -1.8), V(-0.36, 0.50, 0.79), 31.5],
+  above: [V(17.4, 0.4, -2.0), V(-0.05, 1.35, 0.16), 28.0],
+  side: [V(18.5, 1.2, 0.05), V(0.06, 0.20, 0.98), 17.2],
+  merge: [V(11.0, 1.15, -1.4), V(-0.35, 0.38, 0.86), 9.4],
+  aligner: [V((XAL + XG1) / 2, 1.18, 0.05), V(-0.62, 0.3, 0.72), 4.8],
+  gapping: [V(29.6, 1.22, 0.0), V(-0.78, 0.32, 0.54), 6.2],
+  gapcheck: [V(XGAP, 1.2, 0.1), V(-0.48, 0.3, 0.82), 4.6],
+  tunnel: [V((XEND + XTUN) / 2, 1.25, 0.05), V(-0.7, 0.22, 0.68), 5.4],
+};
+let view = 'overview', W = innerWidth, Ht = innerHeight, left = 0, top = 0, avail = W, high = Ht, panelR, touched = false;
+function fit() {
+  const scale = Math.max(0.78, Math.min(avail / 850, high / 645)), [pt, ray, dist] = VIEWS[view];
+  cam.clearViewOffset(); cam.aspect = W / Ht; cam.fov = W / Ht < 1 ? 52 : 36; cam.updateProjectionMatrix();
+  orbit.target.copy(pt); cam.position.copy(pt).addScaledVector(ray.clone().normalize(), dist * Ht / (645 * scale));
+  cam.lookAt(pt); orbit.update(); cam.setViewOffset(W, Ht, -left / 2, (52 - top) / 2, W, Ht);
 }
-orbit.minDistance = 2; orbit.maxDistance = 70;
+function resize() {
+  W = innerWidth; Ht = innerHeight; panelR = document.querySelector('aside').getBoundingClientRect();
+  const portrait = W < Ht * 0.99; left = portrait ? 0 : Math.max(panelR.right + 6, W * 0.303); top = portrait ? panelR.bottom + 5 : 0;
+  avail = W - left; high = Math.max(85, Ht - top - 52);
+  renderer.setSize(W, Ht); labelR.setSize(W, Ht); if (!touched && !followOn) fit();
+}
+orbit.minDistance = 1.6; orbit.maxDistance = 70; orbit.maxPolarAngle = 1.53;
+orbit.addEventListener('start', () => { touched = true; });
+
 const $ = (id) => document.getElementById(id);
-let t = 0, play = true, speed = 1, labelsOn = true, last = performance.now();
-$('btn-play').onclick = () => { play = !play; $('btn-play').textContent = play ? 'Pause' : 'Play'; $('btn-play').classList.toggle('active', play); };
-$('btn-step').onclick = () => { play = false; $('btn-play').textContent = 'Play'; $('btn-play').classList.remove('active'); t += DT; };
-$('btn-reset').onclick = reset;
-document.querySelectorAll('.speed-btn').forEach((b) => { b.onclick = () => { speed = +b.dataset.speed; document.querySelectorAll('.speed-btn').forEach((x) => x.classList.toggle('active', x === b)); }; });
-$('btn-labels').onclick = () => { labelsOn = !labelsOn; $('btn-labels').classList.toggle('on', labelsOn); $('btn-labels').textContent = labelsOn ? 'On' : 'Off'; };
-function readout() {
-  const gap = PITCH * v3 / VC - CASE, send = k * 780, take = Math.round(3600 / DT / 100) * 100;
-  $('val-b3').textContent = `${v3.toFixed(2)} m/s`; $('val-infeeds').textContent = k;
-  $('gap-readout').innerHTML = `Gap ~${gap.toFixed(2)} m at ${v3.toFixed(2)} m/s<br>${k} boom${k > 1 ? 's' : ''} send ${send.toLocaleString('en-GB')} cases/h · the collector takes about ${take.toLocaleString('en-GB')}/h${send > take ? ' · <b style="color:#bc302c">over capacity: booms queue</b>' : ''}`;
-  tB3.el.textContent = `Belt 3 · ${v3.toFixed(2)} m/s`;
+const press = (ids, on) => ids.forEach((id) => $(id).setAttribute('aria-pressed', id === on));
+const T0 = 72;                                           // warm start: the collector and gapping belts are already full
+let t = T0, play = true, speed = 1, labelsOn = true, last = performance.now();
+
+function setGuard(mode) {
+  guardMode = mode; press(['solid', 'fade', 'cut'], mode);
+  const fade = mode !== 'solid';
+  M.mesh.opacity = mode === 'cut' ? 0.08 : fade ? 0.22 : 1; M.mesh.transparent = fade; M.mesh.depthWrite = !fade; M.mesh.needsUpdate = true;
+  FENCE.visible = mode !== 'cut';
+  RAILS.visible = mode !== 'cut';
+  for (const m of railMats) { m.transparent = fade; m.opacity = mode === 'cut' ? 0.12 : fade ? 0.32 : 1; m.depthWrite = !fade; m.needsUpdate = true; }
+  for (const m of houseMats) { m.transparent = fade; m.opacity = mode === 'cut' ? 0.12 : fade ? 0.3 : 1; m.depthWrite = !fade; m.needsUpdate = true; }
+  MOTORS.traverse((o) => { if (o.isMesh) o.material.emissiveIntensity = mode === 'cut' ? 0.35 : 0; });
 }
-$('slider-infeeds').oninput = () => { k = +$('slider-infeeds').value; rebuild(); readout(); };
-$('slider-b3').oninput = () => { v3 = +$('slider-b3').value; readout(); };
-readout();
+function setIsolate(mode) {
+  isolate = mode;
+  press(['iso-all', 'iso-col', 'iso-mrg', 'iso-gap', 'iso-sen', 'iso-zpa'], { all: 'iso-all', col: 'iso-col', mrg: 'iso-mrg', gap: 'iso-gap', sen: 'iso-sen', zpa: 'iso-zpa' }[mode]);
+  COL.visible = mode === 'all' || mode === 'col';
+  MERGE.visible = mode === 'all' || mode === 'mrg' || mode === 'zpa';
+  GAPG.visible = mode === 'all' || mode === 'gap';
+  SENS.visible = mode === 'all' || mode === 'sen' || mode === 'gap';
+  ZPA.visible = mode === 'all' || mode === 'zpa' || mode === 'mrg';
+  TUN.visible = mode === 'all';
+  RAILS.visible = (mode === 'all' || mode === 'gap' || mode === 'col') && guardMode !== 'cut';
+  MOTORS.visible = mode === 'all' || mode === 'gap' || guardMode === 'cut';
+  if (mode === 'col') setView('merge');
+  if (mode === 'mrg') setView('merge');
+  if (mode === 'gap') setView('gapping');
+  if (mode === 'sen') setView('gapcheck');
+  if (mode === 'zpa') setView('merge');
+}
+function setView(v) { view = v; followOn = false; followId = null; $('follow').setAttribute('aria-pressed', 'false'); touched = false; press(['overview', 'above', 'side', 'merge', 'aligner', 'gapping', 'gapcheck', 'tunnel'], v); fit(); }
+function setPlay(on) { play = on; $('play').textContent = play ? 'Pause' : 'Play'; }
+function setBeams(on) { beamsOn = on; press(['beams-on', 'beams-off'], on ? 'beams-on' : 'beams-off'); }
+function setGaps(on) { gapsOn = on; press(['gaps-on', 'gaps-off'], on ? 'gaps-on' : 'gaps-off'); }
+function setGapMode(mode) {
+  gapMode = mode; press(['gap-step', 'gap-flat'], mode === 'flat' ? 'gap-flat' : 'gap-step');
+  refreshLabels();
+}
+function setBurst(on) { burst = on; press(['flow-norm', 'flow-burst'], on ? 'flow-burst' : 'flow-norm'); rebuild(); }
+function refreshLabels() {
+  const { v1, v2, v3 } = speeds();
+  tB1.el.textContent = `Belt 1 · V1 ${v1.toFixed(2)} m/s`;
+  tB2.el.textContent = `Belt 2 · V2 ${v2.toFixed(2)} m/s`;
+  tB3.el.textContent = `Belt 3 · V3 ${v3.toFixed(2)} m/s`;
+  $('val-v3').textContent = v3set.toFixed(2);
+  $('val-in').textContent = String(k);
+  $('rng-v3').disabled = gapMode === 'flat';
+}
+
+$('play').onclick = () => setPlay(!play);
+$('restart').onclick = () => { t = T0; followId = null; rebuild(); setPlay(true); };
+$('step').onclick = () => {
+  setPlay(false);
+  if (t + 20 > planTo) extend(t + 80);
+  const marks = [XAL, XG1, XG2, XG3, XGAP, XEND];
+  let best = null;
+  for (const c of plan) {
+    if (c.tB > t) continue;
+    const q = cartonPose(c, 0, t, 0); if (!q || q.z !== 0) continue;
+    if (!best || q.x > best.x) best = { c, q };
+  }
+  if (!best) { t += 0.7; return; }
+  const nx = marks.find((x) => best.q.x < x - 0.05);
+  if (!nx) { t += 0.8; return; }
+  const { v1, v2, v3 } = speeds();
+  const v = best.q.x < XG1 ? VC : best.q.x < XG2 ? v1 : best.q.x < XG3 ? v2 : v3;
+  t += (nx - best.q.x) / v;
+};
+$('labels').onclick = () => { labelsOn = !labelsOn; $('labels').textContent = labelsOn ? 'Labels on' : 'Labels off'; };
+$('reset').onclick = () => { followOn = false; followId = null; $('follow').setAttribute('aria-pressed', 'false'); touched = false; view = 'overview'; press(['overview', 'above', 'side', 'merge', 'aligner', 'gapping', 'gapcheck', 'tunnel'], 'overview'); fit(); };
+$('follow').onclick = () => { followOn = !followOn; followId = null; $('follow').setAttribute('aria-pressed', String(followOn)); if (followOn) { touched = true; setPlay(true); } };
+$('gap-step').onclick = () => setGapMode('step');
+$('gap-flat').onclick = () => { setGapMode('flat'); if (view === 'overview') setView('gapping'); };
+$('rng-v3').oninput = () => { v3set = +$('rng-v3').value; refreshLabels(); };
+$('rng-in').oninput = () => { k = +$('rng-in').value; rebuild(); refreshLabels(); };
+$('flow-norm').onclick = () => setBurst(false);
+$('flow-burst').onclick = () => { setBurst(true); if (view === 'overview') setView('merge'); };
+$('iso-all').onclick = () => setIsolate('all'); $('iso-col').onclick = () => setIsolate('col');
+$('iso-mrg').onclick = () => setIsolate('mrg'); $('iso-gap').onclick = () => setIsolate('gap');
+$('iso-sen').onclick = () => setIsolate('sen'); $('iso-zpa').onclick = () => { zpaOn = true; setIsolate('zpa'); };
+$('beams-on').onclick = () => setBeams(true); $('beams-off').onclick = () => setBeams(false);
+$('gaps-on').onclick = () => setGaps(true); $('gaps-off').onclick = () => setGaps(false);
+$('solid').onclick = () => setGuard('solid'); $('fade').onclick = () => setGuard('fade');
+$('cut').onclick = () => { setGuard('cut'); if (view === 'overview') setView('gapping'); };
+$('slow').onclick = () => { speed = 0.4; press(['slow', 'normal', 'fast'], 'slow'); };
+$('normal').onclick = () => { speed = 1; press(['slow', 'normal', 'fast'], 'normal'); };
+$('fast').onclick = () => { speed = 2; press(['slow', 'normal', 'fast'], 'fast'); };
+$('estop').onclick = () => { estop = !estop; $('estop').setAttribute('aria-pressed', String(estop)); $('estop').textContent = estop ? 'E-stop · Release' : 'E-stop'; if (estop) setPlay(false); };
+for (const v of Object.keys(VIEWS)) $(v).onclick = () => setView(v);
+
+press(['slow', 'normal', 'fast'], 'normal');
+$('follow').setAttribute('aria-pressed', 'false'); $('estop').setAttribute('aria-pressed', 'false');
+setBeams(true); setGaps(true); setGapMode('step'); setBurst(false); setGuard('solid'); setIsolate('all'); setView('overview');
+refreshLabels();
+
 function render() {
-  pose(t); orbit.update(); cam.updateMatrixWorld();
-  lab.layout(cam, innerWidth, innerHeight, panel.getBoundingClientRect(), labelsOn, 80);
-  $('cycle-readout').textContent = `${t.toFixed(1)} s`;
+  const st = pose(t);
+  if (followOn && followPose) {
+    const q = followPose;
+    orbit.target.set(q.x, q.y, q.z);
+    cam.position.set(q.x - 2.4, q.y + 1.65, q.z + 2.5);
+    cam.lookAt(orbit.target); cam.clearViewOffset();
+  }
+  orbit.update(); cam.updateMatrixWorld();
+  lab.tags.forEach((tg) => { tg.on = !(guardMode === 'cut' && /KEEP|fence/i.test(tg.name)); if (tg.name.startsWith('Drive motor')) tg.on = guardMode === 'cut' || isolate === 'gap'; });
+  lab.layout(cam, W, Ht, panelR, labelsOn, view === 'above' ? 48 : 34);
+  const c = counts(t);
+  $('cnt-gap').textContent = c.gapped.toLocaleString('en-GB');
+  $('cnt-avg').textContent = c.avg == null ? '—' : `${c.avg} cm`;
+  $('cnt-hold').textContent = c.holds.toLocaleString('en-GB');
+  paintChecks(st);
+  $('status').textContent = phaseText(t, st);
+  refreshLabels();
+  tGap.el.textContent = `Gap check · ${(live.gap * 100).toFixed(0)} cm`;
   renderer.render(scene, cam); labelR.render(scene, cam);
 }
-function frame(now) { const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; if (play && !document.hidden) t += dt * speed; render(); requestAnimationFrame(frame); }
-addEventListener('resize', reset); document.addEventListener('visibilitychange', () => { last = performance.now(); });
-reset();
-window.__m = { setT: (x) => { t = x; }, pause: () => { play = false; }, render, cam, orbit, setK: (v) => { k = v; rebuild(); readout(); }, plan: () => plan, info: () => renderer.info.render };
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (play && !estop && !document.hidden) t += dt * speed;
+  render(); requestAnimationFrame(frame);
+}
+addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { last = performance.now(); });
+resize(); document.querySelector('aside').scrollTop = 0;
+window.__m = {
+  setT: (x) => { t = x; }, pause: () => setPlay(false), play: () => setPlay(true), render, setView, setGuard, setIsolate, setBeams, setGaps, setGapMode, setBurst, cam, orbit,
+  follow: (on) => { followOn = on; followId = null; $('follow').setAttribute('aria-pressed', String(on)); },
+  estop: (on) => { estop = on; $('estop').setAttribute('aria-pressed', String(on)); $('estop').textContent = estop ? 'E-stop · Release' : 'E-stop'; if (estop) setPlay(false); },
+  setK: (v) => { k = v; rebuild(); refreshLabels(); }, setV3: (v) => { v3set = v; $('rng-v3').value = v; refreshLabels(); },
+  counts, info: () => renderer.info.render, phaseText: () => phaseText(t, pose(t)), live: () => live, speeds, plan: () => plan,
+  VC, V1N, V2N, PITCH, CASE, DT, XG1, XG2, XG3, XGAP, XEND,
+};
 requestAnimationFrame(frame);
-
 </script>
-</body>
 </html>
