@@ -1,442 +1,703 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ops, Worked Out · Goods-to-Person Station</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goods-to-person station · Ops, Worked Out</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Interactive 3D model from Ops, Worked Out S3E01: a DC-2 goods-to-person picking station. Donor totes arrive from the shuttle buffer, pick-to-light and put-to-light guide the operator, and finished order totes leave on the takeaway. Synthetic DC-2 data.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#203348;font:14px system-ui;overflow:hidden}canvas{display:block}
+aside,footer{position:fixed;background:#fffffff0;z-index:1}aside{left:16px;top:16px;width:286px;padding:14px;border:1px solid #ced6df;border-radius:14px;box-shadow:0 5px 20px #263f5614;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow-x:hidden;overflow-y:auto}
+h1{font-size:16.5px;line-height:1.24;margin:0;letter-spacing:-.4px}p{white-space:nowrap;font-size:11.3px;color:#536479;margin:8px 0 10px}
+section,div.row{display:flex;gap:5px;margin-top:6px;align-items:center}button{flex:1;font:600 11.7px system-ui;color:inherit;background:#eef2f6;border:1px solid #dce3ea;border-radius:7px;height:34px;white-space:nowrap;cursor:pointer;padding:0 6px}button:hover{border-color:#7391ac}button[aria-pressed=true]{color:white;background:#14252c;border-color:#14252c}div.row span,div.row label{font-size:12px;font-weight:600;white-space:nowrap}hr{border:0;border-top:1px solid #dae1e8;margin:11px 0}footer{bottom:0;width:100%;height:52px;display:grid;place-items:center;border-top:1px solid #dce3ea;white-space:nowrap;font-size:clamp(11px,3.4vw,14px);font-weight:500}
+header{display:flex;align-items:center;gap:11px;margin-bottom:8px;flex:0 0 auto}header img{border-radius:10px;width:52px;height:52px;object-fit:cover;background:#e6e8eb;flex:0 0 auto}header h1{overflow:visible}
+#play{color:#14252c;background:#1ee3c4;border-color:#12cfb5}#estop{background:#fff3dd;color:#88360f;border-color:#e8c388;width:100%;margin-top:7px}#estop[aria-pressed=true]{background:#bc302c;color:white;border-color:#a12422}
+#views{display:grid;grid-template-columns:1fr 1fr}aside{max-height:calc(100dvh - 70px)}button:disabled{opacity:.56}
+.show-grid{display:grid;grid-template-columns:42px 1fr 1fr 1fr;gap:5px;margin-top:6px;align-items:center}
+.show-grid span{font-size:12px;font-weight:600}
+select{flex:1;font:600 12px system-ui;height:34px;border:1px solid #dce3ea;border-radius:7px;background:#eef2f6;color:inherit;min-width:0}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:4px 0 2px}
+.kpis div{background:#eef2f6;border:1px solid #dce3ea;border-radius:7px;padding:4px 6px}
+.kpis b{display:block;font-size:13px;font-variant-numeric:tabular-nums}.kpis span{font-size:10px;color:#536479;font-weight:600}
+#status{white-space:normal;min-height:2.6em;margin:0 0 8px;font-size:11.5px;color:#36506a;overflow:visible}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:2px 0 2px}
+.checks span{font-size:10px;font-weight:700;border-radius:6px;padding:2px 5px;background:#eef2f6;border:1px solid #dce3ea;color:#536479}
+.checks span.ok{background:#e5f6ee;border-color:#b7e0cc;color:#0e8f60}
+.checks span.fail{background:#fdecec;border-color:#f3c4c6;color:#c93439}
+.checks span.wait{color:#6b7c8d}
+canvas{position:fixed;inset:0;z-index:0}aside,footer{z-index:2!important}
+.lbls{position:fixed!important;inset:0;margin:0!important;pointer-events:none;z-index:1}
+.lbls div.tag{display:block;margin:0;font:600 11.5px system-ui;color:#193653;background:#ffffffef;border:1px solid #acbac7;border-radius:8px;padding:3px 8px;white-space:nowrap;box-shadow:0 2px 6px #263f5614;transform:translateY(-14px)}
+@media(max-width:720px),(max-height:520px){aside{padding:8px;top:5px;left:5px;width:258px}header{margin-bottom:4px;gap:9px}header img{width:35px;height:35px;border-radius:7px}header h1{font-size:14px}div.row,section{margin-top:3px}button{height:28px;font-size:11px}hr{margin:4px 0}#views{display:grid;grid-template-columns:1fr 1fr}#views button{padding:0 3px}#status{min-height:2.4em;margin:0 0 4px;font-size:10.5px}.lbls div.tag{font-size:10px;padding:2px 6px}p{margin:3px 0;font-size:10.7px}.checks span{font-size:10px;padding:2px 5px}}
+@media(max-width:530px) and (orientation:portrait){aside{width:calc(100% - 10px);max-width:286px;max-height:48dvh}}
+@media(max-height:335px){aside{transform:scale(.8);transform-origin:top left}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<aside>
+<header><img alt="" src="img/gtp.jpg"><h1>Goods-to-person station</h1></header>
+<p>Donor totes · pick-to-light · put-to-light</p>
+<p id="status" aria-live="polite"></p>
+<div class="kpis">
+<div><span>Picks completed</span><b id="cnt-picks">0</b></div>
+<div><span>Totes processed</span><b id="cnt-totes">0</b></div>
+<div><span>Active order lines</span><b id="cnt-lines">0</b></div>
+<div><span>Cycle stage</span><b id="cnt-stage">Arrive</b></div>
+</div>
+<div class="checks" id="checks">
+<span class="wait" id="chk-in">ARRIVE —</span><span class="wait" id="chk-lt">LIGHTS —</span>
+<span class="wait" id="chk-pk">PICK —</span><span class="wait" id="chk-cf">CONFIRM —</span>
+</div>
+<section><button id="play">Pause</button><button id="restart">Restart</button><button id="step">Step</button></section>
+<section><button id="labels">Labels on</button><button id="reset">Reset view</button></section>
+<hr>
+<div class="row"><span>Follow</span><button id="follow">One tote</button></div>
+<div class="row"><label for="sel-mode">Workflow</label><select id="sel-mode">
+<option value="normal">Normal pick</option>
+<option value="multi">Multi-line order</option>
+<option value="except">Exception / short pick</option>
+</select></div>
+<div class="row"><span>Lights</span><button id="lt-on">On</button><button id="lt-off">Off</button></div>
+<div class="show-grid"><span>Show</span><button id="iso-all">All</button><button id="iso-frame">Frame</button><button id="iso-donor">Donor</button><span></span><button id="iso-order">Order</button><button id="iso-light">Lights</button><button id="iso-op">Operator</button></div>
+<div class="row"><span>Housing</span><button id="solid">Solid</button><button id="fade">See-through</button><button id="cut">Cutaway</button></div>
+<div class="row"><span>Speed</span><button id="slow">Slow</button><button id="normal">Normal</button><button id="fast">Fast</button></div>
+<button id="estop">E-stop</button>
+<hr>
+<section id="views">
+<button id="overview">Overview</button><button id="above">Above</button>
+<button id="side">Side</button><button id="pickface">Pick face</button>
+<button id="infeed">Donor infeed</button><button id="putwall">Put-wall</button>
+<button id="cutaway">Underneath</button><button id="reset2">Reset view</button>
+</section>
+</aside>
+<footer>Ops, Worked Out · S3E01 · Synthetic DC-2 data</footer>
+<script type="module">
+// ============================================================================
+// S3E01 goods-to-person station. Metres; x east, z south, y up.
+// Synthetic DC-2 data. One simpler E01 station — not the nine-station S3E05 bank.
+//
+// The picker stays put. A donor tote leaves the shuttle buffer, queues, then
+// tilts on the ergonomic pick face. Pick-to-light shows the SKU and quantity;
+// put-to-light shows which order tote or carton on the put-wall. The operator
+// picks, puts, and presses confirm. The donor tote returns to the buffer; a
+// finished order tote leaves on the takeaway toward packing.
+//
+// Teaching cycle is 12 s per order line so each stage can be watched.
+// ============================================================================
+import { THREE, setup, setAniso, materials, box, cyl, bake, rollers, rollerConveyor,
+  fenceRun, fencePanel, cartonMats, productMats, shellGeometry, person, labeller,
+  floor, floorHatch, floorLine, lamp, ctex, V, lerp, ease, clamp01, mod, isMobile, TAG_CSS } from '../assets/ow3d.js';
 
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #F4F5F7;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 12px;
-      color: #1F2933;
-      user-select: none;
-    }
-
-    #canvas-container {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-
-    /* Compact Control Panel Top-Left (~222px, 25% reduced HUD) */
-    #control-panel {
-      position: fixed;
-      top: 12px;
-      left: 12px;
-      z-index: 20;
-      width: 222px;
-      max-width: calc(100vw - 24px);
-      background: rgba(255, 255, 255, 0.96);
-      border: 1px solid #D5D9DE;
-      border-radius: 8px;
-      padding: 8px 10px;
-      box-shadow: 0 3px 12px rgba(31, 41, 51, 0.08);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid #E6E8EB;
-      padding-bottom: 5px;
-      gap: 6px;
-    }
-
-    .panel-title {
-      font-size: 12px;
-      font-weight: 700;
-      color: #1F2933;
-      letter-spacing: -0.01em;
-    }
-
-    .cycle-badge {
-      font-size: 10px;
-      font-weight: 600;
-      color: #3C4855;
-      background: #F4F5F7;
-      border: 1px solid #D5D9DE;
-      border-radius: 5px;
-      padding: 1px 5px;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-
-    .counters-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 5px;
-    }
-
-    .counter-card {
-      background: #F4F5F7;
-      border: 1px solid #E2E6EA;
-      border-radius: 6px;
-      padding: 4px 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-    }
-
-    .counter-label {
-      font-size: 10px;
-      color: #52606D;
-      font-weight: 500;
-    }
-
-    .counter-val {
-      font-size: 13px;
-      font-weight: 700;
-      color: #1F2933;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .btn-row {
-      display: flex;
-      gap: 4px;
-    }
-
-    button {
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 600;
-      color: #1F2933;
-      background: #FFFFFF;
-      border: 1px solid #C9CED3;
-      border-radius: 6px;
-      padding: 4.5px 6px;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, color 0.15s;
-      flex: 1;
-      text-align: center;
-    }
-
-    button:hover {
-      background: #F4F5F7;
-      border-color: #8A939C;
-    }
-
-    button.active {
-      background: #1F2933;
-      color: #FFFFFF;
-      border-color: #1F2933;
-    }
-
-    button.compare-active {
-      background: #F07C1B;
-      color: #FFFFFF;
-      border-color: #D4670E;
-    }
-
-    .speed-row {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .speed-label {
-      font-size: 11px;
-      color: #52606D;
-      font-weight: 600;
-      margin-right: 2px;
-    }
-
-    .speed-row button {
-      padding: 3.5px 5px;
-      font-size: 10.5px;
-    }
-
-    /* 3D Projected Labels */
-    #labels-layer {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 10;
-      overflow: hidden;
-    }
-
-    .part-label {
-      position: absolute;
-      top: 0;
-      left: 0;
-      transform: translate(-50%, -50%);
-      background: rgba(255, 255, 255, 0.94);
-      color: #1F2933;
-      border: 1px solid #C9CED3;
-      border-radius: 5px;
-      padding: 2px 6px;
-      font-size: 11px;
-      font-weight: 600;
-      white-space: nowrap;
-      box-shadow: 0 2px 5px rgba(31, 41, 51, 0.08);
-    }
-
-    .part-label.compare-tag {
-      border-color: #F07C1B;
-      background: rgba(255, 247, 237, 0.96);
-      color: #9A4400;
-    }
-
-    /* Bottom-Left Navigation Tips */
-    #nav-tips {
-      position: fixed;
-      bottom: 10px;
-      left: 12px;
-      z-index: 20;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid #D5D9DE;
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 10.5px;
-      color: #52606D;
-      box-shadow: 0 2px 6px rgba(31, 41, 51, 0.05);
-    }
-
-    /* Bottom-Right Compact Footer */
-    #footer {
-      position: fixed;
-      bottom: 10px;
-      right: 12px;
-      z-index: 20;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid #D5D9DE;
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 10.5px;
-      font-weight: 500;
-      color: #3C4855;
-      box-shadow: 0 2px 6px rgba(31, 41, 51, 0.05);
-    }
-
-    @media (max-width: 640px) {
-      #nav-tips {
-        display: none;
-      }
-    }
-  </style>
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-    }
-  }
-  </script>
-</head>
-<body>
-  <div id="canvas-container"></div>
-  
-
-  <div id="control-panel">
-    <div class="panel-header">
-      <span class="panel-title">Goods-to-Person</span>
-      <span class="cycle-badge" id="time-badge">00.0s / 12s</span>
-    </div>
-
-    <div class="counters-grid">
-      <div class="counter-card">
-        <span class="counter-label">Lines picked</span>
-        <span id="cnt-lines" class="counter-val">0</span>
-      </div>
-      <div class="counter-card">
-        <span class="counter-label">Order totes</span>
-        <span id="cnt-totes" class="counter-val">0</span>
-      </div>
-    </div>
-
-    <div class="btn-row">
-      <button id="btn-play" class="active">Pause</button>
-      <button id="btn-step">Step</button>
-      <button id="btn-reset-view">Reset view</button>
-    </div>
-
-    <div class="speed-row">
-      <span class="speed-label">Speed</span>
-      <button class="btn-speed" data-speed="0.5">0.5x</button>
-      <button class="btn-speed active" data-speed="1">1x</button>
-      <button class="btn-speed" data-speed="2">2x</button>
-    </div>
-
-    <div class="btn-row">
-      <button id="btn-labels" class="active">Labels</button>
-      <button id="btn-compare">Compare</button>
-    </div>
-  </div>
-
-  <div id="nav-tips">Left-drag: Orbit &middot; Right-drag: Pan &middot; Scroll: Zoom</div>
-  <div id="footer">Ops, Worked Out &middot; S3E01 Automated warehouse overview &middot; Synthetic DC-2 data</div>
-
-  <!-- ow3d --><script type="module">
-// S3E01 goods-to-person station: the stock comes to the picker. Compare shows DC-1, where the picker walks to the stock. Synthetic DC-2 data.
-// One order line every 12 s, three lines to an order tote; everything is a pure function of time t.
-import { THREE, setup, setAniso, materials, box, cyl, bake, boxes, rollers, rollerConveyor, fenceRun, fencePanel, cartonMats, productMats, shellGeometry,
-  person, labeller, floor, floorLine, lamp, ctex, path, V, lerp, ease, mod, isMobile, TAG_CSS } from '../assets/ow3d.js';
-
-const { renderer, scene, cam, sun, labelR, orbit, aniso } = setup({ background: 0xf4f5f7, shadowBox: 10, sunPos: [-4, 12, 8] });
-setAniso(aniso); document.getElementById('canvas-container').appendChild(renderer.domElement); document.body.appendChild(labelR.domElement);
-document.head.insertAdjacentHTML('beforeend', `<style>${TAG_CSS}.lbls{position:fixed;z-index:10}</style>`);
+const { renderer, scene, cam, sun, labelR, orbit, aniso } = setup({ background: 0xf4f5f7, shadowBox: 12, sunPos: [5, 16, 10] });
+setAniso(aniso); document.body.appendChild(renderer.domElement); document.body.appendChild(labelR.domElement);
+document.head.insertAdjacentHTML('beforeend', `<style>${TAG_CSS}</style>`);
+sun.target.position.set(0.4, 0, -0.2);
 const M = materials();
-const S = new THREE.Group(), DYN = new THREE.Group(), D1 = new THREE.Group(); scene.add(S, DYN, D1); const RL = [];
+const S = new THREE.Group(), DYN = new THREE.Group(), FENCE = new THREE.Group();
+const FRAME = new THREE.Group(), DONOR = new THREE.Group(), ORDER = new THREE.Group();
+const LIGHTS = new THREE.Group(), OPG = new THREE.Group(), HOUSE = new THREE.Group(), DRIVE = new THREE.Group();
+scene.add(S, DYN, FENCE, FRAME, DONOR, ORDER, LIGHTS, OPG, HOUSE, DRIVE);
+const RL = [];
 
 // ---------------------------------------------------------------- layout
-const CYCLE = 12, TOP = 0.9, XI = -0.75, XO = -0.05, XP = 0.8, ZP = 0.45, PT = 0.78, Z_PRES = 0.25, Z_Q = -0.25, Z0 = -2.3, ZOP = 1.0;
-floor(scene, -4, 16, -4, 4, (g, X, Y, ppm) => {
-  g.fillStyle = 'rgba(62,140,88,.16)'; g.fillRect(X(-1.4), Y(0.75), 2.6 * ppm, 1.1 * ppm);
-  floorLine(g, X, Y, ppm, -3.5, 1.95, 2.5, 1.95);
-  g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `bold ${0.2 * ppm}px Inter, Arial`; g.textAlign = 'center'; g.fillText('DC-2 · STOCK COMES TO THE PICKER', X(-0.4), Y(2.4)); g.fillText('DC-1 · PICKER WALKS TO THE STOCK', X(10), Y(2.4));
-}, { ppm: isMobile ? 40 : 56 });
-// lanes from the case buffer: infeed (queue, presentation) and outfeed
-rollerConveyor(S, M, RL, XI, Z0, XI, 0.58, 0.68, TOP, { pitch: 0.09, guide: true });
-rollerConveyor(S, M, RL, XO, Z0, XO, 0.58, 0.68, TOP, { pitch: 0.09, guide: true });
-box(XO - XI + 0.74, 0.1, 0.035, M.yellow, (XI + XO) / 2, TOP + 0.04, 0.6, S);
-{ const x0 = XI - 0.45, x1 = XO + 0.45, h = 1.9; for (const x of [x0, x1]) box(0.04, h, 0.9, M.frame, x, h / 2, Z0 - 0.45, S); box(x1 - x0, 0.05, 0.9, M.frame, (x0 + x1) / 2, h, Z0 - 0.45, S); for (const x of [x0, x1]) box(0.06, h, 0.06, M.yellow, x, h / 2, Z0, S); box(x1 - x0, 0.06, 0.06, M.yellow, (x0 + x1) / 2, h, Z0, S); }
-// tote feeder from the back, takeaway to packing on the right
-rollerConveyor(S, M, RL, XP, -1.8, XP, ZP - 0.2, 0.62, PT, { pitch: 0.09 });
-rollerConveyor(S, M, RL, XP + 0.2, ZP, 3.2, ZP, 0.62, PT, { pitch: 0.09 });
-box(0.66, 0.06, 0.66, M.ink, XP, PT - 0.05, ZP, S);
-{ const x0 = 3.2, x1 = 4.2, h = 1.5; for (const z of [ZP - 0.45, ZP + 0.45]) box(x1 - x0, h, 0.04, M.frame, (x0 + x1) / 2, h / 2, z, S); box(x1 - x0, 0.05, 0.9, M.frame, (x0 + x1) / 2, h, ZP, S); }
-// light frame, pick light with quantity display, put light and confirm, HMI, e-stop
-const FY = 1.9, FZ0 = -0.2, FZ1 = 0.66;
-for (const x of [-1.4, 1.3]) { box(0.06, FY, 0.06, M.frame, x, FY / 2, FZ0, S); box(0.06, 0.06, FZ1 - FZ0, M.frame, x, FY, (FZ0 + FZ1) / 2, S); }
-box(2.76, 0.06, 0.06, M.frame, -0.05, FY, FZ0, S); box(2.76, 0.06, 0.06, M.frame, -0.05, FY, FZ1, S);
-for (const x of [XI - 0.28, XI + 0.28, XP - 0.16, XP + 0.16]) box(0.018, FY - 1.52, 0.018, M.steel, x, (FY + 1.52) / 2, FZ1 - 0.06, S);
-box(0.64, 0.07, 0.07, M.ink, XI, 1.5, FZ1 - 0.06, S); box(0.36, 0.07, 0.07, M.ink, XP, 1.5, FZ1 - 0.06, S);
-const qtyTex = ctex(128, 64, () => {}), qty = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.08), new THREE.MeshBasicMaterial({ map: qtyTex, toneMapped: false })); qty.position.set(XI + 0.2, 1.5, FZ1 - 0.02); DYN.add(qty);
-const pickLamp = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.035, 0.01), lamp(0x1ee3c4)); pickLamp.position.set(XI - 0.12, 1.5, FZ1 - 0.02); DYN.add(pickLamp);
-const putLamp = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 0.01), lamp(0x3d8bff)); putLamp.position.set(XP - 0.05, 1.5, FZ1 - 0.02); DYN.add(putLamp);
-const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.02, 18), lamp(0x1fb37a)); btn.rotation.x = Math.PI / 2; btn.position.set(XP + 0.12, 1.5, FZ1 - 0.015); DYN.add(btn);
-box(0.025, FY - 1.62, 0.025, M.frame, -0.15, (FY + 1.62) / 2, FZ1 - 0.04, S);
-const hmiTex = ctex(256, 176, () => {}); { const scr = new THREE.Group(); scr.position.set(-0.15, 1.5, FZ1 - 0.02); scr.rotation.x = -0.28; S.add(scr); box(0.34, 0.24, 0.04, M.ink, 0, 0, 0, scr, { round: 0.01 }); const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.2), new THREE.MeshBasicMaterial({ map: hmiTex, toneMapped: false })); sm.position.z = 0.021; sm.userData.keep = true; scr.add(sm); }
-box(0.05, 1.0, 0.05, M.yellow, XP + 0.45, 0.5, 0.9, S); box(0.09, 0.09, 0.07, M.yellow, XP + 0.45, 1.04, 0.9, S); cyl(0.028, 0.032, 0.035, M.red, XP + 0.45, 1.04, 0.95, S, 'z', 16);
-box(1.0, 0.015, 0.6, M.black, -0.2, 0.0075, ZOP + 0.02, S, { cast: false });
-for (const x of [-1.5, 1.45]) fencePanel(S, M, x, Z0 + 0.1, x, 0.56, { y0: 0.8, y1: 1.75 });
-fenceRun(S, M, -1.5, Z0 + 0.1, 1.45, Z0 + 0.1, { max: 1.5, h: 1.9 });
-rollers(RL, M.galv, S); bake(S);
-const op = person(M); op.position.set(-0.2, 0.015, ZOP); op.rotation.y = Math.PI / 2; DYN.add(op);
+const CYCLE = 12, TOP = 0.90, PT = 0.78;
+const XI = -1.08, XR = -0.28, Z0 = -3.15, ZQ = -0.62, ZP = 0.18;
+const XO = 1.18, ZO = 0.42, XTAKE = 4.35, ZOP = 1.12;
+const SLOT_X = [0.72, 1.18, 1.64];
+const FY = 1.92, FZ0 = -0.22, FZ1 = 0.70;
+const SKU = [
+  { name: 'SKU A · mugs', hue: 205, qty: [2, 1, 3, 2] },
+  { name: 'SKU B · bottles', hue: 28, qty: [1, 2, 1, 3] },
+  { name: 'SKU C · boxes', hue: 350, qty: [3, 1, 2, 1] },
+];
+const houseMats = [M.white.clone(), M.frame.clone(), M.ink.clone()];
+const donorMat = M.tray.clone(), orderMat = M.blue.clone(), cartonOpen = cartonMats('#c49a6c', 91);
+const sealedMats = cartonMats('#c9a070', 44);
 
-// ---------------------------------------------------------------- DC-1 comparison: shelving aisle, the picker walks with a trolley
-const DX = 6.5;
+const hash = (n) => { let h = Math.imul(n ^ 0x51ed270b, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+// Workflow recorded against sim time so a mode change does not rewrite history.
+let hist = [{ t: 0, mode: 'normal' }];
+const modeAt = (t) => { let v = hist[0]; for (const h of hist) if (h.t <= t) v = h; else break; return v.mode; };
+function currentMode() { return hist[hist.length - 1].mode; }
+function lineMode(L, now = t) {
+  const decideT = L * CYCLE + 2.2;
+  return now < decideT ? currentMode() : modeAt(decideT);
+}
+function skuOf(L) { return mod(L, 3); }
+function qtyOf(L, now = t) {
+  const mode = lineMode(L, now);
+  if (mode === 'multi') return [2, 2, 1, 3][mod(L, 4)];
+  return SKU[skuOf(L)].qty[mod(L, 4)];
+}
+function isShort(L, now = t) { return lineMode(L, now) === 'except' && mod(L, 3) === 1; }
+function pickQty(L, now = t) { return isShort(L, now) ? Math.max(1, qtyOf(L, now) - 1) : qtyOf(L, now); }
+function linesPerOrder(L, now = t) { return lineMode(L, now) === 'multi' ? 4 : 3; }
+function slotOf(L, now = t) {
+  const mode = lineMode(L, now);
+  if (mode === 'multi') return mod(Math.floor(L / 2), 2);          // two live orders on the put-wall
+  return 0;
+}
+
+const STAGES = [
+  [0.00, 'arrive', 'Arrive'],
+  [1.80, 'lights', 'Lights'],
+  [3.00, 'pick', 'Pick'],
+  [6.80, 'confirm', 'Confirm'],
+  [8.00, 'dispatch', 'Dispatch'],
+];
+const stageAt = (u) => { let s = STAGES[0]; for (const q of STAGES) if (q[0] <= u) s = q; return s; };
+
+// ---------------------------------------------------------------- floor, buffer mouth, station
+floor(scene, -4.2, 6.2, -4.4, 2.8, (g, X, Y2, ppm, w, h) => {
+  g.fillStyle = 'rgba(62,140,88,.16)'; g.fillRect(X(-1.7), Y2(0.78), 3.6 * ppm, 0.95 * ppm);
+  floorLine(g, X, Y2, ppm, -3.4, 0.74, 2.3, 0.74); floorLine(g, X, Y2, ppm, -3.4, 1.78, 2.3, 1.78);
+  floorHatch(g, X, Y2, ppm, w, h, -2.05, -3.55, -1.55, -2.85);
+  g.fillStyle = '#c4901a'; g.font = `bold ${0.16 * ppm}px Arial`; g.textAlign = 'center';
+  g.fillText('GTP STATION · KEEP CLEAR', X(0.15), Y2(1.92));
+  g.fillStyle = 'rgba(255,255,255,.88)'; g.font = `bold ${0.18 * ppm}px Inter, Arial`;
+  g.fillText('FROM SHUTTLE BUFFER', X(-0.68), Y2(-2.55));
+  g.fillText('TO PACKING', X(3.55), Y2(0.95));
+  g.fillText('OPERATOR AISLE', X(0.2), Y2(1.28));
+  // flow arrows
+  g.fillStyle = '#1ee3c4'; g.font = `bold ${0.22 * ppm}px Arial`;
+  g.fillText('▼', X(XI), Y2(-1.7)); g.fillText('▲', X(XR), Y2(-1.7)); g.fillText('▶', X(2.7), Y2(ZO));
+}, { ppm: isMobile ? 36 : 50 });
+
+// shuttle-buffer mouth: two tote levels so the infeed clearly comes from storage
+for (const y of [0.42, 1.18]) {
+  box(1.55, 0.05, 0.72, M.ink, -0.68, y, -3.55, DONOR);
+  for (const x of [-1.38, 0.02]) box(0.05, y, 0.05, M.steel, x, y / 2, -3.55, DONOR);
+}
+box(1.62, 1.55, 0.05, M.frame, -0.68, 0.78, -3.92, FRAME);
+for (let i = 0; i < 3; i++) {
+  const tote = new THREE.Mesh(shellGeometry(0.58, 0.38, 0.20, 0.012), donorMat);
+  tote.position.set(-1.18 + i * 0.5, 0.45, -3.55); tote.castShadow = true; DONOR.add(tote);
+}
+
+// donor infeed, queue, presentation, return lane
+rollerConveyor(DONOR, M, RL, XI, Z0, XI, ZP + 0.08, 0.66, TOP, { pitch: 0.09, guide: true });
+rollerConveyor(DONOR, M, RL, XR, ZP + 0.08, XR, Z0, 0.66, TOP, { pitch: 0.09, guide: true });
+rollerConveyor(DONOR, M, RL, XI, ZP, XR, ZP, 0.66, TOP, { pitch: 0.09 });
+box(0.7, 0.05, 0.7, M.ink, XI, TOP - 0.08, ZP, DONOR);
+
+// ergonomic tilt table under the pick face
+const tilt = new THREE.Group(); tilt.position.set(XI, TOP - 0.02, ZP); DYN.add(tilt);
+box(0.62, 0.03, 0.46, M.galv, 0, 0, 0, tilt);
+box(0.08, 0.18, 0.08, M.steel, 0, -0.1, -0.16, tilt);
+
+// order tote infeed, 3-slot put-wall, takeaway
+rollerConveyor(ORDER, M, RL, XO, -2.35, XO, ZO - 0.22, 0.62, PT, { pitch: 0.09, guide: true });
+rollerConveyor(ORDER, M, RL, SLOT_X[0] - 0.22, ZO, XTAKE, ZO, 0.62, PT, { pitch: 0.09, guide: true });
+for (const x of SLOT_X) box(0.44, 0.05, 0.62, M.ink, x, PT - 0.05, ZO, ORDER);
+
+// sealed cartons waiting as order cartons / replenishment
+const cartonShelf = new THREE.Group(); ORDER.add(cartonShelf);
+box(0.7, 0.04, 0.42, M.galv, 2.35, 0.72, -0.55, cartonShelf);
+for (const x of [2.08, 2.62]) box(0.04, 0.72, 0.04, M.steel, x, 0.36, -0.55, cartonShelf);
+const sealedA = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.26), sealedMats);
+sealedA.position.set(2.22, 0.86, -0.55); sealedA.castShadow = true; cartonShelf.add(sealedA);
+const sealedB = sealedA.clone(); sealedB.position.set(2.52, 0.86, -0.55); cartonShelf.add(sealedB);
+
+// station frame, light gantry, guarding
+for (const x of [-1.72, 1.92]) { box(0.06, FY, 0.06, M.frame, x, FY / 2, FZ0, FRAME); box(0.06, 0.06, FZ1 - FZ0, M.frame, x, FY, (FZ0 + FZ1) / 2, FRAME); }
+box(3.7, 0.06, 0.06, M.frame, 0.1, FY, FZ0, FRAME); box(3.7, 0.06, 0.06, M.frame, 0.1, FY, FZ1, FRAME);
+for (const x of [-1.72, 1.92]) box(0.05, FY, 0.05, M.yellow, x, FY / 2, 0.62, FRAME);
+box(3.7, 0.05, 0.05, M.yellow, 0.1, 1.05, 0.64, FRAME);
+
+// housing panels: side cheeks that fade or vanish in cutaway
+box(0.04, 1.15, 1.55, houseMats[0], -1.78, 0.95, -0.55, HOUSE);
+box(0.04, 1.15, 1.55, houseMats[0], 1.98, 0.95, -0.55, HOUSE);
+box(3.8, 0.04, 1.55, houseMats[1], 0.1, 0.38, -0.55, HOUSE);
+
+fencePanel(FENCE, M, -1.85, Z0 + 0.15, -1.85, 0.58, { y0: 0.82, y1: 1.78 });
+fencePanel(FENCE, M, 2.05, Z0 + 0.15, 2.05, 0.58, { y0: 0.82, y1: 1.78 });
+fenceRun(FENCE, M, -1.85, Z0 + 0.15, 2.05, Z0 + 0.15, { max: 1.5, h: 1.9 });
+
+// pick-to-light, put-to-light, quantity, confirm, HMI
+const pickLamp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.055, 0.016), lamp(0x1ee3c4)); pickLamp.position.set(XI - 0.08, 1.52, FZ1 - 0.02); LIGHTS.add(pickLamp);
+const qtyTex = ctex(128, 64, () => {});
+const qtyMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.08), new THREE.MeshBasicMaterial({ map: qtyTex, toneMapped: false }));
+qtyMesh.position.set(XI + 0.22, 1.52, FZ1 - 0.018); LIGHTS.add(qtyMesh);
+box(0.68, 0.08, 0.07, M.ink, XI, 1.52, FZ1 - 0.06, LIGHTS);
+
+const putLamps = [], slotLamps = [], confirmBtns = [];
+for (let i = 0; i < 3; i++) {
+  const pl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 0.016), lamp(0x3d8bff));
+  pl.position.set(SLOT_X[i], 1.52, FZ1 - 0.02); LIGHTS.add(pl); putLamps.push(pl);
+  const sl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.012, 0.04), lamp(0x3d8bff));
+  sl.position.set(SLOT_X[i], PT + 0.34, ZO + 0.28); LIGHTS.add(sl); slotLamps.push(sl);
+  const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.02, 16), lamp(0x1fb37a));
+  btn.rotation.x = Math.PI / 2; btn.position.set(SLOT_X[i] + 0.16, 1.52, FZ1 - 0.014); LIGHTS.add(btn); confirmBtns.push(btn);
+  box(0.4, 0.07, 0.07, M.ink, SLOT_X[i], 1.52, FZ1 - 0.06, LIGHTS);
+}
+
+const pointer = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1, 8), new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.0 }));
+LIGHTS.add(pointer);
+const putPointer = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1, 8), new THREE.MeshBasicMaterial({ color: 0x3d8bff, transparent: true, opacity: 0.0 }));
+LIGHTS.add(putPointer);
+
+const hmiTex = ctex(320, 200, () => {});
 {
-  const ctn = cartonMats('#c49a6c', 71); const im = boxes(200, ctn, D1);
-  im.begin();
-  for (const z of [-0.9]) for (let b = 0; b < 5; b++) {
-    const x = DX + b * 1.25;
-    for (const xx of [x - 0.6, x + 0.6]) box(0.06, 2.2, 0.6, M.blue, xx, 1.1, z, D1);
-    for (let l = 0; l < 4; l++) { const y = 0.15 + l * 0.52; box(1.2, 0.04, 0.6, M.orange, x, y, z, D1); for (let k = 0; k < 3; k++) im.put(x - 0.38 + k * 0.38, y + 0.02 + 0.15, z, 0, 0.34, 0.28 + 0.04 * ((b + l + k) % 3), 0.5); }
-  }
-  im.end();
-  bake(D1);
-}
-const picker = person(M), trolley = new THREE.Group(); D1.add(picker, trolley);
-box(0.9, 0.04, 0.5, M.galv, 0, 0.35, 0, trolley); box(0.9, 0.04, 0.5, M.galv, 0, 0.8, 0, trolley); for (const x of [-0.44, 0.44]) for (const z of [-0.24, 0.24]) { box(0.025, 0.85, 0.025, M.steel, x, 0.45, z, trolley); cyl(0.05, 0.05, 0.03, M.black, x, 0.05, z, trolley, 'z', 12); }
-box(0.4, 0.3, 0.3, M.blue, -0.2, 0.97, 0, trolley); box(0.03, 0.6, 0.4, M.steel, 0.47, 1.0, 0, trolley);
-const D1_STOPS = [0.4, 2.9, 1.6, 4.6, 3.6, 0.9];                        // pick faces along the aisle
-function d1Picker(t) {                                                   // walk, stop at a face, walk on: one stop every 12 s
-  const k = Math.floor(t / CYCLE), u = t - k * CYCLE, a = D1_STOPS[mod(k, 6)], b = D1_STOPS[mod(k + 1, 6)];
-  const x = u < 4 ? a : u < 11 ? lerp(a, b, ease((u - 4) / 7)) : b; return { x: DX + x, walking: u >= 4 && u < 11, dir: Math.sign(b - a) || 1 };
+  const scr = new THREE.Group(); scr.position.set(-0.18, 1.52, FZ1 - 0.02); scr.rotation.x = -0.28; LIGHTS.add(scr);
+  box(0.38, 0.26, 0.04, M.ink, 0, 0, 0, scr, { round: 0.01 });
+  const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.22), new THREE.MeshBasicMaterial({ map: hmiTex, toneMapped: false }));
+  sm.position.z = 0.022; scr.add(sm);
 }
 
-// ---------------------------------------------------------------- moving pieces
-const trayGeo = shellGeometry(0.6, 0.4, 0.06, 0.01, { ribs: false }), trays = boxes(8, M.tray, DYN, trayGeo), cases = boxes(8, cartonMats('#c49a6c', 81), DYN);
-const totes = boxes(6, M.blue, DYN, shellGeometry(0.4, 0.6, 0.3, 0.012)), items = [205, 28, 350].map((h, i) => boxes(40, productMats(h, i + 13), DYN));
-const beads = boxes(16, M.mint, DYN, new THREE.SphereGeometry(0.016, 10, 8)); beads.im.castShadow = false;
-const QTY = [2, 1, 3, 1, 2, 2, 1, 3];
-const qtyOf = (L) => QTY[mod(L, QTY.length)];
-function caseAt(L, t) {                                                  // case for line L: queue, presentation, return
+// e-stop post and anti-fatigue mat
+box(0.05, 1.02, 0.05, M.yellow, 1.78, 0.51, 0.95, OPG);
+box(0.09, 0.09, 0.07, M.yellow, 1.78, 1.06, 0.95, OPG);
+cyl(0.028, 0.032, 0.035, M.red, 1.78, 1.06, 1.00, OPG, 'z', 16);
+box(1.15, 0.016, 0.62, M.black, -0.05, 0.008, ZOP + 0.02, OPG, { cast: false });
+
+const tower = [0x1fb37a, 0xffc323, 0xe5484d].map((c, i) => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.1, 14), lamp(c));
+  m.position.set(-1.72, FY + 0.12 + i * 0.12, FZ1); DYN.add(m); return m;
+});
+
+// ---------------------------------------------------------------- cutaway internals: drives, stoppers, sensors, wiring
+function motor(x, y, z, axis = 'z') {
+  box(0.22, 0.18, 0.28, M.motor, x, y, z, DRIVE);
+  cyl(0.045, 0.045, 0.1, M.steel, x, y, z + (axis === 'z' ? 0.18 : 0), DRIVE, axis, 12);
+  box(0.08, 0.08, 0.08, M.orange, x, y + 0.12, z, DRIVE);
+}
+motor(XI, 0.42, Z0 + 0.2); motor(XR, 0.42, Z0 + 0.2); motor(XO, 0.38, -2.15); motor(3.4, 0.38, ZO);
+// drive rollers and chain runs
+for (const z of [-2.4, -1.4, -0.4]) {
+  cyl(0.04, 0.04, 0.62, M.galv, XI, TOP - 0.08, z, DRIVE, 'x', 12);
+  cyl(0.04, 0.04, 0.62, M.galv, XR, TOP - 0.08, z, DRIVE, 'x', 12);
+}
+box(0.04, 0.03, 2.6, M.dark, XI + 0.34, TOP - 0.16, -1.4, DRIVE);
+box(0.04, 0.03, 2.6, M.dark, XR - 0.34, TOP - 0.16, -1.4, DRIVE);
+// pop-up tote stoppers
+const stoppers = [];
+for (const [x, z] of [[XI, ZQ], [XI, ZP], [XO, ZO - 0.28], [SLOT_X[0], ZO], [2.4, ZO]]) {
+  const s = box(0.1, 0.16, 0.05, M.orange, x, (x < 0 ? TOP : PT) - 0.02, z, DRIVE);
+  s.userData.keep = true; stoppers.push(s);
+}
+// photo-eyes and sensor wiring
+const eyes = [];
+for (const [x, z, y] of [[XI, ZQ, TOP + 0.12], [XI, ZP, TOP + 0.12], [XO, ZO, PT + 0.12], [2.6, ZO, PT + 0.12]]) {
+  box(0.04, 0.7, 0.04, M.ink, x, y - 0.4, z + 0.38, DRIVE);
+  const eye = cyl(0.022, 0.022, 0.05, M.red, x, y, z + 0.36, DRIVE, 'z', 10); eyes.push(eye);
+}
+box(2.8, 0.04, 0.08, M.dark, 0.1, 0.28, -1.55, DRIVE);                 // cable tray
+const wireCols = [0xe5484d, 0x2f6fd6, 0x1fb37a, 0xffc323];
+wireCols.forEach((c, i) => {
+  const w = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.012, 0.012), new THREE.MeshStandardMaterial({ color: c, roughness: 0.45 }));
+  w.position.set(0.1, 0.31, -1.58 + i * 0.018); DRIVE.add(w);
+});
+box(0.22, 0.16, 0.12, M.ink, -1.55, 0.42, -1.55, DRIVE);               // I/O block
+rollers(RL, M.galv, S);
+bake(S); bake(DONOR); bake(ORDER); bake(FRAME); bake(FENCE); bake(OPG);
+DRIVE.visible = true;
+
+const op = person(M); op.position.set(-0.08, 0.016, ZOP); op.rotation.y = Math.PI / 2; OPG.add(op);
+// simple reach arms so the pick reads as a person working the face
+const armL = box(0.08, 0.08, 0.34, M.hivis, 0.16, 1.18, -0.12, op, { round: 0.03 });
+const armR = box(0.08, 0.08, 0.34, M.hivis, -0.16, 1.18, -0.12, op, { round: 0.03 });
+armL.userData.keep = armR.userData.keep = true;
+
+// ---------------------------------------------------------------- tote pool
+function makeDonor() {
+  const g = new THREE.Group(); g.visible = false; DYN.add(g);
+  const shell = new THREE.Mesh(shellGeometry(0.58, 0.38, 0.20, 0.012), donorMat);
+  shell.castShadow = shell.receiveShadow = true; g.add(shell);
+  const items = [];
+  for (let i = 0; i < 8; i++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.1), productMats(205, 3));
+    m.castShadow = true; g.add(m); items.push(m);
+  }
+  return { g, items, kind: 'donor' };
+}
+function makeOrder(carton) {
+  const g = new THREE.Group(); g.visible = false; DYN.add(g);
+  if (carton) {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.28, 0.34), cartonOpen);
+    body.position.y = 0.14; body.castShadow = true; g.add(body);
+  } else {
+    const shell = new THREE.Mesh(shellGeometry(0.4, 0.58, 0.28, 0.012), orderMat);
+    shell.castShadow = shell.receiveShadow = true; g.add(shell);
+  }
+  const items = [];
+  for (let i = 0; i < 10; i++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.09), productMats(28, 7));
+    m.castShadow = true; g.add(m); items.push(m);
+  }
+  return { g, items, kind: carton ? 'carton' : 'order' };
+}
+const DONORS = Array.from({ length: 8 }, makeDonor);
+const ORDERS = [makeOrder(false), makeOrder(false), makeOrder(true), makeOrder(false), makeOrder(false), makeOrder(true)];
+const fly = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.1), productMats(205, 3)); fly.visible = false; fly.castShadow = true; DYN.add(fly);
+const beads = [];
+for (let i = 0; i < 12; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), M.mint); b.visible = false; DYN.add(b); beads.push(b); }
+const followRing = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.028, 8, 24), M.mint); followRing.rotation.x = Math.PI / 2; followRing.visible = false; DYN.add(followRing);
+
+function donorAt(L, t) {
   const T = L * CYCLE, u = t - T;
-  if (u < -10.4) return null;                                            // the next case comes out of the buffer once the queue spot is free
-  if (u < -8.4) return { x: XI, z: lerp(Z0 - 0.2, Z_Q, ease((u + 10.4) / 2)) };
-  if (u < 0) return { x: XI, z: Z_Q };
-  if (u < 1.6) return { x: XI, z: lerp(Z_Q, Z_PRES, ease(u / 1.6)) };
-  if (u < 8) return { x: XI, z: Z_PRES };
-  if (u < 9) return { x: lerp(XI, XO, ease(u - 8)), z: Z_PRES };
-  if (u < 11.5) return { x: XO, z: lerp(Z_PRES, Z0 - 0.3, ease((u - 9) / 2.5)) };
+  if (u < -10.2) return null;
+  if (u < -8.2) return { x: XI, z: lerp(Z0 + 0.15, ZQ, ease((u + 10.2) / 2)), y: TOP, tilt: 0, phase: 'infeed' };
+  if (u < 0) return { x: XI, z: ZQ, y: TOP, tilt: 0, phase: 'queue' };
+  if (u < 1.8) return { x: XI, z: lerp(ZQ, ZP, ease(u / 1.8)), y: TOP, tilt: 0.22 * ease(u / 1.8), phase: 'arrive' };
+  if (u < 8.0) return { x: XI, z: ZP, y: TOP + 0.03, tilt: 0.38, phase: u < 3 ? 'lights' : u < 6.8 ? 'pick' : 'confirm' };
+  if (u < 9.0) return { x: lerp(XI, XR, ease(u - 8)), z: ZP, y: TOP, tilt: 0.28 * (1 - (u - 8)), phase: 'dispatch' };
+  if (u < 11.6) return { x: XR, z: lerp(ZP, Z0 + 0.1, ease((u - 9) / 2.6)), y: TOP, tilt: 0, phase: 'return' };
   return null;
 }
-function toteAt(j, t) {                                                  // order tote j takes lines 3j .. 3j+2
-  const tIn = (3 * j - 1) * CYCLE + 9.5, tOut = (3 * j + 2) * CYCLE + 8;
-  if (t < tIn - 0.01 - 0) return null;
-  if (t < tIn + 2) return { x: XP, z: lerp(-1.6, ZP, ease((t - tIn) / 2)) };
-  if (t < tOut) return { x: XP, z: ZP };
-  const x = XP + 1.0 * (t - tOut); return x > 3.6 ? null : { x, z: ZP };
+function orderAt(j, t) {
+  // order tote j takes `linesPerOrder` lines, then leaves on the takeaway
+  const nLines = 3;
+  const tIn = (nLines * j - 1) * CYCLE + 9.2, tOut = (nLines * j + nLines - 1) * CYCLE + 8.0;
+  if (t < tIn) return null;
+  const slot = j % 3;
+  if (t < tIn + 2.0) return { x: XO, z: lerp(-2.15, ZO, ease((t - tIn) / 2)), y: PT, slot, phase: 'infeed' };
+  if (t < tOut) return { x: SLOT_X[slot], z: ZO, y: PT, slot, phase: 'put' };
+  const x = SLOT_X[slot] + 0.85 * (t - tOut);
+  if (x > XTAKE + 0.2) return null;
+  return { x, z: ZO, y: PT, slot, phase: 'takeaway' };
 }
+
+function fillDonor(d, L, t, remaining) {
+  const sku = skuOf(L), mat = productMats(SKU[sku].hue, 11 + sku);
+  d.items.forEach((m, i) => {
+    m.visible = i < remaining;
+    m.material = mat;
+    m.position.set(-0.16 + (i % 3) * 0.16, 0.08, -0.1 + Math.floor(i / 3) * 0.12);
+  });
+}
+function fillOrder(o, n, hue) {
+  const mat = productMats(hue, 19);
+  o.items.forEach((m, i) => {
+    m.visible = i < n;
+    m.material = mat;
+    m.position.set(-0.1 + (i % 3) * 0.1, 0.08 + Math.floor(i / 6) * 0.09, -0.16 + (Math.floor(i / 3) % 2) * 0.16);
+  });
+}
+
+function aimBeam(mesh, a, b, on) {
+  mesh.visible = on;
+  if (!on) { mesh.material.opacity = 0; return; }
+  const mid = a.clone().add(b).multiplyScalar(0.5);
+  mesh.position.copy(mid);
+  mesh.scale.set(1, a.distanceTo(b), 1);
+  mesh.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize());
+  mesh.material.opacity = 0.55;
+}
+
+let followOn = false, followKind = 'donor', followPose = null, isolate = 'all', houseMode = 'solid', lightsOn = true, estop = false;
+let live = { L: 0, u: 0, stage: 'arrive', sku: 0, qty: 2, short: false, slot: 0 };
+
 function pose(t) {
-  trays.begin(); cases.begin(); totes.begin(); items.forEach((b) => b.begin()); beads.begin();
-  const L0 = Math.floor(t / CYCLE), u = t - L0 * CYCLE, n = qtyOf(L0);
-  for (let L = L0 - 1; L <= L0 + 1; L++) { const c = caseAt(L, t); if (!c) continue; trays.put(c.x, TOP, c.z); cases.put(c.x, TOP + 0.06 + 0.13, c.z, 0, 0.5, 0.26, 0.36); }
-  // items into the tote: one every 0.8 s from 3.5 s
-  for (let j = Math.floor(L0 / 3) - 1; j <= Math.floor(L0 / 3) + 1; j++) {
-    const q = toteAt(j, t); if (!q) continue; totes.put(q.x, PT, q.z);
-    let k = 0;
-    for (let L = 3 * j; L < 3 * j + 3; L++) for (let i = 0; i < qtyOf(L); i++, k++) { const tm = L * CYCLE + 3.5 + i * 0.8 + 0.7; if (t >= tm) items[mod(L, 3)].put(q.x - 0.12 + (k % 3) * 0.12, PT + 0.07 + Math.floor(k / 3) * 0.1, q.z - 0.15 + (k % 2) * 0.3, 0, 0.1, 0.09, 0.12); }
+  const L = Math.floor(t / CYCLE), u = t - L * CYCLE;
+  live = { L, u, stage: stageAt(u)[1], sku: skuOf(L), qty: qtyOf(L), short: isShort(L), slot: slotOf(L), mode: lineMode(L) };
+  DONORS.forEach((d) => { d.g.visible = false; });
+  ORDERS.forEach((o) => { o.g.visible = false; });
+  followPose = null;
+
+  let di = 0;
+  for (let k = L - 1; k <= L + 1; k++) {
+    const q = donorAt(k, t); if (!q || di >= DONORS.length) continue;
+    const d = DONORS[di++];
+    d.g.visible = true; d.g.position.set(q.x, q.y, q.z); d.g.rotation.x = q.tilt;
+    const picked = k < L ? 8 : k > L ? 8 : Math.max(0, 8 - Math.floor(clamp01((u - 3.0) / 3.6) * pickQty(L)));
+    fillDonor(d, k, t, k === L && u >= 8 ? Math.max(1, 8 - pickQty(L)) : picked);
+    if (followOn && followKind === 'donor' && k === L) followPose = { x: q.x, y: q.y + 0.12, z: q.z, phase: q.phase, L: k };
   }
-  for (let i = 0; i < n; i++) {                                          // the item in flight, with its path
-    const t0 = 3.5 + i * 0.8, e = (u - t0) / 0.7; if (e < 0 || e >= 1) continue;
-    const a = V(XI + 0.1, TOP + 0.35, Z_PRES), b = V(XP, PT + 0.2, ZP), at = (f) => { const v = a.clone().lerp(b, f); v.y += Math.sin(f * Math.PI) * 0.3; return v; };
-    const p = at(ease(e)); items[mod(L0, 3)].put(p.x, p.y, p.z, 0, 0.1, 0.09, 0.12);
-    for (let s = 1; s < 14; s++) { if (s / 14 > ease(e)) break; const v = at(s / 14); beads.put(v.x, v.y, v.z); }
+
+  let oi = 0, filled = 0;
+  const j0 = Math.floor(L / 3);
+  for (let j = j0 - 1; j <= j0 + 1; j++) {
+    const q = orderAt(j, t); if (!q || oi >= ORDERS.length) continue;
+    const o = ORDERS[oi++];
+    o.g.visible = true; o.g.position.set(q.x, q.y, q.z); o.g.rotation.x = 0;
+    let n = 0;
+    for (let line = 3 * j; line < 3 * j + 3; line++) {
+      if (line < L) n += pickQty(line);
+      else if (line === L) n += Math.floor(clamp01((u - 3.2) / 3.4) * pickQty(L));
+    }
+    fillOrder(o, n, SKU[skuOf(Math.max(0, 3 * j))].hue);
+    filled = Math.max(filled, n);
+    if (followOn && followKind === 'order' && j === j0) followPose = { x: q.x, y: q.y + 0.16, z: q.z, phase: q.phase, L };
   }
-  pickLamp.material.emissiveIntensity = u >= 2.4 && u < 3.5 + n * 0.8 ? 2.6 : 0;
-  putLamp.material.emissiveIntensity = u >= 3.4 && u < 7.5 ? 2.4 : 0; btn.material.emissiveIntensity = u >= 6.5 && u < 7.5 ? 2.8 : 0.12;
-  const g = qtyTex.userData.ctx; g.fillStyle = '#0b1218'; g.fillRect(0, 0, 128, 64); if (u >= 2.4 && u < 3.5 + n * 0.8) { g.fillStyle = '#1ee3c4'; g.font = 'bold 54px Arial'; g.textAlign = 'center'; g.fillText(String(n), 64, 52); } qtyTex.needsUpdate = true;
-  const h = hmiTex.userData.ctx; h.fillStyle = '#0f1820'; h.fillRect(0, 0, 256, 176); h.fillStyle = '#1d2b38'; h.fillRect(0, 0, 256, 34); h.fillStyle = '#e6edf3'; h.font = 'bold 18px Arial'; h.fillText('DC-2 · GTP STATION', 10, 24);
-  const msg = u < 2.4 ? ['CASE IN', '#9fb2c3'] : u < 6.5 ? [`PICK ${n}`, '#1ee3c4'] : u < 7.5 ? ['CONFIRM', '#5aa2ff'] : ['CASE BACK', '#1fb37a'];
-  h.fillStyle = msg[1]; h.font = 'bold 40px Arial'; h.fillText(msg[0], 12, 96); h.fillStyle = '#9fb2c3'; h.font = '17px Arial'; h.fillText(`Order tote · line ${mod(L0, 3) + 1} of 3`, 12, 146); hmiTex.needsUpdate = true;
-  trays.end(); cases.end(); totes.end(); items.forEach((b) => b.end()); beads.end();
-  const p = d1Picker(t); picker.position.set(p.x - p.dir * 0.75, 0.015, 0.25); picker.rotation.y = p.dir > 0 ? 0 : Math.PI; trolley.position.set(p.x, 0, 0.25);
-  if (!p.walking) picker.rotation.y = -Math.PI / 2 * (mod(Math.floor(t / CYCLE), 2) ? 1 : -1);
+
+  // item in flight during pick & put
+  const nPick = pickQty(L);
+  fly.visible = false; beads.forEach((b) => { b.visible = false; });
+  if (u >= 3.0 && u < 6.8) {
+    const i = Math.min(nPick - 1, Math.floor((u - 3.0) / (3.6 / Math.max(1, nPick))));
+    const t0 = 3.0 + i * (3.6 / Math.max(1, nPick)), e = (u - t0) / 0.7;
+    if (e >= 0 && e < 1) {
+      const a = V(XI + 0.08, TOP + 0.28, ZP), b = V(SLOT_X[live.slot], PT + 0.22, ZO);
+      const p = a.clone().lerp(b, ease(e)); p.y += Math.sin(ease(e) * Math.PI) * 0.28;
+      fly.visible = true; fly.position.copy(p); fly.material = productMats(SKU[live.sku].hue, 11 + live.sku);
+      beads.forEach((bd, s) => {
+        const f = (s + 1) / 13; if (f > ease(e)) return;
+        const v = a.clone().lerp(b, f); v.y += Math.sin(f * Math.PI) * 0.28;
+        bd.visible = lightsOn; bd.position.copy(v);
+      });
+    }
+  }
+
+  const lightsLive = lightsOn && !estop;
+  const pickOn = lightsLive && u >= 1.8 && u < 6.8;
+  const putOn = lightsLive && u >= 3.0 && u < 7.6;
+  const confOn = lightsLive && u >= 6.8 && u < 8.0;
+  pickLamp.material.emissiveIntensity = pickOn ? 2.6 : 0;
+  putLamps.forEach((lp, i) => { lp.material.emissiveIntensity = putOn && i === live.slot ? 2.5 : 0; });
+  slotLamps.forEach((lp, i) => { lp.material.emissiveIntensity = putOn && i === live.slot ? 2.2 : 0; });
+  confirmBtns.forEach((b, i) => { b.material.emissiveIntensity = confOn && i === live.slot ? 2.8 : 0.1; });
+  aimBeam(pointer, V(XI, 1.48, FZ1 - 0.04), V(XI, TOP + 0.22, ZP), pickOn);
+  aimBeam(putPointer, V(SLOT_X[live.slot], 1.48, FZ1 - 0.04), V(SLOT_X[live.slot], PT + 0.3, ZO), putOn);
+
+  const gq = qtyTex.userData.ctx; gq.fillStyle = '#0b1218'; gq.fillRect(0, 0, 128, 64);
+  if (pickOn) { gq.fillStyle = live.short ? '#ffc323' : '#1ee3c4'; gq.font = 'bold 48px Arial'; gq.textAlign = 'center'; gq.fillText(String(live.short ? pickQty(L) : live.qty), 64, 50); }
+  qtyTex.needsUpdate = true;
+
+  const h = hmiTex.userData.ctx; h.fillStyle = '#0f1820'; h.fillRect(0, 0, 320, 200);
+  h.fillStyle = '#1d2b38'; h.fillRect(0, 0, 320, 36); h.fillStyle = '#e6edf3'; h.font = 'bold 18px Arial'; h.textAlign = 'left';
+  h.fillText('DC-2 · GTP STATION', 12, 24);
+  const msg = live.short && u >= 1.8 && u < 8 ? ['SHORT PICK', '#ffc323']
+    : u < 1.8 ? ['TOTE IN', '#9fb2c3'] : u < 3 ? [`PICK ${live.qty}`, '#1ee3c4']
+    : u < 6.8 ? [`PUT SLOT ${live.slot + 1}`, '#5aa2ff'] : u < 8 ? ['CONFIRM', '#5aa2ff'] : ['DISPATCH', '#1fb37a'];
+  h.fillStyle = msg[1]; h.font = 'bold 36px Arial'; h.fillText(msg[0], 14, 96);
+  h.fillStyle = '#9fb2c3'; h.font = '16px Arial';
+  h.fillText(`${SKU[live.sku].name}  ·  line ${mod(L, linesPerOrder(L)) + 1} of ${linesPerOrder(L)}`, 14, 140);
+  h.fillText(live.mode === 'except' ? 'Workflow: exception' : live.mode === 'multi' ? 'Workflow: multi-line' : 'Workflow: normal pick', 14, 168);
+  hmiTex.needsUpdate = true;
+
+  tilt.rotation.x = (u >= 0 && u < 8 && L >= 0) ? 0.28 : 0;
+  stoppers.forEach((s, i) => { s.position.y = (i < 2 ? TOP : PT) - 0.02 + ((u < 1.8 || (u >= 6.8 && u < 8.2)) ? 0.08 : 0); });
+
+  // operator reach: look toward donor while picking, toward put-wall while putting
+  const reach = u >= 3 && u < 6.8 ? 1 : 0;
+  op.rotation.y = Math.PI / 2 + (u < 5 ? -0.35 : 0.28) * reach;
+  armL.rotation.x = -0.7 * reach; armR.rotation.x = -0.55 * reach;
+
+  followRing.visible = !!(followOn && followPose);
+  if (followPose) followRing.position.set(followPose.x, 0.04, followPose.z);
+
+  const blink = Math.sin(performance.now() / 180) > 0;
+  tower[0].material.emissiveIntensity = estop ? 0 : 2.1;
+  tower[1].material.emissiveIntensity = !estop && live.short && u >= 1.8 && u < 8 ? 2.2 : 0;
+  tower[2].material.emissiveIntensity = estop ? (blink ? 2.6 : 0.4) : 0;
+}
+
+function counts(now) {
+  const L = Math.max(0, Math.floor(now / CYCLE));
+  let picks = 0, donorTotes = 0, orderTotes = 0;
+  for (let k = 0; k < L; k++) {
+    picks += pickQty(k, now);
+    donorTotes++;
+    if (mod(k, linesPerOrder(k, now)) === linesPerOrder(k, now) - 1) orderTotes++;
+  }
+  const u = now - L * CYCLE;
+  if (u >= 6.8) picks += pickQty(L, now);
+  if (u >= 8.0) donorTotes++;
+  if (mod(L, linesPerOrder(L, now)) === linesPerOrder(L, now) - 1 && u >= 8.0) orderTotes++;
+  return {
+    picks,
+    totes: donorTotes + orderTotes,
+    lines: Math.min(linesPerOrder(L, now), mod(L, linesPerOrder(L, now)) + 1),
+    stage: stageAt(Math.max(0, u))[2],
+  };
+}
+
+function paintChecks() {
+  const u = live.u;
+  const set = (id, name, st) => { const el = $(id); el.className = st; el.textContent = st === 'wait' ? `${name} —` : st === 'fail' ? `${name} !` : `${name} ✓`; };
+  set('chk-in', 'ARRIVE', u < 1.8 ? 'wait' : 'ok');
+  set('chk-lt', 'LIGHTS', u < 1.8 ? 'wait' : lightsOn ? 'ok' : 'fail');
+  set('chk-pk', 'PICK', u < 3 ? 'wait' : live.short && u >= 6.8 ? 'fail' : u < 6.8 ? 'wait' : 'ok');
+  set('chk-cf', 'CONFIRM', u < 6.8 ? 'wait' : 'ok');
+}
+
+function phaseText() {
+  if (estop) return 'E-stop: conveyors, tilt table and lights are frozen. Release E-stop to run again.';
+  if (followOn && followPose) {
+    const p = followPose;
+    if (followKind === 'donor') {
+      const map = {
+        infeed: `Following donor tote ${p.L + 1}: leaving the shuttle buffer on the infeed.`,
+        queue: `Following donor tote ${p.L + 1}: waiting in the queue behind the pick face.`,
+        arrive: `Following donor tote ${p.L + 1}: indexing onto the ergonomic tilt table.`,
+        lights: `Following donor tote ${p.L + 1}: pick-to-light shows ${SKU[skuOf(p.L)].name}, quantity ${qtyOf(p.L)}.`,
+        pick: `Following donor tote ${p.L + 1}: operator picks ${pickQty(p.L)} into the order tote.`,
+        confirm: `Following donor tote ${p.L + 1}: operator presses confirm.`,
+        dispatch: `Following donor tote ${p.L + 1}: transferring to the return lane.`,
+        return: `Following donor tote ${p.L + 1}: returning to the shuttle buffer.`,
+      };
+      return map[p.phase] || `Following donor tote ${p.L + 1}.`;
+    }
+    const map = {
+      infeed: 'Following the order tote: empty tote arriving at the put-wall.',
+      put: `Following the order tote: put-to-light marks slot ${live.slot + 1}.`,
+      takeaway: 'Following the order tote: finished tote leaving on the takeaway to packing.',
+    };
+    return map[p.phase] || 'Following the order tote.';
+  }
+  if (live.short && live.u >= 1.8 && live.u < 8) return `Short pick: donor has ${pickQty(live.L)} of ${live.qty}. Amber light; confirm the short, then the donor tote is swapped.`;
+  if (isolate === 'frame') return 'Station frame only: gantry, guarding and the pick-face opening.';
+  if (isolate === 'donor') return 'Donor flow only: shuttle infeed, queue, tilt presentation and return lane.';
+  if (isolate === 'order') return 'Order totes only: put-wall slots and the takeaway toward packing.';
+  if (isolate === 'light') return 'Light guidance only: pick-to-light quantity, put-to-light slots and confirm.';
+  if (isolate === 'op') return 'Operator only: the picker stays in the aisle; the stock comes to the station.';
+  if (!lightsOn) return 'Light guidance off: the operator has no quantity or slot cue.';
+  return stageAt(live.u)[1] === 'arrive' ? 'Donor tote arrives from the shuttle buffer and tilts toward the picker.'
+    : live.stage === 'lights' ? `Pick-to-light: take ${live.qty} of ${SKU[live.sku].name}. Put-to-light marks slot ${live.slot + 1}.`
+    : live.stage === 'pick' ? `Operator picks from the donor tote and puts into order slot ${live.slot + 1}.`
+    : live.stage === 'confirm' ? 'Confirm button: the line is closed only after the operator presses it.'
+    : 'Donor tote returns to the buffer. A finished order tote leaves on the takeaway.';
 }
 
 // ---------------------------------------------------------------- labels, camera, UI
 const lab = labeller(scene);
-lab.add('From the case buffer', V((XI + XO) / 2, 2.1, Z0), 1); lab.add('Case', V(XI - 0.2, 1.35, Z_PRES), 0); lab.add('Pick light and quantity', V(XI - 0.1, 1.65, FZ1), 1);
-lab.add('Order tote', V(XP, 1.2, ZP + 0.2), 0); lab.add('Put light and confirm', V(XP + 0.05, 1.65, FZ1), 2); lab.add('To packing', V(3.7, 1.7, ZP), 2); lab.add('Picker stays put', V(-0.2, 1.95, ZOP), 1);
-const tagD1 = lab.add('DC-1: the picker walks to the stock', V(DX + 2.5, 2.6, -0.9), 0), tagD2 = lab.add('DC-2: the stock comes to the picker', V(-0.2, 2.45, -0.4), 0);
-let compare = false;
-const panel = document.getElementById('control-panel');
-function reset() {
-  const w = innerWidth, h = innerHeight, a = w / h, por = a < 1; renderer.setSize(w, h); labelR.setSize(w, h);
-  cam.aspect = a; cam.fov = por ? 55 : 38; cam.updateProjectionMatrix();
-  if (compare) { cam.position.set(5.0, por ? 13 : 7.2, por ? 17 : 11.6); orbit.target.set(5.2, 0.9, -0.2); } else { cam.position.set(-2.1, por ? 4.6 : 3.4, por ? 5.6 : 4.1); orbit.target.set(0, 1.0, -0.15); }
-  cam.setViewOffset(w, h, por ? 0 : -110, por ? -50 : 0, w, h); orbit.update();
+lab.add('From the shuttle buffer', V(-0.68, 1.85, -3.2), 1);
+lab.add('Donor tote infeed', V(XI, 1.45, -1.5), 2);
+lab.add('Pick face · tilt table', V(XI, 1.35, ZP + 0.15), 0);
+lab.add('Pick-to-light', V(XI, 1.78, FZ1), 0);
+lab.add('Put-wall · order totes', V(XO, 1.25, ZO + 0.2), 0);
+lab.add('Put-to-light', V(XO, 1.78, FZ1), 1);
+lab.add('Takeaway to packing', V(3.5, 1.35, ZO), 1);
+lab.add('Operator stays put', V(-0.08, 1.95, ZOP), 1);
+lab.add('HMI', V(-0.18, 1.88, FZ1), 3);
+lab.add('E-stop', V(1.78, 1.35, 1.0), 3);
+lab.add('Return to buffer', V(XR, 1.4, -1.6), 2);
+
+const VIEWS = {
+  overview: [V(0.2, 0.9, -0.25), V(-0.48, 0.36, 0.8), 6.5],
+  above: [V(0.15, 0.45, -0.35), V(-0.06, 1.35, 0.16), 7.4],
+  side: [V(0.15, 0.95, -0.15), V(0.05, 0.2, 0.98), 5.6],
+  pickface: [V(0.12, 1.18, 0.28), V(-0.22, 0.4, 0.89), 3.35],
+  infeed: [V(-0.7, 1.08, -2.05), V(-0.12, 0.26, -0.96), 3.3],
+  putwall: [V(1.4, 1.08, 0.38), V(0.52, 0.26, 0.8), 3.05],
+  cutaway: [V(-0.05, 0.48, -0.85), V(-0.58, 0.12, -0.81), 3.55],
+};
+let view = 'overview', W = innerWidth, Ht = innerHeight, left = 0, top = 0, avail = W, high = Ht, panelR, touched = false;
+function fit() {
+  const scale = Math.min(avail / 850, high / 645), [pt, ray, dist] = VIEWS[view];
+  cam.clearViewOffset(); cam.aspect = W / Ht; cam.fov = W / Ht < 1 ? 52 : 36; cam.updateProjectionMatrix();
+  orbit.target.copy(pt); cam.position.copy(pt).addScaledVector(ray.clone().normalize(), dist * Ht / (645 * scale));
+  cam.lookAt(pt); orbit.update(); cam.setViewOffset(W, Ht, -left / 2, (52 - top) / 2, W, Ht);
 }
-function setCompare(on) { compare = on; D1.visible = on; tagD1.on = on; tagD2.on = on; document.getElementById('btn-compare').classList.toggle('active', on); reset(); }
-orbit.minDistance = 1; orbit.maxDistance = 30;
+function resize() {
+  W = innerWidth; Ht = innerHeight; panelR = document.querySelector('aside').getBoundingClientRect();
+  const portrait = W < Ht * 0.99; left = portrait ? 0 : Math.max(panelR.right + 6, W * 0.303); top = portrait ? panelR.bottom + 5 : 0;
+  avail = W - left; high = Math.max(85, Ht - top - 52);
+  renderer.setSize(W, Ht); labelR.setSize(W, Ht); if (!touched && !followOn) fit();
+}
+orbit.minDistance = 1.2; orbit.maxDistance = 28; orbit.maxPolarAngle = 1.58;
+orbit.addEventListener('start', () => { touched = true; });
+
 const $ = (id) => document.getElementById(id);
-let t = 0, play = true, speed = 1, labelsOn = true, last = performance.now();
-const setActive = (b, on) => b.classList.toggle('active', on);
-$('btn-play').onclick = () => { play = !play; $('btn-play').textContent = play ? 'Pause' : 'Play'; setActive($('btn-play'), play); };
-$('btn-step').onclick = () => { play = false; $('btn-play').textContent = 'Play'; setActive($('btn-play'), false); const u = mod(t, CYCLE), marks = [1.6, 2.4, 3.5, 6.5, 7.5, 9, 12]; const nx = marks.find((m) => m > u + 0.01); t += nx - u; };
-$('btn-reset-view').onclick = reset;
-document.querySelectorAll('.btn-speed').forEach((b) => { b.onclick = () => { speed = +b.dataset.speed; document.querySelectorAll('.btn-speed').forEach((x) => setActive(x, x === b)); }; });
-$('btn-labels').onclick = () => { labelsOn = !labelsOn; setActive($('btn-labels'), labelsOn); };
-$('btn-compare').onclick = () => setCompare(!compare);
+const press = (ids, on) => ids.forEach((id) => $(id).setAttribute('aria-pressed', id === on));
+let t = 0.4, play = true, speed = 1, labelsOn = true, last = performance.now(), raf = 0, frozen = false;
+
+function setHouse(mode) {
+  houseMode = mode; press(['solid', 'fade', 'cut'], mode);
+  const fade = mode !== 'solid';
+  for (const m of houseMats) { m.transparent = fade; m.opacity = mode === 'cut' ? 0.08 : fade ? 0.24 : 1; m.depthWrite = !fade; m.needsUpdate = true; }
+  HOUSE.traverse((o) => { if (o.isMesh) o.castShadow = !fade; });
+  HOUSE.visible = mode !== 'cut';
+  FENCE.visible = mode !== 'cut' && (isolate === 'all' || isolate === 'frame');
+  OPG.visible = mode !== 'cut' && (isolate === 'all' || isolate === 'op');
+  M.mesh.opacity = mode === 'cut' ? 0.08 : fade ? 0.22 : 1; M.mesh.transparent = fade; M.mesh.depthWrite = !fade; M.mesh.needsUpdate = true;
+  DRIVE.visible = mode === 'cut' || isolate === 'all';
+}
+function setIsolate(mode) {
+  isolate = mode;
+  press(['iso-all', 'iso-frame', 'iso-donor', 'iso-order', 'iso-light', 'iso-op'],
+    { all: 'iso-all', frame: 'iso-frame', donor: 'iso-donor', order: 'iso-order', light: 'iso-light', op: 'iso-op' }[mode]);
+  FRAME.visible = mode === 'all' || mode === 'frame';
+  FENCE.visible = (mode === 'all' || mode === 'frame') && houseMode !== 'cut';
+  DONOR.visible = mode === 'all' || mode === 'donor';
+  ORDER.visible = mode === 'all' || mode === 'order';
+  LIGHTS.visible = mode === 'all' || mode === 'light';
+  OPG.visible = (mode === 'all' || mode === 'op') && !(mode === 'all' && houseMode === 'cut');
+  HOUSE.visible = mode === 'all' && houseMode !== 'cut';
+  DRIVE.visible = mode === 'all';
+  if (mode === 'donor') setView('infeed');
+  if (mode === 'order') setView('putwall');
+  if (mode === 'light') setView('pickface');
+  if (mode === 'op') setView('side');
+}
+function setView(v) {
+  view = v === 'reset2' ? 'overview' : v;
+  followOn = false; $('follow').setAttribute('aria-pressed', 'false'); touched = false;
+  press(['overview', 'above', 'side', 'pickface', 'infeed', 'putwall', 'cutaway'], view);
+  if (view === 'cutaway') setHouse('cut');
+  fit();
+}
+function setPlay(on) { play = on; $('play').textContent = play ? 'Pause' : 'Play'; }
+function setLights(on) { lightsOn = on; press(['lt-on', 'lt-off'], on ? 'lt-on' : 'lt-off'); }
+function setMode(mode) { $('sel-mode').value = mode; hist = hist.filter((h) => h.t < t); hist.push({ t, mode }); }
+$('sel-mode').onchange = () => setMode($('sel-mode').value);
+
+$('play').onclick = () => setPlay(!play);
+$('restart').onclick = () => { t = 0.4; hist = [{ t: 0, mode: $('sel-mode').value }]; setPlay(true); };
+$('step').onclick = () => {
+  setPlay(false);
+  const u = mod(t, CYCLE), marks = [1.8, 3.0, 6.8, 8.0, 12];
+  const nx = marks.find((m) => m > u + 0.02);
+  t += (nx == null ? 12 : nx) - u;
+};
+$('labels').onclick = () => { labelsOn = !labelsOn; $('labels').textContent = labelsOn ? 'Labels on' : 'Labels off'; };
+$('reset').onclick = () => { followOn = false; $('follow').setAttribute('aria-pressed', 'false'); touched = false; view = 'overview'; press(['overview', 'above', 'side', 'pickface', 'infeed', 'putwall', 'cutaway'], 'overview'); fit(); };
+$('reset2').onclick = () => $('reset').onclick();
+$('follow').onclick = () => {
+  if (!followOn) { followOn = true; followKind = 'donor'; }
+  else if (followKind === 'donor') { followKind = 'order'; }
+  else { followOn = false; followKind = 'donor'; }
+  $('follow').setAttribute('aria-pressed', String(followOn));
+  $('follow').textContent = !followOn ? 'One tote' : followKind === 'donor' ? 'Donor tote' : 'Order tote';
+  if (followOn) { touched = true; setPlay(true); }
+};
+$('lt-on').onclick = () => setLights(true); $('lt-off').onclick = () => setLights(false);
+$('iso-all').onclick = () => setIsolate('all'); $('iso-frame').onclick = () => setIsolate('frame');
+$('iso-donor').onclick = () => setIsolate('donor'); $('iso-order').onclick = () => setIsolate('order');
+$('iso-light').onclick = () => setIsolate('light'); $('iso-op').onclick = () => setIsolate('op');
+$('solid').onclick = () => setHouse('solid'); $('fade').onclick = () => setHouse('fade');
+$('cut').onclick = () => { setHouse('cut'); if (view === 'overview') setView('cutaway'); };
+$('slow').onclick = () => { speed = 0.4; press(['slow', 'normal', 'fast'], 'slow'); };
+$('normal').onclick = () => { speed = 1; press(['slow', 'normal', 'fast'], 'normal'); };
+$('fast').onclick = () => { speed = 2; press(['slow', 'normal', 'fast'], 'fast'); };
+$('estop').onclick = () => { estop = !estop; $('estop').setAttribute('aria-pressed', String(estop)); $('estop').textContent = estop ? 'E-stop · Release' : 'E-stop'; if (estop) setPlay(false); };
+for (const v of ['overview', 'above', 'side', 'pickface', 'infeed', 'putwall', 'cutaway']) $(v).onclick = () => setView(v);
+
+press(['slow', 'normal', 'fast'], 'normal');
+$('follow').setAttribute('aria-pressed', 'false'); $('estop').setAttribute('aria-pressed', 'false');
+setLights(true); setHouse('solid'); setIsolate('all'); setView('overview');
+
 function render() {
-  pose(t); orbit.update(); cam.updateMatrixWorld();
-  lab.layout(cam, innerWidth, innerHeight, panel.getBoundingClientRect(), labelsOn, 40);
-  const lines = Math.max(0, Math.floor((t - 7.5) / CYCLE) + 1); $('cnt-lines').textContent = lines; $('cnt-totes').textContent = Math.floor(lines / 3);
-  $('time-badge').textContent = `${mod(t, CYCLE).toFixed(1).padStart(4, '0')}s / 12s`;
+  pose(t);
+  if (followOn && followPose) {
+    const q = followPose;
+    orbit.target.set(q.x, q.y, q.z);
+    cam.position.set(q.x - 1.8, q.y + 1.55, q.z + 2.1);
+    cam.lookAt(orbit.target); cam.clearViewOffset();
+  }
+  orbit.update(); cam.updateMatrixWorld();
+  lab.layout(cam, W, Ht, panelR, labelsOn, view === 'above' ? 36 : 22);
+  const c = counts(t);
+  $('cnt-picks').textContent = c.picks.toLocaleString('en-GB');
+  $('cnt-totes').textContent = c.totes.toLocaleString('en-GB');
+  $('cnt-lines').textContent = String(c.lines);
+  $('cnt-stage').textContent = estop ? 'Hold' : c.stage;
+  paintChecks();
+  $('status').textContent = phaseText();
   renderer.render(scene, cam); labelR.render(scene, cam);
 }
-function frame(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now; if (play && !document.hidden) t += dt * speed; render(); requestAnimationFrame(frame); }
-addEventListener('resize', reset); document.addEventListener('visibilitychange', () => { last = performance.now(); });
-setCompare(false);
-window.__m = { setT: (x) => { t = x; }, pause: () => { play = false; }, render, cam, orbit, setCompare, info: () => renderer.info.render };
-requestAnimationFrame(frame);
-
+function frame(now) {
+  if (frozen) return;
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (play && !estop && !document.hidden) t += dt * speed;
+  render(); raf = requestAnimationFrame(frame);
+}
+addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { last = performance.now(); });
+resize(); document.querySelector('aside').scrollTop = 0;
+window.__m = {
+  setT: (x) => { t = x; }, pause: () => setPlay(false), freeze: () => { frozen = true; play = false; if (raf) cancelAnimationFrame(raf); render(); },
+  render, setView, setHouse, setIsolate, setLights, setMode, cam, orbit,
+  follow: (on) => { followOn = on; $('follow').setAttribute('aria-pressed', String(on)); },
+  estop: (on) => { estop = on; $('estop').setAttribute('aria-pressed', String(on)); },
+  counts, info: () => renderer.info.render, phaseText, live: () => live, CYCLE, donorAt, orderAt,
+};
+raf = requestAnimationFrame(frame);
 </script>
-</body>
 </html>
