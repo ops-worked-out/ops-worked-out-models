@@ -1,373 +1,635 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AMR Forklift &amp; Charger · Ops, Worked Out</title>
-  <!--
-    KEY REAL-WORLD DIMENSIONS (1 unit = 1 metre, Y-up, floor at y = 0.00 m):
-    - Operational zone:       40.0 m (X = -20..+20) x 12.0 m (Z = -6..+6) on 90 m x 60 m troweled concrete (#E6E8EB) + 1 m grid
-    - AMR travel lanes:       Two 1.60 m wide painted blue lanes (#BFD4F2), 36.0 m long (X = -18..+18)
-                              Outbound loaded (-X -> +X): Z = -1.00 m; Return empty (+X -> -X): Z = +1.00 m
-    - Pedestrian walkway:     1.20 m wide green (#9BE3B4) at Z = +2.60 m, yellow divider line (#EAB308) at Z = +1.90 m
-    - Zebra crossing:         At X = 0.00 m across both AMR lanes (Z = -2.0..+2.0 m), corner bollards outside lanes
-    - Staging lane (left):    X = -22.2..-17.0 m, Z = -1.00 m, yellow tape border; 3 timber pallets (1.2 x 1.0 x 0.15 m)
-                              with 1.20 m tall staggered corrugated kraft carton loads, corner protectors, PET straps & stretch wrap
-    - Check infeed (right):   X = +18.0..+23.0 m (5.0 m long), 1.40 m wide, roller top Y = 0.50 m, centered at Z = -1.00 m
-    - Charger bays (north):   Wall at Z = -5.20 m; 3 wall-mounted chargers + floor docking plates at X = -4.5, -1.5, +1.5 m
-    - Counterbalanced AMR:    1.90 m L x 1.00 m W chassis, 2.20 m dual-channel mast, 1.15 m forks (0.56 m spacing), 360° LiDAR puck
-    - Cycle timing (1x):      150 s round trip (Pick 30 s + Outbound 45 s + Drop 30 s + Return 45 s) = 24 trips/hr/robot
-  -->
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMR forklifts · Ops, Worked Out</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Interactive 3D model from Ops, Worked Out S3E02: DC-2 AMR forklifts. Robots pick timber pallets from the dock staging lanes, yield at the pedestrian crossing, and hand each pallet to the check infeed. LiDAR warning and protective fields slow or stop the truck. Synthetic DC-2 data.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#203348;font:14px system-ui;overflow:hidden}canvas{display:block}
+aside,footer{position:fixed;background:#fffffff0;z-index:1}aside{left:16px;top:16px;width:286px;padding:14px;border:1px solid #ced6df;border-radius:14px;box-shadow:0 5px 20px #263f5614;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow-x:hidden;overflow-y:auto}
+h1{font-size:16.5px;line-height:1.24;margin:0;letter-spacing:-.4px}p{white-space:nowrap;font-size:11.3px;color:#536479;margin:8px 0 10px}
+section,div.row{display:flex;gap:5px;margin-top:6px;align-items:center}button{flex:1;font:600 11.7px system-ui;color:inherit;background:#eef2f6;border:1px solid #dce3ea;border-radius:7px;height:34px;white-space:nowrap;cursor:pointer;padding:0 6px}button:hover{border-color:#7391ac}button[aria-pressed=true]{color:white;background:#14252c;border-color:#14252c}div.row span,div.row label{font-size:12px;font-weight:600;white-space:nowrap}hr{border:0;border-top:1px solid #dae1e8;margin:11px 0}footer{bottom:0;width:100%;height:52px;display:grid;place-items:center;border-top:1px solid #dce3ea;white-space:nowrap;font-size:clamp(11px,3.4vw,14px);font-weight:500}
+header{display:flex;align-items:center;gap:11px;margin-bottom:8px;flex:0 0 auto}header img{border-radius:10px;width:52px;height:52px;object-fit:cover;background:#e6e8eb;flex:0 0 auto}header h1{overflow:visible}
+#play{color:#14252c;background:#1ee3c4;border-color:#12cfb5}#estop{background:#fff3dd;color:#88360f;border-color:#e8c388;width:100%;margin-top:7px}#estop[aria-pressed=true]{background:#bc302c;color:white;border-color:#a12422}
+#views{display:grid;grid-template-columns:1fr 1fr}aside{max-height:calc(100dvh - 70px)}button:disabled{opacity:.56}
+.show-grid{display:grid;grid-template-columns:42px 1fr 1fr 1fr;gap:5px;margin-top:6px;align-items:center}
+.show-grid span{font-size:12px;font-weight:600}
+select{flex:1;font:600 12px system-ui;height:34px;border:1px solid #dce3ea;border-radius:7px;background:#eef2f6;color:inherit;min-width:0}
+input[type=range]{flex:1;accent-color:#214565;cursor:pointer;min-width:0}
+.range-val{font-size:12px;font-weight:700;min-width:18px;text-align:right;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin:4px 0 2px}
+.kpis div{background:#eef2f6;border:1px solid #dce3ea;border-radius:7px;padding:4px 6px}
+.kpis b{display:block;font-size:13px;font-variant-numeric:tabular-nums}.kpis span{font-size:10px;color:#536479;font-weight:600}
+#status{white-space:normal;min-height:2.6em;margin:0 0 8px;font-size:11.5px;color:#36506a}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:2px 0 2px}
+.checks span{font-size:10px;font-weight:700;border-radius:6px;padding:2px 5px;background:#eef2f6;border:1px solid #dce3ea;color:#536479}
+.checks span.ok{background:#e5f6ee;border-color:#b7e0cc;color:#0e8f60}
+.checks span.warn{background:#fff6e0;border-color:#f0d48a;color:#9a6b00}
+.checks span.fail{background:#fdecec;border-color:#f3c4c6;color:#c93439}
+.checks span.wait{color:#6b7c8d}
+canvas{position:fixed;inset:0;z-index:0}aside,footer{z-index:2!important}
+.lbls{position:fixed!important;inset:0;margin:0!important;pointer-events:none;z-index:1}
+.lbls div.tag{display:block;margin:0;font:600 11.5px system-ui;color:#193653;background:#ffffffef;border:1px solid #acbac7;border-radius:8px;padding:3px 8px;white-space:nowrap;box-shadow:0 2px 6px #263f5614;transform:translateY(-14px)}
+@media(max-width:720px),(max-height:520px){aside{padding:8px;top:5px;left:5px;width:258px}header{margin-bottom:4px;gap:9px}header img{width:35px;height:35px;border-radius:7px}header h1{font-size:14px}div.row,section{margin-top:3px}button{height:28px;font-size:11px}hr{margin:4px 0}#views{display:grid;grid-template-columns:1fr 1fr}#views button{padding:0 3px}#status{min-height:2.4em;margin:0 0 4px;font-size:10.5px}.lbls div.tag{font-size:10px;padding:2px 6px}p{margin:3px 0;font-size:10.7px}.checks span{font-size:10px;padding:2px 5px}}
+@media(max-width:530px) and (orientation:portrait){aside{width:calc(100% - 10px);max-width:286px;max-height:48dvh}}
+@media(max-height:335px){aside{transform:scale(.8);transform-origin:top left}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<aside>
+<header><img alt="" src="img/amr.jpg"><h1>AMR forklifts</h1></header>
+<p>Staging · LiDAR fields · check handoff · charge</p>
+<p id="status" aria-live="polite"></p>
+<div class="kpis"><div><span>Moved</span><b id="cnt-pal">0</b></div><div><span>Active</span><b id="cnt-amr">2</b></div><div><span>Stops</span><b id="cnt-stop">0</b></div></div>
+<div class="checks" id="checks">
+<span class="wait" id="chk-w">WARN —</span><span class="wait" id="chk-p">PROTECT —</span>
+<span class="wait" id="chk-y">YIELD —</span><span class="wait" id="chk-c">CHARGE —</span>
+</div>
+<section><button id="play">Pause</button><button id="restart">Restart</button><button id="step">Step</button></section>
+<section><button id="labels">Labels on</button><button id="reset">Reset view</button></section>
+<hr>
+<div class="row"><span>Follow</span><button id="follow">One AMR</button></div>
+<div class="row"><label for="rng-fleet">Fleet</label><input id="rng-fleet" type="range" min="1" max="3" step="1" value="2"><span class="range-val" id="val-fleet">2</span></div>
+<div class="row"><span>Aisle</span><button id="aisle-clear">Clear</button><button id="aisle-ped">Person</button><button id="aisle-block">Blocked</button></div>
+<div class="row"><span>Fields</span><button id="fld-on">On</button><button id="fld-off">Off</button></div>
+<div class="row"><span>Routes</span><button id="rte-on">On</button><button id="rte-off">Off</button></div>
+<div class="show-grid"><span>Show</span><button id="iso-all">All</button><button id="iso-amr">AMRs</button><button id="iso-stg">Staging</button><span></span><button id="iso-hnd">Handoff</button><button id="iso-chg">Charger</button><button id="iso-fld">Fields</button></div>
+<div class="row"><span>Body</span><button id="solid">Solid</button><button id="fade">See-through</button><button id="cut">Cutaway</button></div>
+<div class="row"><span>Speed</span><button id="slow">Slow</button><button id="normal">Normal</button><button id="fast">Fast</button></div>
+<button id="estop">E-stop</button>
+<hr>
+<section id="views">
+<button id="overview">Overview</button><button id="above">Above</button>
+<button id="side">Side</button><button id="staging">Staging</button>
+<button id="dropoff">Drop-off</button><button id="mast">Mast / LiDAR</button>
+<button id="crossing">Crossing</button><button id="charger">Charger</button>
+</section>
+</aside>
+<footer>Ops, Worked Out · S3E02 · Synthetic DC-2 data</footer>
+<script type="module">
+// ============================================================================
+// S3E02 AMR forklifts. Metres; x east along the aisle, z south, y up.
+// Synthetic DC-2 data.
+//
+// A driver stages timber pallets in four dock lanes. An AMR forklift reverses
+// into the pockets, lifts 0.18 m, and carries the pallet along the painted
+// aisle to the pallet-check infeed. At the pedestrian crossing the amber
+// LiDAR warning field slows the truck; the red protective field brings it to
+// a full stop. A blocked aisle triggers a short stop, then a bypass. After
+// the drop the AMR returns empty and opportunity-charges. DC-2 assumption:
+// 150 s round trip, 24 trips an hour per robot. The teaching cycle is 56 s
+// so each stage can be watched.
+// ============================================================================
+import { THREE, setup, setAniso, materials, box, cyl, bake, rollers, rollerConveyor, fenceRun,
+  cartonMats, person, labeller, floor, floorHatch, floorLine, lamp, mergeGeometries,
+  V, lerp, ease, clamp01, isMobile, TAG_CSS } from '../assets/ow3d.js';
+
+const { renderer, scene, cam, sun, labelR, orbit, aniso } = setup({ background: 0xf4f5f7, shadowBox: 26, sunPos: [10, 24, 14] });
+setAniso(aniso); document.body.appendChild(renderer.domElement); document.body.appendChild(labelR.domElement);
+document.head.insertAdjacentHTML('beforeend', `<style>${TAG_CSS}</style>`);
+sun.target.position.set(10, 0, -3); sun.shadow.camera.far = 80; sun.shadow.camera.updateProjectionMatrix();
+const M = materials();
+const S = new THREE.Group(), DYN = new THREE.Group(), FENCE = new THREE.Group();
+const STAGING = new THREE.Group(), HANDOFF = new THREE.Group(), CHARGE = new THREE.Group();
+const FIELDS = new THREE.Group(), ROUTES = new THREE.Group();
+scene.add(S, DYN, FENCE, STAGING, HANDOFF, CHARGE, FIELDS, ROUTES);
+const RL = [];
+
+// ---------------------------------------------------------------- layout
+const C = 56, PH = 0.15, LIFT = 0.20, YC = 0.50, FORK = 1.18;
+const LANES = [0.4, 2.6, 4.8, 7.0], ZPK = -8.55, ZA = -2.85, XCROSS = 11.2, XOBS = 15.4;
+const XI = 20.4, XDROP = 21.45, ZI = ZA;
+const CHG = [[6.4, 5.55], [8.6, 5.55], [10.8, 5.55]];
+const WOOD = new THREE.MeshStandardMaterial({ color: 0xc4a06a, roughness: 0.86 });
+const WOODD = new THREE.MeshStandardMaterial({ color: 0x8d6a3e, roughness: 0.88 });
+const wrapMat = new THREE.MeshStandardMaterial({ color: 0xdfe7ee, transparent: true, opacity: 0.11, roughness: 0.14, metalness: 0.04, depthWrite: false });
+const CARTON = cartonMats('#c49a6c', 77);
+const SHELL = [M.white.clone(), M.orange.clone(), M.dark.clone()];
+const WARN_R = 2.55, PROT_R = 1.12;
+const STAGES = [
+  [0.00, 'approach', 'AMR 1 leaves the aisle and lines up with a staging pallet.'],
+  [0.09, 'insert', 'It reverses the last metre so the forks enter the pallet pockets.'],
+  [0.16, 'lift', 'The mast lifts the pallet 0.18 m. The load sits square on the forks.'],
+  [0.23, 'travel', 'Loaded travel along the painted aisle at 0.8 m/s.'],
+  [0.40, 'yield', 'At the crossing the warning field slows the AMR; the protective field stops it.'],
+  [0.52, 'handoff', 'The AMR reverses onto the check infeed and sets the pallet down.'],
+  [0.64, 'return', 'Empty, it returns west. Loaded trucks keep the aisle; empty trucks yield.'],
+  [0.86, 'charge', 'Opportunity charge: the AMR docks for a short top-up between trips.'],
+];
+const stageAt = (f) => { let s = STAGES[0]; for (const q of STAGES) if (q[0] <= f) s = q; return s; };
+const marks = () => STAGES.map((s) => s[0] * C).concat([C]);
+
+function woodPalletGeo() {
+  const parts = [], add = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); parts.push(g.toNonIndexed()); };
+  for (const v of [-0.42, 0, 0.42]) add(1.2, 0.022, 0.1, 0, 0.011, v);
+  for (const u of [-0.5, 0, 0.5]) add(0.1, 0.078, 1.0, u, 0.061, 0);
+  for (let i = 0; i < 7; i++) add(1.2, 0.022, 0.11, 0, 0.111, -0.42 + i * 0.14);
+  return mergeGeometries(parts, false);
+}
+const WOOD_GEO = woodPalletGeo();
+
+function fanGeo(r, half, n = 22) {
+  const pos = [0, 0.02, 0], idx = [];
+  for (let i = 0; i <= n; i++) { const a = -half + (2 * half) * i / n; pos.push(Math.sin(a) * r, 0.02, Math.cos(a) * r); }
+  for (let i = 0; i < n; i++) idx.push(0, i + 1, i + 2);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+// ---------------------------------------------------------------- floor, dock, aisle, crossing, chargers
+floor(scene, -8, 28, -11.2, 8.2, (g, X, Y2, ppm, w, h) => {
+  for (const x of LANES) { g.strokeStyle = '#ffc323'; g.lineWidth = 0.07 * ppm; g.strokeRect(X(x - 0.78), Y2(ZPK - 2.55), 1.56 * ppm, 3.7 * ppm); }
+  g.fillStyle = 'rgba(47,111,214,.20)'; g.fillRect(X(-0.4), Y2(ZA - 0.85), 21.2 * ppm, 1.7 * ppm);
+  g.fillStyle = 'rgba(31,179,122,.22)'; g.fillRect(X(-0.4), Y2(1.15), 22.4 * ppm, 1.15 * ppm);
+  floorLine(g, X, Y2, ppm, -0.4, 0.95, 22.0, 0.95, 0.07, '#eab308');
+  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#f4f5f7' : '#2a3442'; g.fillRect(X(XCROSS - 0.85), Y2(-4.15) + i * 0.72 * ppm, 1.7 * ppm, 0.72 * ppm); }
+  floorHatch(g, X, Y2, ppm, w, h, XI - 0.15, ZI - 1.15, XI + 0.18, ZI + 1.15);
+  for (const [x] of CHG) { g.fillStyle = 'rgba(255,195,35,.35)'; g.fillRect(X(x - 0.55), Y2(4.55), 1.1 * ppm, 1.55 * ppm); }
+  g.fillStyle = 'rgba(255,255,255,.88)'; g.font = `bold ${0.32 * ppm}px Inter, Arial`; g.textAlign = 'center';
+  g.fillText('AMR AISLE · 0.8 m/s', X(8.4), Y2(ZA + 0.12));
+  g.fillText('STAGING LANES', X(3.7), Y2(ZPK - 2.85));
+  g.fillText('PEDESTRIAN WALKWAY', X(8.2), Y2(1.72));
+  g.fillStyle = '#c4901a'; g.font = `bold ${0.2 * ppm}px Arial`;
+  g.fillText('YIELD · PEDESTRIANS FIRST', X(XCROSS), Y2(-4.55));
+  g.fillText('KEEP CLEAR · AMR HANDOFF', X(XI + 2.4), Y2(ZI + 1.45));
+}, { ppm: isMobile ? 28 : 40 });
+
+box(18.5, 4.6, 0.28, M.white, 2.4, 2.3, -10.55, STAGING);
+for (const x of LANES) { box(2.7, 3.05, 0.3, M.dark, x, 1.52, -10.55, STAGING); box(2.9, 0.18, 0.34, M.yellow, x, 3.12, -10.55, STAGING); }
+box(18.6, 0.12, 0.12, M.yellow, 2.4, 0.06, -10.38, STAGING);
+
+rollerConveyor(HANDOFF, M, RL, XI, ZI, XI + 6.1, ZI, 1.28, YC, { pitch: 0.16, r: 0.042 });
+for (const z of [ZI - 0.78, ZI + 0.78]) { box(0.07, 2.15, 0.07, M.ink, XI + 1.15, 1.08, z, HANDOFF); }
+box(0.06, 0.06, 1.62, M.ink, XI + 1.15, 2.15, ZI, HANDOFF);
+const curtainPts = []; for (let y = 0.18; y < 2.05; y += 0.1) curtainPts.push(XI + 1.15, y, ZI - 0.72, XI + 1.15, y, ZI + 0.72);
+const curtain = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(curtainPts, 3)), new THREE.LineBasicMaterial({ color: 0xff3029, transparent: true, opacity: 0.32, depthWrite: false }));
+DYN.add(curtain);
+fenceRun(FENCE, M, XI + 1.2, ZI - 1.55, XI + 6.2, ZI - 1.55, { h: 1.9 });
+fenceRun(FENCE, M, XI + 1.2, ZI + 1.55, XI + 6.2, ZI + 1.55, { h: 1.9 });
+
+for (const [x, z] of CHG) {
+  box(0.48, 1.35, 0.28, M.ink, x, 0.68, z + 0.85, CHARGE);
+  box(0.3, 0.18, 0.04, M.screen, x, 1.12, z + 0.7, CHARGE);
+  box(0.92, 0.025, 1.35, M.yellow, x, 0.012, z, CHARGE, { cast: false });
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.02, 0.7), lamp(0x1ee3c4)); pad.position.set(x, 0.02, z); CHARGE.add(pad); pad.userData.keep = true;
+}
+box(8.2, 3.4, 0.22, M.white, 8.6, 1.7, 7.15, CHARGE);
+
+for (const z of [-4.35, 1.05]) { box(0.08, 2.45, 0.08, M.yellow, XCROSS - 1.05, 1.22, z, S); box(0.08, 2.45, 0.08, M.yellow, XCROSS + 1.05, 1.22, z, S); }
+const tower = [0x1fb37a, 0xffc323, 0xe5484d].map((c, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.11, 16), lamp(c)); m.position.set(XCROSS + 1.35, 2.55 + i * 0.13, 1.25); DYN.add(m); return m; });
+box(0.06, 2.5, 0.06, M.grey, XCROSS + 1.35, 1.25, 1.25, S);
+
+rollers(RL, M.galv, HANDOFF);
+bake(S); bake(STAGING); bake(HANDOFF); bake(CHARGE);
+
+const driver = person(M); driver.position.set(9.15, 0.015, -6.85); driver.rotation.y = Math.PI; DYN.add(driver);
+const walker = person(M); DYN.add(walker);
+const tech = person(M, { helmet: true }); tech.position.set(XI + 4.6, 0.015, ZI + 2.15); tech.rotation.y = Math.PI; DYN.add(tech);
+
+// route ribbons: loaded east on the aisle, empty west, bypass when blocked
+function ribbon(pts, col) {
+  const g = new THREE.Group();
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.018, 0.08), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85 }));
+    m.position.set((a[0] + b[0]) / 2, 0.02, (a[1] + b[1]) / 2); m.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); g.add(m);
+  }
+  ROUTES.add(g); return g;
+}
+const RTE_LOAD = ribbon([[0.4, ZA], [19.3, ZA], [XDROP, ZI]], 0x1ee3c4);
+const RTE_BACK = ribbon([[XDROP, ZA + 0.55], [0.4, ZA + 0.55]], 0x2f6fd6);
+const RTE_BYP = ribbon([[13.6, ZA], [13.6, -0.55], [17.2, -0.55], [17.2, ZA]], 0xf07c1b);
+const RTE_CHG = ribbon([[6.4, ZA], [6.4, 5.55]], 0xffc323);
+
+// ---------------------------------------------------------------- AMR: shell, internals, mast, forks, LiDAR fields
+function makeAMR(i) {
+  const g = new THREE.Group(), shell = new THREE.Group(), guts = new THREE.Group(), mast = new THREE.Group(), forks = new THREE.Group();
+  g.add(shell, guts, mast); mast.add(forks);
+  box(1.02, 0.62, 1.55, SHELL[0], 0, 0.42, -0.12, shell, { round: 0.05 });
+  box(1.04, 0.07, 1.57, SHELL[1], 0, 0.76, -0.12, shell);
+  box(0.98, 0.42, 0.38, SHELL[2], 0, 0.38, -0.82, shell, { round: 0.04 });          // counterweight
+  box(0.55, 0.05, 0.18, M.dark, 0, 0.58, 0.68, shell);
+  box(1.04, 0.12, 0.16, M.dark, 0, 0.18, 0.70, shell);                             // front bumper
+  for (const x of [-0.42, 0.42]) { cyl(0.13, 0.13, 0.1, M.black, x, 0.13, 0.48, shell, 'x', 14); cyl(0.11, 0.11, 0.09, M.black, x, 0.11, -0.62, shell, 'x', 14); }
+  const lidar = cyl(0.11, 0.11, 0.1, M.ink, 0, 0.88, 0.18, g, 'y', 18);
+  const scan = cyl(0.09, 0.09, 0.03, lamp(0x39b6e8), 0, 0.94, 0.18, g, 'y', 16);
+  box(0.42, 0.035, 0.035, lamp(0x3d8bff), 0, 0.72, 0.68, g);
+  // internals, hidden until cutaway / see-through
+  box(0.72, 0.28, 0.85, M.motor, 0, 0.28, -0.18, guts);                             // battery pack
+  box(0.18, 0.08, 0.55, M.yellow, 0, 0.44, -0.18, guts);
+  cyl(0.16, 0.16, 0.12, M.black, 0, 0.16, 0.42, guts, 'x', 16);                    // drive wheel
+  for (const x of [-0.4, 0.4]) cyl(0.11, 0.11, 0.09, M.black, x, 0.11, -0.62, guts, 'x', 14);
+  box(0.22, 0.18, 0.22, M.steel, 0.28, 0.42, 0.42, guts);                          // drive motor
+  for (const x of [-0.28, 0.28]) { cyl(0.035, 0.035, 1.15, M.alu, x, 0.85, 0.52, guts, 'y', 10); }  // mast hydraulics
+  guts.visible = false;
+  for (const x of [-0.34, 0.34]) box(0.09, 2.12, 0.09, M.dark, x, 1.06, 0.52, mast);
+  box(0.78, 0.07, 0.07, M.dark, 0, 2.12, 0.52, mast);
+  box(0.7, 0.08, 0.12, M.steel, 0, 0.18, 0.52, forks);
+  for (const x of [-0.26, 0.26]) box(0.12, 0.045, 1.22, M.steel, x, 0.022, 1.16, forks);
+  const warn = new THREE.Mesh(fanGeo(WARN_R, 0.62), new THREE.MeshBasicMaterial({ color: 0xffc323, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide }));
+  const prot = new THREE.Mesh(fanGeo(PROT_R, 0.48), new THREE.MeshBasicMaterial({ color: 0xe5484d, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide }));
+  warn.position.y = prot.position.y = 0.01; FIELDS.add(warn, prot);
+  DYN.add(g);
+  return { g, shell, guts, mast, forks, lidar, scan, warn, prot, i };
+}
+const bots = [makeAMR(0), makeAMR(1), makeAMR(2)];
+
+// pallet + load pool: timber deck, 2×2×3 cartons, stretch wrap. Origin at pallet bottom.
+const POOL = [];
+for (let i = 0; i < 22; i++) {
+  const root = new THREE.Group(); root.visible = false; DYN.add(root);
+  const pal = new THREE.Mesh(WOOD_GEO, WOOD); pal.castShadow = pal.receiveShadow = true; root.add(pal);
+  for (let ly = 0; ly < 3; ly++) for (let ix = 0; ix < 2; ix++) for (let iz = 0; iz < 2; iz++) {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.37, 0.4), CARTON);
+    c.position.set((ix - 0.5) * 0.54, PH + 0.2 + ly * 0.4, (iz - 0.5) * 0.44); c.castShadow = true; root.add(c);
+  }
+  const wrap = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.22, 0.94), wrapMat); wrap.position.set(0, PH + 0.61, 0); root.add(wrap);
+  POOL.push(root);
+}
+let poolI = 0;
+function putPallet(x, y, z, ry) {
+  const p = POOL[poolI++]; if (!p) return; p.visible = true; p.position.set(x, y, z); p.rotation.y = ry;
+}
+const followRing = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.04, 8, 28), M.mint); followRing.rotation.x = Math.PI / 2; followRing.visible = false; DYN.add(followRing);
+const obstacle = new THREE.Group(); DYN.add(obstacle);
+{ const pal = new THREE.Mesh(WOOD_GEO, WOOD); pal.castShadow = true; obstacle.add(pal);
+  const crate = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 0.55), CARTON); crate.position.y = PH + 0.28; crate.castShadow = true; obstacle.add(crate); }
+obstacle.visible = false;
+
+// ---------------------------------------------------------------- mission: pure function of time and teaching controls
+let fleet = 2, aisle = 'clear', fieldsOn = true, routesOn = true, isolate = 'all', bodyMode = 'solid', estop = false;
+let followOn = false, followPose = null;
+let live = { phase: 'approach', warn: false, prot: false, yield: false, charge: false, stop: false };
+
+const heading = (dx, dz) => Math.atan2(dx, dz);
+function along(a, b, u) { return { x: lerp(a[0], b[0], u), z: lerp(a[1], b[1], u), dx: b[0] - a[0], dz: b[1] - a[1] }; }
+
+function walkerAt(t) {
+  if (aisle !== 'ped') {
+    const w = ((t % 28) + 28) % 28;
+    return { x: XCROSS + 2.4, z: lerp(2.05, 1.35, 0.5 + 0.5 * Math.sin(w)), on: true, crossing: false };
+  }
+  const u = ((t % C) + C) % C;
+  if (u < 18 || u > 32) return { x: XCROSS, z: 2.15, on: true, crossing: false };
+  if (u < 22) return { x: XCROSS, z: lerp(2.15, ZA, ease((u - 18) / 4)), on: true, crossing: true };
+  if (u < 27) return { x: XCROSS, z: ZA, on: true, crossing: true };                 // holds in the aisle so the AMR must stop
+  return { x: XCROSS, z: lerp(ZA, -4.35, ease((u - 27) / 5)), on: true, crossing: true };
+}
+
+function amrState(j, t) {
+  if (j >= fleet) {
+    const [x, z] = CHG[j];
+    return { x, z, dx: 0, dz: -1, faceX: 0, faceZ: -1, lift: 0, loaded: false, charging: true, phase: 'charge', rev: false, warn: false, prot: false, stop: false, yield: false, lane: 0, ryPal: 0 };
+  }
+  const off = j * C / fleet, tt = t + off, k = Math.floor(tt / C), u = ((tt % C) + C) % C, f = u / C;
+  const lane = (k * 3 + j) % 4, lx = LANES[lane];
+  const pick = [lx, ZPK], aisleP = [lx, ZA], dropA = [XDROP - 1.55, ZA], drop = [XDROP, ZI];
+  const W = walkerAt(t);
+  const pedNear = aisle === 'ped' && W.crossing;
+  const blocked = aisle === 'block';
+
+  // 0.00–0.09 approach staging from the aisle, forks toward the pallet (−z)
+  if (f < 0.09) {
+    const e = ease(f / 0.09), q = along(aisleP, [lx, ZPK + 1.55], e);
+    return { ...q, faceX: 0, faceZ: -1, lift: 0, loaded: false, charging: false, phase: 'approach', rev: false, warn: false, prot: false, stop: false, yield: false, lane, ryPal: Math.PI / 2 };
+  }
+  // 0.09–0.16 reverse / insert forks into the pockets
+  if (f < 0.16) {
+    const e = ease((f - 0.09) / 0.07), q = along([lx, ZPK + 1.55], [lx, ZPK + FORK], e);
+    return { ...q, faceX: 0, faceZ: -1, lift: 0, loaded: false, charging: false, phase: 'insert', rev: true, warn: false, prot: false, stop: false, yield: false, lane, ryPal: Math.PI / 2 };
+  }
+  // 0.16–0.23 lift
+  if (f < 0.23) {
+    const lift = ease((f - 0.16) / 0.07);
+    return { x: lx, z: ZPK + FORK, dx: 0, dz: -1, faceX: 0, faceZ: -1, lift, loaded: lift > 0.15, charging: false, phase: 'lift', rev: false, warn: false, prot: false, stop: false, yield: false, lane, ryPal: Math.PI / 2 };
+  }
+  // 0.23–0.32 reverse out to the aisle, then turn east
+  if (f < 0.32) {
+    const e = ease((f - 0.23) / 0.09), q = along([lx, ZPK + FORK], aisleP, e);
+    return { ...q, faceX: 0, faceZ: -1, lift: 1, loaded: true, charging: false, phase: 'travel', rev: true, warn: false, prot: false, stop: false, yield: false, lane, ryPal: Math.PI / 2 };
+  }
+  // 0.32–0.52 loaded travel, with yield / stop / bypass
+  if (f < 0.52) {
+    let e = ease((f - 0.32) / 0.20);
+    let x = lerp(lx, dropA[0], e), z = ZA, warn = false, prot = false, stop = false, yld = false, phase = 'travel';
+    const distCross = Math.abs(x - XCROSS), distPed = Math.hypot(x - W.x, z - W.z);
+    if (pedNear && distCross < 4.6) {
+      warn = distPed < WARN_R + 0.55; prot = distPed < PROT_R + 0.55;
+      if (prot || W.z < 0.2) { stop = true; prot = true; warn = true; x = Math.min(x, XCROSS - 1.85); phase = 'yield'; }
+      else if (warn) { x = Math.min(x, lerp(lx, XCROSS - 2.4, clamp01((f - 0.32) / 0.14))); phase = 'yield'; }
+    } else if (aisle === 'clear' && distCross < 2.4) {
+      warn = true; phase = 'yield';                                    // marked crossing: slow even when empty of people
+    }
+    if (blocked && x > 12.6) {
+      warn = true;
+      if (f < 0.40) { stop = f > 0.385; x = Math.min(x, XOBS - 2.15); prot = x > XOBS - 2.4; phase = 'yield'; }
+      else {
+        const b = ease((f - 0.40) / 0.12);
+        if (b < 0.28) { x = 13.55; z = lerp(ZA, -0.55, b / 0.28); }
+        else if (b < 0.72) { x = lerp(13.55, 17.25, (b - 0.28) / 0.44); z = -0.55; }
+        else { x = 17.25; z = lerp(-0.55, ZA, (b - 0.72) / 0.28); }
+        phase = 'travel';
       }
     }
-  </script>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      color: #152e43;
-      font: 14px Arial, system-ui, -apple-system, sans-serif;
-      background: #fff;
-      overflow: hidden;
-    }
-    header, footer, nav, .tools { display: flex; align-items: center; gap: 10px; }
-    header, footer { padding: 11px 2.2vw; flex: 0 0 auto; background: #fff; z-index: 20; }
-    header { border-bottom: 1px solid #dbe2e6; }
-    footer { border-top: 1px solid #dbe2e6; }
-
-    .logo {
-      display: grid;
-      place-items: center;
-      background: #0D1014;
-      width: 36px;
-      height: 36px;
-      border-radius: 9px;
-      flex: 0 0 36px;
-    }
-    header strong { font-size: 18px; letter-spacing: -0.5px; line-height: 1.15; }
-    small, .tag {
-      font: bold 11px Arial, system-ui, sans-serif;
-      letter-spacing: 1.2px;
-      color: #537185;
-      text-transform: uppercase;
-    }
-    .push { margin-left: auto; }
-    .kpi-group { display: flex; align-items: center; gap: 10px; }
-    .kpi-sep { width: 1px; height: 20px; background: #dbe2e6; }
-    b { font-size: 16px; font-variant-numeric: tabular-nums; color: #152e43; }
-    b.teal { color: #007e73; }
-
-    main {
-      flex: 1 1 auto;
-      position: relative;
-      min-height: 0;
-      background: #edf2f5;
-      overflow: hidden;
-    }
-    #canvas-container, canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      touch-action: none;
-    }
-
-    nav, .card, .tools {
-      position: absolute;
-      background: #ffffffef;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      box-shadow: 0 3px 16px #23425612;
-      border: 1px solid #e2e8ec;
-      border-radius: 12px;
-      z-index: 10;
-    }
-    nav { top: 14px; left: 2.2vw; padding: 5px; gap: 3px; flex-wrap: wrap; }
-    .tools { top: 14px; right: 2.2vw; padding: 5px; gap: 3px; }
-
-    .card {
-      bottom: 14px;
-      left: 2.2vw;
-      padding: 12px 16px;
-      border-left: 4px solid #008878;
-      max-width: 440px;
-    }
-    .card.amber { border-left-color: #FFB020; }
-    .card .tag { color: #007e73; }
-    .card.amber .tag { color: #c77c00; }
-    .card strong {
-      display: block;
-      margin-top: 4px;
-      font-size: 15.5px;
-      font-variant-numeric: tabular-nums;
-      color: #152e43;
-    }
-    .card .sub {
-      margin-top: 5px;
-      font-size: 11.5px;
-      color: #537185;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.35;
-    }
-
-    .hint {
-      position: absolute;
-      right: 2.2vw;
-      bottom: 14px;
-      background: #ffffffe8;
-      border: 1px solid #e2e8ec;
-      border-radius: 10px;
-      padding: 8px 12px;
-      color: #546c7d;
-      font-size: 11.5px;
-      text-align: right;
-      line-height: 1.45;
-      pointer-events: none;
-      z-index: 9;
-    }
-    .hint strong { color: #152e43; }
-
-    button, select {
-      cursor: pointer;
-      background: #fff;
-      border: 1px solid #dbe3eb;
-      color: inherit;
-      font: bold 12.5px Arial, system-ui, sans-serif;
-      border-radius: 8px;
-      padding: 8px 12px;
-      white-space: nowrap;
-    }
-    main button { border: 0; background: transparent; padding: 8px 10px; }
-    button:hover, select:hover { background: #e2eef2; }
-    button.on, #play { background: #14354c; color: #fff; border-color: #14354c; }
-    #play { width: 92px; }
-    #play:hover { background: #085f68; border-color: #085f68; }
-
-    .timeline {
-      flex: 1 1 auto;
-      min-width: 80px;
-      accent-color: #00897b;
-      cursor: pointer;
-      margin: 0;
-    }
-    #clock {
-      font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      color: #3a566b;
-      min-width: 96px;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-
-    #labels {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 8;
-    }
-    #labels span {
-      position: absolute;
-      transform: translate(-50%, -100%);
-      background: #14354ced;
-      color: #fff;
-      padding: 6px 9px;
-      border-radius: 6px;
-      font: bold 12px Arial, system-ui, sans-serif;
-      white-space: nowrap;
-      box-shadow: 0 2px 10px #0f253628;
-    }
-
-    @media (max-width: 1020px) {
-      .brand, .logo { display: none; }
-      header strong { font-size: 15px; }
-      .tools { top: 54px; }
-      .hint { display: none; }
-    }
-    @media (max-width: 740px) {
-      header, footer { padding: 8px 12px; gap: 6px; }
-      .kpi-hide { display: none; }
-      button, select { padding: 7px 9px; font-size: 11.5px; }
-      nav { top: 8px; left: 8px; padding: 3px; }
-      .tools { top: 48px; right: 8px; padding: 3px; }
-      .card { left: 8px; bottom: 8px; padding: 9px 12px; max-width: 300px; }
-      .card strong { font-size: 14px; }
-      footer { flex-wrap: wrap; }
-      .timeline { order: -1; flex-basis: 100%; }
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="logo" aria-hidden="true">
-      <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
-        <circle cx="9.2" cy="16" r="5.6" stroke="#22E3C4" stroke-width="3.2"/>
-        <path d="M16.6 10.6L19.4 21.4L22.6 13.6L25.8 21.4L28.6 10.6" stroke="#FFFFFF" stroke-width="2.9" stroke-linecap="square" stroke-linejoin="miter"/>
-      </svg>
-    </div>
-    <div>
-      <small class="brand">Ops, Worked Out &nbsp; / &nbsp; Inbound automation</small>
-      <br class="brand" />
-      <strong>AMR forklift &amp; charger</strong>
-    </div>
-
-    <select id="robotsCount" class="push" aria-label="Robots working">
-      <option value="1">1 robot working</option>
-      <option value="2" selected>2 robots working</option>
-      <option value="3">3 robots working</option>
-    </select>
-
-    <div class="kpi-group">
-      <small>Trips</small><b id="kpi-trips">0</b>
-      <span class="kpi-sep kpi-hide"></span>
-      <small class="kpi-hide">Throughput</small><b id="kpi-tput" class="teal kpi-hide">48/hr</b>
-    </div>
-  </header>
-
-  <main>
-    <div id="canvas-container"></div>
-    <div id="labels" hidden></div>
-
-    <nav aria-label="Camera presets">
-      <button class="on" data-cam="overview">Overview</button>
-      <button data-cam="staging">Staging</button>
-      <button data-cam="crossing">Crossing</button>
-      <button data-cam="infeed">Check infeed</button>
-      <button data-cam="charger">Charger</button>
-      <button data-cam="follow">Follow AMR 1</button>
-    </nav>
-
-    <div class="tools" aria-label="Scene tools">
-      <button id="tags">Labels</button>
-      <button id="reset" title="Restore overview">↺ View</button>
-    </div>
-
-    <div class="card" id="status-card">
-      <div class="tag" id="card-tag">AMR 1 · PICKING PALLET</div>
-      <strong id="phase">Reversing into staging pallet pockets</strong>
-      <div class="sub">One way 36 m · avg 0.8 m/s · pick 30 s · drop 30 s · round trip 2.5 min · 24 trips/hr per robot</div>
-    </div>
-
-    <div class="hint">
-      Drag: orbit · Scroll: zoom · Right-drag: pan<br />
-      <strong>Ops, Worked Out</strong> · S3E02 Inbound automation · Synthetic DC-2 data
-    </div>
-  </main>
-
-  <footer>
-    <button id="play">Ⅱ Pause</button>
-    <button id="step">Next step ›</button>
-    <select id="speed" aria-label="Playback speed">
-      <option value="0.5">0.5×</option>
-      <option value="1">1×</option>
-      <option value="2">2×</option>
-      <option value="4" selected>4×</option>
-    </select>
-    <input type="range" id="seek" class="timeline" min="0" max="150" step="0.1" value="0" aria-label="Round trip cycle time" />
-    <span id="clock">00:00 / 02:30</span>
-    <button id="restart">Restart</button>
-  </footer>
-
-  <script type="module">
-// S3E02 AMR forklifts: staging lanes to the pallet check, and the charger. Synthetic DC-2 data.
-// Round trip 150 s: pick 30 s, 36 m loaded at 0.8 m/s (45 s), set down 30 s, 45 s back. 24 trips an hour per robot.
-import { THREE, box, cyl, bake, boxes, rollers, rollerConveyor, fenceRun, cartonMats, palletGeometry, person, floor, floorHatch, floorLine, lamp, path, V, lerp, ease, mod } from '../assets/ow3d.js';
-import { page } from './kit.js';
-
-const DUR = 150, LANES = [2, 4, 6, 8], ZPK = -7.4, ZA = -3.2, XI = 31, ZI = -0.2, XCROSS = 19;
-let follow = 0;
-const P = page({ dur: DUR, marks: [30, 75, 105, 150], sun: { box: 22, pos: [12, 26, 16], target: [16, 0, -2] }, fmt: (u, d) => `${String(Math.floor(u / 60)).padStart(2, '0')}:${String(Math.floor(u % 60)).padStart(2, '0')} / 02:30`,
-  views: { overview: [[9, 19, 19], [15.5, 0, -2.8]], staging: [[2, 5.5, 3], [5, 0.5, -7]], crossing: [[XCROSS - 6, 4.5, 4], [XCROSS, 0.5, -3]], infeed: [[XI - 4.5, 3.8, 4], [XI + 1, 0.8, -1]], charger: [[10, 3.5, 7.5], [13, 0.5, 3.5]], follow: () => { const p = amrState(0, P.st.t).p; return [[p.x - 5, 4.5, p.z + 6], [p.x, 0.6, p.z]]; } } });
-const { scene, M, lab, st, $ } = P, S = new THREE.Group(), DYN = new THREE.Group(); scene.add(S, DYN);
-
-// ---------------------------------------------------------------- floor plan: dock, staging lanes, route, crossing, check infeed, chargers
-floor(scene, -4, 40, -12, 9, (g, X, Y, ppm, w, h) => {
-  for (const x of LANES) { g.strokeStyle = '#ffc323'; g.lineWidth = 0.08 * ppm; g.strokeRect(X(x - 0.75), Y(ZPK - 3.6), 1.5 * ppm, 4.4 * ppm); }
-  g.fillStyle = 'rgba(30,227,196,.18)'; g.fillRect(X(0), Y(ZA - 0.9), (XI - 0) * ppm, 1.8 * ppm);
-  for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#f4f5f7' : '#2a3442'; g.fillRect(X(XCROSS - 0.9), Y(-6) + i * 0.75 * ppm, 1.8 * ppm, 0.75 * ppm); }
-  floorHatch(g, X, Y, ppm, w, h, XI - 1.4, -2.0, XI - 1.0, 1.6); floorLine(g, X, Y, ppm, 0, 1.2, XI - 2, 1.2);
-  g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `bold ${0.4 * ppm}px Inter, Arial`; g.textAlign = 'center'; g.fillText('AMR ROUTE', X(13), Y(ZA + 0.15)); g.fillText('STAGING', X(5), Y(ZPK - 4.0));
-}, { ppm: 30 });
-box(44, 4.5, 0.3, M.white, 18, 2.25, -12.2, S); for (const x of LANES) { box(2.8, 3.0, 0.32, M.dark, x + 0.5, 1.5, -12.2, S); box(3.0, 0.2, 0.36, M.yellow, x + 0.5, 3.1, -12.2, S); }
-rollerConveyor(S, M, [], XI - 0.2, ZI - 1.4, XI + 6, ZI - 1.4, 1.2, 0.6, { pitch: 1e9, legs: 1.6 });
-const RL = []; for (let x = XI - 0.1; x < XI + 6; x += 0.2) RL.push([x, 0.56, ZI - 1.4, 1.15, 'z', 0.04]);
-rollers(RL, M.galv, S);
-box(1.3, 0.04, 1.3, M.yellow, XI, 0.02, ZI - 1.4 + 0, S, { cast: false });
-for (const z of [ZI - 2.2, ZI - 0.6]) box(0.08, 2.2, 0.08, M.ink, XI + 1.2, 1.1, z, S);                       // light curtain at the hand-over
-box(0.06, 0.06, 1.6, M.ink, XI + 1.2, 2.2, ZI - 1.4, S);
-fenceRun(S, M, XI + 1.2, ZI - 2.3, XI + 6, ZI - 2.3, { h: 2.0 }); fenceRun(S, M, XI + 1.2, ZI - 0.5, XI + 6, ZI - 0.5, { h: 2.0 });
-for (let i = 0; i < 3; i++) { const x = 11 + i * 2.2; box(0.5, 1.4, 0.3, M.ink, x, 0.7, 5.2, S); box(0.32, 0.2, 0.05, M.screen, x, 1.15, 5.04, S); box(0.9, 0.02, 1.4, M.yellow, x, 0.01, 4.0, S, { cast: false }); }
-for (const z of [-5.6, -0.8]) box(0.08, 2.6, 0.08, M.yellow, XCROSS - 1.0, 1.3, z, S);
-bake(S);
-// a forklift driver stages pallets; a person crosses at the marked crossing
-const driver = person(M); driver.position.set(9.8, 0.015, -9.5); driver.rotation.y = Math.PI; DYN.add(driver);
-const walker = person(M); DYN.add(walker);
-
-// ---------------------------------------------------------------- AMR model
-function amr() {
-  const g = new THREE.Group(), forks = new THREE.Group();
-  box(1.0, 0.75, 1.6, M.white, 0, 0.47, 0.35, g, { round: 0.06 }); box(1.02, 0.08, 1.62, M.orange, 0, 0.86, 0.35, g);
-  cyl(0.12, 0.12, 0.12, M.dark, 0, 1.0, 0.55, g, 'y', 18); box(0.6, 0.06, 0.2, M.dark, 0, 0.6, 1.16, g);
-  for (const x of [-0.42, 0.42]) { cyl(0.13, 0.13, 0.1, M.black, x, 0.13, 0.8, g, 'x', 14); }
-  box(0.1, 2.0, 0.1, M.dark, -0.35, 1.0, -0.45, g); box(0.1, 2.0, 0.1, M.dark, 0.35, 1.0, -0.45, g); box(0.8, 0.08, 0.08, M.dark, 0, 2.0, -0.45, g);
-  for (const x of [-0.25, 0.25]) box(0.16, 0.05, 1.15, M.steel, x, 0.04, -1.1, forks); box(0.8, 0.45, 0.06, M.steel, 0, 0.25, -0.5, forks); g.add(forks);
-  const lt = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.04), lamp(0x3d8bff)); lt.position.set(0, 0.8, 1.17); g.add(lt);
-  DYN.add(g); return { g, forks, lt };
-}
-const bots = [amr(), amr(), amr()];
-const pallets = boxes(30, M.blue, DYN, palletGeometry()), loads = boxes(30, cartonMats('#c49a6c', 71), DYN);
-const woodMat = new THREE.MeshStandardMaterial({ color: 0xb98d5c, roughness: 0.85 }), wood = boxes(30, woodMat, DYN, palletGeometry());
-// route for trip k: pick at a staging lane, aisle, crossing, check infeed (reverse in), and back
-const PATHS = LANES.map((x) => path([[x, 0, ZPK + 1.3], [x, 0, ZA], [x + 1.2, 0, ZA], [XI - 2.4, 0, ZA], [XI - 2.4, 0, ZI - 1.4 + 0], [XI - 1.4, 0, ZI - 1.4]]));
-const CHG = (i) => [11 + i * 2.2, 4.0];
-let working = 2;
-function amrState(j, t) {
-  if (j >= working) { const [x, z] = CHG(j); return { p: { x, z, dx: 0, dz: -1 }, phase: 'Charging', lift: 0, loaded: false, charging: true, lane: 0 }; }
-  const off = j * DUR / working, tt = t - off, k = Math.floor(tt / DUR), u = tt - k * DUR, lane = mod(k * 3 + j, 4), Pth = PATHS[lane];
-  if (tt < 0) { const [x, z] = CHG(j); return { p: { x, z, dx: 0, dz: -1 }, phase: 'Waiting to start', lift: 0, loaded: false, lane }; }
-  const pk = Pth.at(0), dr = Pth.at(Pth.len);
-  if (u < 30) { const e = u < 12 ? ease(u / 12) : 1, lift = u > 16 ? ease((u - 16) / 8) : 0; return { p: { x: pk.x, z: pk.z + 1.3 * (1 - e), dx: 0, dz: 1 }, phase: u < 12 ? 'Reversing into the pallet pockets' : u < 24 ? 'Lifting the pallet' : 'Pallet on board: checking the load', lift, loaded: u > 16, lane, rev: true }; }
-  if (u < 75) { const q = Pth.at(Pth.len * ease((u - 30) / 45)); return { p: q, phase: Math.abs(q.x - XCROSS) < 2.5 ? 'Slowing at the pedestrian crossing' : 'Carrying the pallet to the check, 0.8 m/s', lift: 1, loaded: true, lane }; }
-  if (u < 105) { const e = u < 90 ? ease((u - 75) / 15) : 1, lift = u > 92 ? 1 - ease((u - 92) / 8) : 1; return { p: { x: dr.x + 0.9 * e, z: dr.z, dx: -1, dz: 0 }, phase: u < 90 ? 'Reversing onto the check infeed' : 'Setting the pallet down', lift, loaded: u < 100, lane, atIn: true }; }
-  const q = Pth.at(Pth.len * (1 - ease((u - 105) / 45))); return { p: { ...q, dx: -q.dx, dz: -q.dz }, phase: 'Returning empty to staging', lift: 0, loaded: false, lane };
-}
-function pose(t) {
-  pallets.begin(); loads.begin(); wood.begin();
-  const taken = new Set();
-  for (let j = 0; j < 3; j++) {
-    const s = amrState(j, t), b = bots[j], h = Math.atan2(s.p.dx, s.p.dz), back = s.rev || s.atIn;
-    b.g.position.set(s.p.x, 0, s.p.z); b.g.rotation.y = back ? h + Math.PI : (s.charging ? 0 : h);
-    if (s.rev) b.g.rotation.y = 0;                                         // forks towards the pallet while it backs in
-    if (s.atIn) b.g.rotation.y = -Math.PI / 2;
-    b.forks.position.y = 0.12 * s.lift + 0.02; b.lt.material.emissiveIntensity = s.charging ? 1.2 + Math.sin(t * 3) : 2;
-    if (s.loaded) { const v = V(0, 0.18 + 0.12 * s.lift, -1.1).applyEuler(b.g.rotation).add(b.g.position); wood.put(v.x, v.y, v.z, b.g.rotation.y); loads.put(v.x, v.y + 0.15 + 0.6, v.z, b.g.rotation.y, 1.1, 1.2, 0.95); if (!s.atIn) taken.add(s.lane); }
+    const faceX = blocked && f >= 0.40 && f < 0.52 ? (z > ZA + 0.2 || z < ZA - 0.2 ? (z < -1.6 ? 0 : 1) : 1) : 1;
+    const faceZ = blocked && f >= 0.40 && f < 0.52 ? (Math.abs(x - 13.55) < 0.2 && z > ZA + 0.05 && z < -0.6 ? 1 : Math.abs(x - 17.25) < 0.2 && z < ZA - 0.05 ? -1 : 0) : 0;
+    return { x, z, dx: 1, dz: 0, faceX: faceZ === 0 ? 1 : 0, faceZ, lift: 1, loaded: true, charging: false, phase, rev: false, warn, prot, stop, yield: yld, lane, ryPal: 0 };
   }
-  // staging lanes: three pallets each, the front one missing while an AMR has it
-  LANES.forEach((x, i) => { for (let r = 0; r < 3; r++) { if (r === 0 && taken.has(i)) continue; const z = ZPK - r * 1.4; wood.put(x, 0, z, 0); loads.put(x, 0.15 + 0.6, z, 0, 1.0, 1.2, 1.1); } });
-  // pallets on the check infeed, moving off once set down
-  for (let j = 0; j < working; j++) for (let k = -2; k <= 1; k++) { const tt = t - j * DUR / working - k * DUR - 100; if (tt < 0 || tt > 12) continue; const x = XI + 0.6 + 0.5 * tt; wood.put(x, 0.62, ZI - 1.4, Math.PI / 2); loads.put(x, 0.77 + 0.6, ZI - 1.4, Math.PI / 2, 1.0, 1.2, 1.1); }
-  pallets.end(); loads.end(); wood.end();
-  const w = mod(t, 40); walker.visible = w < 14; walker.position.set(XCROSS - 0.5, 0.015, lerp(-6.5, 0.5, w / 14)); walker.rotation.y = -Math.PI / 2;
+  // 0.52–0.64 raise to conveyor height, insert, set the pallet on the rollers
+  if (f < 0.64) {
+    const e = f < 0.575 ? ease((f - 0.52) / 0.055) : 1;
+    const lift = f < 0.545 ? lerp(1, YC / LIFT, ease((f - 0.52) / 0.025)) : f < 0.575 ? YC / LIFT : lerp(YC / LIFT, 0.15, ease((f - 0.575) / 0.05));
+    const q = along(dropA, [XDROP - FORK, ZI], e);
+    return { ...q, faceX: 1, faceZ: 0, lift, loaded: f < 0.625, charging: false, phase: 'handoff', rev: false, warn: false, prot: false, stop: false, yield: false, lane, ryPal: 0, onConv: f >= 0.575 };
+  }
+  // 0.64–0.72 reverse off the infeed
+  if (f < 0.72) {
+    const e = ease((f - 0.64) / 0.08), q = along([XDROP - FORK, ZI], dropA, e);
+    return { ...q, faceX: 1, faceZ: 0, lift: 0, loaded: false, charging: false, phase: 'return', rev: true, warn: false, prot: false, stop: false, yield: false, lane, ryPal: 0 };
+  }
+  // 0.72–0.86 return west. Empty truck yields if a loaded truck is close.
+  if (f < 0.86) {
+    const e = ease((f - 0.72) / 0.14);
+    let x = lerp(dropA[0], lx, e), z = ZA + 0.55, yld = false, stop = false;
+    for (let o = 0; o < fleet; o++) if (o !== j) {
+      const s = amrStateLite(o, t);
+      if (s.loaded && Math.hypot(s.x - x, s.z - z) < 2.3) { yld = true; stop = true; x = Math.max(x, s.x + 2.4); }
+    }
+    return { x, z, dx: -1, dz: 0, faceX: -1, faceZ: 0, lift: 0, loaded: false, charging: false, phase: yld ? 'yield' : 'return', rev: false, warn: yld, prot: false, stop, yield: yld, lane, ryPal: 0 };
+  }
+  // 0.86–1.00 opportunity charge, then back to the aisle
+  const [cx, cz] = CHG[j];
+  if (f < 0.91) {
+    const e = ease((f - 0.86) / 0.05), q = along([lx, ZA + 0.55], [cx, cz], e);
+    return { ...q, faceX: 0, faceZ: 1, lift: 0, loaded: false, charging: false, phase: 'charge', rev: false, warn: false, prot: false, stop: false, yield: false, lane, ryPal: 0 };
+  }
+  if (f < 0.96) return { x: cx, z: cz, dx: 0, dz: 1, faceX: 0, faceZ: 1, lift: 0, loaded: false, charging: true, phase: 'charge', rev: false, warn: false, prot: false, stop: false, yield: false, lane, ryPal: 0 };
+  const e = ease((f - 0.96) / 0.04), q = along([cx, cz], [lx, ZA], e);
+  return { ...q, faceX: 0, faceZ: -1, lift: 0, loaded: false, charging: false, phase: 'approach', rev: true, warn: false, prot: false, stop: false, yield: false, lane, ryPal: 0 };
 }
-lab.add('Staging lanes: a driver unloads each trailer here', V(5, 2.4, ZPK - 1.5), 0); lab.add('Pedestrian crossing', V(XCROSS, 2.9, -5.6), 1);
-lab.add('Pallet check infeed', V(XI + 2, 2.4, ZI - 1.4), 0); lab.add('Chargers', V(13.2, 1.9, 5.2), 1); lab.add('AMR route: 36 m each way', V(13, 0.6, ZA + 0.9), 2);
-const tagA = [0, 1, 2].map((i) => lab.add(`AMR ${i + 1}`, V(0, 0, 0), 0));
-function ui(t) {
-  let trips = 0; for (let j = 0; j < working; j++) { const tt = t - j * DUR / working; if (tt > 100) trips += Math.floor((tt - 100) / DUR) + 1; }
-  $('kpi-trips').textContent = trips; $('kpi-tput').textContent = `${24 * working}/hr`;
-  const s = amrState(0, t); $('card-tag').textContent = `AMR 1 · ${s.loaded ? 'LOADED' : s.charging ? 'CHARGING' : 'EMPTY'}`; $('phase').textContent = s.phase;
-  for (let j = 0; j < 3; j++) { tagA[j].o.position.set(bots[j].g.position.x, 2.6, bots[j].g.position.z); tagA[j].el.textContent = j < working ? `AMR ${j + 1}` : `AMR ${j + 1} · charging`; }
-  if (P.st.view === 'follow' && !P.st.touched) P.setView('follow');
+// lite pose used only for yield tests, without recursive yielding
+function amrStateLite(j, t) {
+  if (j >= fleet) return { x: CHG[j][0], z: CHG[j][1], loaded: false };
+  const off = j * C / fleet, tt = t + off, f = (((tt % C) + C) % C) / C, k = Math.floor(tt / C), lane = (k * 3 + j) % 4, lx = LANES[lane];
+  if (f < 0.32) return { x: lx, z: lerp(ZA, ZPK + FORK, f < 0.23 ? 1 : 0), loaded: f >= 0.16 };
+  if (f < 0.52) return { x: lerp(lx, XDROP - 1.55, ease((f - 0.32) / 0.20)), z: ZA, loaded: true };
+  if (f < 0.72) return { x: XDROP - 1.2, z: ZI, loaded: f < 0.625 };
+  return { x: lerp(XDROP - 1.55, lx, clamp01((f - 0.72) / 0.14)), z: ZA + 0.55, loaded: false };
 }
-$('robotsCount').onchange = () => { working = +$('robotsCount').value; };
-P.start({ pose, ui, labelDist: 60 });
 
+function pose(t) {
+  poolI = 0; POOL.forEach((p) => { p.visible = false; });
+  followPose = null;
+  const W = walkerAt(t); walker.visible = W.on; walker.position.set(W.x, 0.015, W.z); walker.rotation.y = W.crossing ? Math.PI : Math.PI / 2;
+  obstacle.visible = aisle === 'block'; obstacle.position.set(XOBS, 0, ZA); obstacle.rotation.y = 0;
+  RTE_BYP.visible = routesOn && aisle === 'block';
+  live = { phase: 'approach', warn: false, prot: false, yield: false, charge: false, stop: false };
+
+  const taken = new Set(), held = [];
+  for (let j = 0; j < 3; j++) {
+    const s = amrState(j, t), b = bots[j];
+    b.g.visible = isolate === 'all' || isolate === 'amr' || isolate === 'fld';
+    b.g.position.set(s.x, 0, s.z);
+    b.g.rotation.y = heading(s.faceX, s.faceZ);
+    b.forks.position.y = LIFT * s.lift;                       // tine top is 0.045 m; pallet deck sits on that
+    b.scan.material.emissiveIntensity = 1.4 + 0.6 * Math.sin(t * 6 + j);
+    b.guts.visible = bodyMode !== 'solid';
+    const showF = fieldsOn && (isolate === 'all' || isolate === 'fld' || isolate === 'amr') && j < fleet;
+    b.warn.visible = showF; b.prot.visible = showF;
+    const fx = s.rev ? -s.faceX : s.faceX, fz = s.rev ? -s.faceZ : s.faceZ;
+    b.warn.position.set(s.x, 0, s.z); b.prot.position.set(s.x, 0, s.z);
+    b.warn.rotation.y = b.prot.rotation.y = heading(fx, fz);
+    b.warn.material.opacity = s.warn ? 0.55 : 0.34; b.prot.material.opacity = s.prot || s.stop ? 0.68 : 0.42;
+    if (j === 0) {
+      live = { phase: s.phase, warn: s.warn, prot: s.prot, yield: s.yield || s.phase === 'yield', charge: s.charging, stop: s.stop };
+      if (followOn) followPose = { x: s.x, y: 0.7, z: s.z, faceX: s.faceX, faceZ: s.faceZ };
+    }
+    if (s.loaded) {
+      const c = Math.cos(b.g.rotation.y), sn = Math.sin(b.g.rotation.y);
+      const px = s.x + FORK * sn, pz = s.z + FORK * c;                 // pallet centre on the forks
+      const palY = s.onConv ? YC : Math.max(0, b.forks.position.y + 0.045);   // seated on the fork tines
+      const ryPal = heading(s.faceX, s.faceZ) - Math.PI / 2;
+      putPallet(px, palY, pz, ryPal);
+      if (s.phase !== 'handoff' || !s.onConv) taken.add(s.lane);
+    }
+    held.push(s);
+  }
+  followRing.visible = !!(followOn && followPose); if (followPose) followRing.position.set(followPose.x, 0.04, followPose.z);
+
+  // staging: three pallets deep; the front one is gone while an AMR has it
+  if (isolate === 'all' || isolate === 'stg') {
+    LANES.forEach((x, i) => {
+      for (let r = 0; r < 3; r++) {
+        if (r === 0 && taken.has(i)) continue;
+        putPallet(x, 0, ZPK - r * 1.35, Math.PI / 2);
+      }
+    });
+  }
+  // check infeed: pallet sits on the rollers after set-down and rides east
+  if (isolate === 'all' || isolate === 'hnd') {
+    for (let j = 0; j < fleet; j++) for (let k = -2; k <= 1; k++) {
+      const tt = t + j * C / fleet - k * C;
+      if (tt < 0.625 * C || tt > 0.625 * C + 10) continue;
+      const x = XDROP + 0.42 * (tt - 0.625 * C);
+      if (x < XI + 5.6) putPallet(x, YC, ZI, 0);
+    }
+  }
+
+  const blink = Math.sin(performance.now() / 180) > 0;
+  tower[0].material.emissiveIntensity = estop || live.stop ? 0 : 2.1;
+  tower[1].material.emissiveIntensity = !estop && (live.warn || live.yield) ? 2.2 : 0;
+  tower[2].material.emissiveIntensity = estop || live.prot || live.stop ? (blink ? 2.6 : 0.4) : 0;
+  curtain.material.opacity = live.phase === 'handoff' ? 0.1 : 0.32;
+  CHARGE.traverse((o) => { if (o.userData && o.userData.keep && o.material && o.material.emissiveIntensity != null) o.material.emissiveIntensity = live.charge ? 2.2 : 0.4; });
+}
+
+function counts(t) {
+  let pal = 0, stops = 0;
+  for (let j = 0; j < fleet; j++) {
+    const off = j * C / fleet;
+    for (let k = 0; k < 80; k++) {
+      const dropT = k * C - off + 0.625 * C; if (dropT > t) break; if (dropT >= 0) pal++;
+      const y0 = k * C - off + 0.40 * C, y1 = k * C - off + 0.50 * C;
+      if (y0 < t) {
+        const s = amrState(j, Math.min(t, (y0 + y1) / 2));
+        if (s.stop || s.yield || s.warn) stops++;
+      }
+    }
+  }
+  return { pal, amr: fleet, stops };
+}
+
+function phaseText(t) {
+  if (estop) return 'E-stop: every AMR is stopped, forks stay where they are. Release E-stop to run again.';
+  if (followOn && followPose) {
+    const s = amrState(0, t);
+    if (s.stop && s.prot) return 'Protective LiDAR field: a person or obstacle is inside 1.1 m. AMR 1 is at a full stop.';
+    if (s.warn) return 'Warning LiDAR field: AMR 1 slows. The amber zone is the first reaction; the red zone is the stop.';
+    if (s.yield) return 'Fleet rule: the empty AMR yields and holds until the loaded truck has passed.';
+    return `Following AMR 1 · ${stageAt(((t % C) + C) % C / C)[2]}`;
+  }
+  if (aisle === 'ped') return 'Person in the aisle: watch the amber field slow AMR 1, then the red field stop it until the crossing is clear.';
+  if (aisle === 'block') return 'Blocked aisle: AMR 1 stops at the protective field, then takes the bypass lane around the obstacle.';
+  if (isolate === 'amr') return 'AMRs only: counterbalanced truck, mast, forks and the 360° LiDAR puck on the cover.';
+  if (isolate === 'stg') return 'Staging only: a driver places timber pallets in the dock lanes for the AMR to pick.';
+  if (isolate === 'hnd') return 'Handoff only: the AMR sets the pallet square on the check infeed. The light curtain mutes for the truck.';
+  if (isolate === 'chg') return 'Charger only: opportunity charging between trips keeps the fleet on the floor.';
+  if (isolate === 'fld') return 'Safety fields only: amber warning slows the truck; red protective brings it to a full stop.';
+  if (bodyMode === 'cut') return 'Cutaway: battery pack, drive wheel, mast hydraulics and the LiDAR scanner inside the shell.';
+  return stageAt(((t - 0) % C + C) % C / C)[2];
+}
+
+function paintChecks() {
+  const set = (id, cls, txt) => { const el = $(id); el.className = cls; el.textContent = txt; };
+  set('chk-w', live.warn ? 'warn' : 'ok', live.warn ? 'WARN SLOW' : 'WARN CLEAR');
+  set('chk-p', live.prot || live.stop ? 'fail' : 'ok', live.prot || live.stop ? 'PROTECT STOP' : 'PROTECT CLEAR');
+  set('chk-y', live.yield ? 'warn' : 'ok', live.yield ? 'YIELD HOLD' : 'YIELD —');
+  set('chk-c', live.charge ? 'ok' : 'wait', live.charge ? 'CHARGE ON' : 'CHARGE —');
+}
+
+// ---------------------------------------------------------------- labels, camera, UI
+const lab = labeller(scene);
+lab.add('Dock staging lanes', V(3.7, 2.55, ZPK - 0.4), 0);
+lab.add('Timber pallet · forks in the pockets', V(LANES[0], 1.55, ZPK), 2);
+lab.add('AMR aisle · loaded east, empty west', V(8.2, 0.85, ZA), 1);
+lab.add('Pedestrian crossing · yield zone', V(XCROSS, 2.55, -4.35), 0);
+lab.add('Pallet-check infeed handoff', V(XI + 2.2, 1.85, ZI), 0);
+lab.add('Light curtain · mutes for the AMR', V(XI + 1.15, 2.45, ZI + 0.9), 3);
+lab.add('Opportunity chargers', V(8.6, 1.85, 5.55), 1);
+const tagW = lab.add('LiDAR warning field · slow', V(0, 0, 0), 2);
+const tagP = lab.add('Protective field · full stop', V(0, 0, 0), 2);
+const tagA = [0, 1, 2].map((i) => lab.add(`AMR ${i + 1}`, V(0, 0, 0), 0));
+const tagM = lab.add('Mast and forks', V(0, 0, 0), 1);
+const tagL = lab.add('360° LiDAR puck', V(0, 0, 0), 1);
+
+const VIEWS = {
+  overview: [V(9.2, 0.7, -2.4), V(-0.48, 0.46, 0.74), 24],
+  above: [V(9.0, 0.2, -2.2), V(-0.06, 1.38, 0.18), 22],
+  side: [V(9.4, 1.15, -2.5), V(0.10, 0.26, 0.95), 13.5],
+  staging: [V(3.6, 1.05, -7.4), V(-0.72, 0.32, 0.61), 8.4],
+  dropoff: [V(21.6, 1.20, -2.5), V(-0.72, 0.30, 0.62), 7.4],
+  mast: [V(4.2, 1.15, -3.4), V(-0.15, 0.32, 0.94), 4.8],
+  crossing: [V(XCROSS - 0.6, 1.25, -2.3), V(-0.28, 0.30, 0.91), 7.4],
+  charger: [V(8.6, 1.05, 5.4), V(-0.55, 0.32, -0.77), 6.4],
+};
+let view = 'overview', W = innerWidth, Ht = innerHeight, left = 0, top = 0, avail = W, high = Ht, panelR, touched = false;
+function fit() {
+  const scale = Math.min(avail / 850, high / 645);
+  let pt, ray, dist;
+  if (view === 'mast') {
+    const s = amrState(0, t); pt = V(s.x + s.faceX * 0.7, 1.05, s.z + s.faceZ * 0.7); ray = V(-0.15, 0.32, 0.94); dist = 4.8;
+  } else { [pt, ray, dist] = VIEWS[view]; }
+  cam.clearViewOffset(); cam.aspect = W / Ht; cam.fov = W / Ht < 1 ? 52 : 36; cam.updateProjectionMatrix();
+  orbit.target.copy(pt); cam.position.copy(pt).addScaledVector(ray.clone().normalize(), dist * Ht / (645 * scale));
+  cam.lookAt(pt); orbit.update(); cam.setViewOffset(W, Ht, -left / 2, (52 - top) / 2, W, Ht);
+}
+function resize() {
+  W = innerWidth; Ht = innerHeight; panelR = document.querySelector('aside').getBoundingClientRect();
+  const portrait = W < Ht * 0.99; left = portrait ? 0 : Math.max(panelR.right + 6, W * 0.303); top = portrait ? panelR.bottom + 5 : 0;
+  avail = W - left; high = Math.max(85, Ht - top - 52);
+  renderer.setSize(W, Ht); labelR.setSize(W, Ht); if (!touched && !followOn) fit();
+}
+orbit.minDistance = 1.8; orbit.maxDistance = 55; orbit.maxPolarAngle = 1.53;
+orbit.addEventListener('start', () => { touched = true; });
+
+const $ = (id) => document.getElementById(id);
+const press = (ids, on) => ids.forEach((id) => $(id).setAttribute('aria-pressed', id === on));
+let t = 0, play = true, speed = 1, labelsOn = true, last = performance.now();
+
+function setBody(mode) {
+  bodyMode = mode; press(['solid', 'fade', 'cut'], mode);
+  const fade = mode !== 'solid';
+  for (const m of SHELL) { m.transparent = fade; m.opacity = mode === 'cut' ? 0.08 : fade ? 0.28 : 1; m.depthWrite = !fade; m.needsUpdate = true; }
+  bots.forEach((b) => { b.shell.visible = mode !== 'cut'; b.guts.visible = fade; b.shell.traverse((o) => { if (o.isMesh) o.castShadow = !fade; }); });
+}
+function setIsolate(mode) {
+  isolate = mode;
+  press(['iso-all', 'iso-amr', 'iso-stg', 'iso-hnd', 'iso-chg', 'iso-fld'], { all: 'iso-all', amr: 'iso-amr', stg: 'iso-stg', hnd: 'iso-hnd', chg: 'iso-chg', fld: 'iso-fld' }[mode]);
+  STAGING.visible = mode === 'all' || mode === 'stg';
+  HANDOFF.visible = mode === 'all' || mode === 'hnd';
+  CHARGE.visible = mode === 'all' || mode === 'chg';
+  FENCE.visible = mode === 'all' || mode === 'hnd';
+  FIELDS.visible = fieldsOn && (mode === 'all' || mode === 'fld' || mode === 'amr');
+  ROUTES.visible = routesOn && (mode === 'all' || mode === 'amr');
+  if (mode === 'stg') setView('staging');
+  if (mode === 'hnd') setView('dropoff');
+  if (mode === 'chg') setView('charger');
+  if (mode === 'fld' || mode === 'amr') setView('mast');
+}
+function setView(v) { view = v; followOn = false; $('follow').setAttribute('aria-pressed', 'false'); touched = false; press(['overview', 'above', 'side', 'staging', 'dropoff', 'mast', 'crossing', 'charger'], v); fit(); }
+function setPlay(on) { play = on; $('play').textContent = play ? 'Pause' : 'Play'; }
+function setAisle(mode) { aisle = mode; press(['aisle-clear', 'aisle-ped', 'aisle-block'], { clear: 'aisle-clear', ped: 'aisle-ped', block: 'aisle-block' }[mode]); RTE_BYP.visible = routesOn && aisle === 'block'; }
+function setFields(on) { fieldsOn = on; press(['fld-on', 'fld-off'], on ? 'fld-on' : 'fld-off'); FIELDS.visible = on && (isolate === 'all' || isolate === 'fld' || isolate === 'amr'); }
+function setRoutes(on) { routesOn = on; press(['rte-on', 'rte-off'], on ? 'rte-on' : 'rte-off'); ROUTES.visible = on && (isolate === 'all' || isolate === 'amr'); RTE_BYP.visible = on && aisle === 'block'; }
+function setFleet(n) { fleet = n; $('rng-fleet').value = n; $('val-fleet').textContent = String(n); $('cnt-amr').textContent = String(n); }
+
+$('play').onclick = () => setPlay(!play);
+$('restart').onclick = () => { t = 0; setPlay(true); };
+$('step').onclick = () => {
+  setPlay(false);
+  const u = ((t % C) + C) % C, ms = marks(), nx = ms.find((m) => m > u + 0.04);
+  t += (nx ?? C) - u;
+};
+$('labels').onclick = () => { labelsOn = !labelsOn; $('labels').textContent = labelsOn ? 'Labels on' : 'Labels off'; };
+$('reset').onclick = () => { followOn = false; $('follow').setAttribute('aria-pressed', 'false'); touched = false; view = 'overview'; press(['overview', 'above', 'side', 'staging', 'dropoff', 'mast', 'crossing', 'charger'], 'overview'); fit(); };
+$('follow').onclick = () => { followOn = !followOn; $('follow').setAttribute('aria-pressed', String(followOn)); if (followOn) { touched = true; setPlay(true); } };
+$('rng-fleet').oninput = () => setFleet(+$('rng-fleet').value);
+$('aisle-clear').onclick = () => setAisle('clear');
+$('aisle-ped').onclick = () => { setAisle('ped'); if (view === 'overview') setView('crossing'); };
+$('aisle-block').onclick = () => { setAisle('block'); if (view === 'overview' || view === 'side') setView('above'); };
+$('fld-on').onclick = () => setFields(true); $('fld-off').onclick = () => setFields(false);
+$('rte-on').onclick = () => setRoutes(true); $('rte-off').onclick = () => setRoutes(false);
+$('iso-all').onclick = () => setIsolate('all'); $('iso-amr').onclick = () => setIsolate('amr');
+$('iso-stg').onclick = () => setIsolate('stg'); $('iso-hnd').onclick = () => setIsolate('hnd');
+$('iso-chg').onclick = () => setIsolate('chg'); $('iso-fld').onclick = () => setIsolate('fld');
+$('solid').onclick = () => setBody('solid'); $('fade').onclick = () => setBody('fade');
+$('cut').onclick = () => { setBody('cut'); if (view === 'overview') setView('mast'); };
+$('slow').onclick = () => { speed = 0.4; press(['slow', 'normal', 'fast'], 'slow'); };
+$('normal').onclick = () => { speed = 1; press(['slow', 'normal', 'fast'], 'normal'); };
+$('fast').onclick = () => { speed = 2; press(['slow', 'normal', 'fast'], 'fast'); };
+$('estop').onclick = () => { estop = !estop; $('estop').setAttribute('aria-pressed', String(estop)); $('estop').textContent = estop ? 'E-stop · Release' : 'E-stop'; if (estop) setPlay(false); };
+for (const v of Object.keys(VIEWS)) $(v).onclick = () => setView(v);
+
+press(['slow', 'normal', 'fast'], 'normal');
+$('follow').setAttribute('aria-pressed', 'false'); $('estop').setAttribute('aria-pressed', 'false');
+setAisle('clear'); setFields(true); setRoutes(true); setBody('solid'); setIsolate('all'); setFleet(2); setView('overview');
+
+function render() {
+  pose(t);
+  if (followOn && followPose) {
+    const q = followPose;
+    orbit.target.set(q.x, q.y, q.z);
+    cam.position.set(q.x - 3.1, q.y + 2.15, q.z + 3.2);
+    cam.lookAt(orbit.target); cam.clearViewOffset();
+  } else if (view === 'mast' && !touched) fit();
+  orbit.update(); cam.updateMatrixWorld();
+  const s0 = amrState(0, t);
+  tagA.forEach((tg, j) => { tg.o.position.set(bots[j].g.position.x, 2.55, bots[j].g.position.z); tg.el.textContent = j < fleet ? `AMR ${j + 1}` : `AMR ${j + 1} · charging`; tg.on = isolate === 'all' || isolate === 'amr' || isolate === 'fld'; });
+  tagM.o.position.set(s0.x, 2.35, s0.z); tagL.o.position.set(s0.x, 1.25, s0.z);
+  tagW.o.position.set(s0.x + s0.faceX * 2.1, 0.45, s0.z + s0.faceZ * 2.1);
+  tagP.o.position.set(s0.x + s0.faceX * 1.15, 0.35, s0.z + s0.faceZ * 1.15);
+  tagM.on = tagL.on = isolate === 'all' || isolate === 'amr' || view === 'mast';
+  tagW.on = tagP.on = fieldsOn && (isolate === 'all' || isolate === 'fld' || isolate === 'amr');
+  lab.tags.forEach((tg) => { if (/Light curtain/.test(tg.name)) tg.on = isolate === 'all' || isolate === 'hnd'; });
+  lab.layout(cam, W, Ht, panelR, labelsOn, view === 'above' ? 48 : 34);
+  const c = counts(t);
+  $('cnt-pal').textContent = c.pal.toLocaleString('en-GB');
+  $('cnt-amr').textContent = String(c.amr);
+  $('cnt-stop').textContent = c.stops.toLocaleString('en-GB');
+  paintChecks();
+  $('status').textContent = phaseText(t);
+  renderer.render(scene, cam); labelR.render(scene, cam);
+}
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (play && !estop && !document.hidden) t += dt * speed;
+  render(); requestAnimationFrame(frame);
+}
+addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { last = performance.now(); });
+resize(); document.querySelector('aside').scrollTop = 0;
+window.__m = {
+  setT: (x) => { t = x; }, pause: () => setPlay(false), play: () => setPlay(true), render, setView, setBody, setIsolate, setAisle, setFields, setRoutes, setFleet, cam, orbit,
+  follow: (on) => { followOn = on; $('follow').setAttribute('aria-pressed', String(on)); },
+  estop: (on) => { estop = on; $('estop').setAttribute('aria-pressed', String(on)); $('estop').textContent = estop ? 'E-stop · Release' : 'E-stop'; if (estop) setPlay(false); },
+  counts, info: () => renderer.info.render, phaseText: () => phaseText(t), live: () => live, amrState, C, STAGES, walkerAt,
+};
+requestAnimationFrame(frame);
 </script>
-</body>
 </html>
